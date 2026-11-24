@@ -1,149 +1,417 @@
+
 "use client";
 
-import { ChangeEvent, useEffect, useRef, useState } from "react";
+import {
+  ChangeEvent,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
 type PreviewImage = {
+  id: string;
   file: File;
   url: string;
 };
 
-async function preparePhoto(file: File) {
+async function preparePhoto(file: File): Promise<File> {
   const bitmap = await createImageBitmap(file);
+
   try {
     const edge = Math.max(bitmap.width, bitmap.height);
-    if (file.type === "image/webp" && edge <= 1280 && file.size <= 350_000) return file;
+
+    if (
+      file.type === "image/webp" &&
+      edge <= 1280 &&
+      file.size <= 350_000
+    ) {
+      return file;
+    }
 
     const scale = Math.min(1, 1280 / edge);
     const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+
+    canvas.width = Math.max(
+      1,
+      Math.round(bitmap.width * scale)
+    );
+
+    canvas.height = Math.max(
+      1,
+      Math.round(bitmap.height * scale)
+    );
+
     const context = canvas.getContext("2d");
-    if (!context) throw new Error();
-    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise<Blob | null>((resolve) => {
-      canvas.toBlob(resolve, "image/webp", 0.78);
-    });
-    if (blob?.type !== "image/webp") throw new Error();
-    return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".webp", { type: "image/webp" });
+
+    if (!context) {
+      throw new Error("No se pudo preparar la imagen.");
+    }
+
+    context.drawImage(
+      bitmap,
+      0,
+      0,
+      canvas.width,
+      canvas.height
+    );
+
+    const blob = await new Promise<Blob | null>(
+      (resolve) =>
+        canvas.toBlob(resolve, "image/webp", 0.78)
+    );
+
+    if (!blob || blob.type !== "image/webp") {
+      throw new Error("Error al convertir la imagen.");
+    }
+
+    return new File(
+      [blob],
+      file.name.replace(/\.[^.]+$/, "") + ".webp",
+      { type: "image/webp" }
+    );
   } finally {
     bitmap.close();
   }
 }
 
 export default function ImageUploader() {
-  const [previews, setPreviews] = useState<PreviewImage[]>([]);
-  const [message, setMessage] = useState("");
-  const inputRef = useRef<HTMLInputElement>(null);
-  const selection = useRef(0);
+  const [previews, setPreviews] =
+    useState<PreviewImage[]>([]);
 
-  async function handleImages(event: ChangeEvent<HTMLInputElement>) {
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const inputRef = useRef<HTMLInputElement>(null);
+  const imagesRef = useRef<PreviewImage[]>([]);
+  const dragIndex = useRef<number | null>(null);
+  const busyRef = useRef(false);
+
+  // Mantener el input sincronizado con las fotos.
+  function syncImages(images: PreviewImage[]) {
+    imagesRef.current = images;
+    setPreviews([...images]);
+
+    const input = inputRef.current;
+    if (!input) return;
+
+    const transfer = new DataTransfer();
+
+    images.forEach((image) => {
+      transfer.items.add(image.file);
+    });
+
+    input.files = transfer.files;
+    input.setCustomValidity("");
+  }
+
+  async function handleImages(
+    event: ChangeEvent<HTMLInputElement>
+  ) {
+    if (busyRef.current) return;
+
     const input = event.currentTarget;
     const files = Array.from(input.files ?? []);
-    const current = ++selection.current;
-    setPreviews([]);
-    input.value = "";
-    input.setCustomValidity(files.length ? "Espera a que se preparen las fotos." : "");
-    setMessage(files.length ? "Preparando fotos en WebP…" : "");
+
     if (!files.length) return;
 
+    busyRef.current = true;
+    setBusy(true);
+    setMessage("Preparando fotografías en WebP...");
+
+    // Evita guardar mientras se optimizan las fotos.
+    input.value = "";
+    input.setCustomValidity(
+      "Espera a que terminen de prepararse las imágenes."
+    );
+
+    const nuevas: PreviewImage[] = [];
+
     try {
-      const optimized = new DataTransfer();
-      let totalBytes = 0;
+      const existingBytes = imagesRef.current.reduce(
+        (total, image) => total + image.file.size,
+        0
+      );
+
+      let totalBytes = existingBytes;
+
       for (const file of files) {
-        const photo = await preparePhoto(file).catch(() => {
-          throw new Error(`No se pudo preparar «${file.name}». Elige un JPG, PNG o WebP válido.`);
-        });
-        if (current !== selection.current) return;
+        const photo = await preparePhoto(file);
+
         totalBytes += photo.size;
+
+        // Se conserva el límite original total de 4 MB.
         if (totalBytes > 4_000_000) {
-          throw new Error("Las fotos aún pesan demasiado juntas. Selecciona menos fotos por vez.");
+          throw new Error(
+            "Las imágenes superan los 4 MB en total. " +
+            "Elimina algunas fotografías."
+          );
         }
-        optimized.items.add(photo);
+
+        nuevas.push({
+          id: crypto.randomUUID(),
+          file: photo,
+          url: URL.createObjectURL(photo),
+        });
       }
-      input.files = optimized.files;
-      input.setCustomValidity("");
-      setPreviews(Array.from(optimized.files, (file) => ({ file, url: URL.createObjectURL(file) })));
+
+      syncImages([...imagesRef.current, ...nuevas]);
       setMessage("");
     } catch (error) {
-      if (current !== selection.current) return;
-      const reason = error instanceof Error ? error.message : "No se pudieron preparar las fotos.";
-      input.setCustomValidity(reason);
+      nuevas.forEach((image) =>
+        URL.revokeObjectURL(image.url)
+      );
+
+      const reason =
+        error instanceof Error
+          ? error.message
+          : "No se pudieron preparar las fotografías.";
+
       setMessage(reason);
+
+      // Restaurar la selección anterior.
+      syncImages(imagesRef.current);
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+
+      // Volver a permitir el guardado.
+      const currentInput = inputRef.current;
+
+      if (currentInput) {
+        currentInput.setCustomValidity("");
+      }
     }
+  }
+
+  function removeImage(id: string) {
+    if (busyRef.current) return;
+
+    const image = imagesRef.current.find(
+      (item) => item.id === id
+    );
+
+    if (!image) return;
+
+    URL.revokeObjectURL(image.url);
+
+    syncImages(
+      imagesRef.current.filter(
+        (item) => item.id !== id
+      )
+    );
+
+    setMessage("");
+  }
+
+  function moveImage(from: number, to: number) {
+    if (busyRef.current || from === to) return;
+
+    const images = [...imagesRef.current];
+
+    if (
+      from < 0 ||
+      to < 0 ||
+      from >= images.length ||
+      to >= images.length
+    ) {
+      return;
+    }
+
+    const [moved] = images.splice(from, 1);
+    images.splice(to, 0, moved);
+
+    syncImages(images);
   }
 
   useEffect(() => {
     return () => {
-      previews.forEach((image) => URL.revokeObjectURL(image.url));
+      imagesRef.current.forEach((image) => {
+        URL.revokeObjectURL(image.url);
+      });
     };
-  }, [previews]);
+  }, []);
 
   return (
     <div className="admin-image-uploader">
-      <label className="admin-image-upload">
-        {previews.length === 0 ? (
-          <>
-            <div className="admin-image-upload-icon">+</div>
+      <div style={{ marginBottom: 16 }}>
+        <label
+          htmlFor="anttonela-images"
+          className="admin-image-upload"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 12,
+            padding: 20,
+            cursor: busy ? "wait" : "pointer",
+          }}
+        >
+          <span className="admin-image-upload-icon">
+            +
+          </span>
 
-            <div>
-              <strong>AGREGAR IMÁGENES</strong>
-              <span>Selecciona las fotos de la prenda</span>
-            </div>
-          </>
-        ) : (
-          <div className="admin-image-preview-area">
-            <div className="admin-image-preview-grid">
-              {previews.map((image, index) => (
-                <div className="admin-image-preview-item" key={image.url}>
-                  <img
-                    src={image.url}
-                    alt={`Vista previa ${index + 1}`}
-                  />
-
-                  {index === 0 && (
-                    <span className="admin-image-main-badge">
-                      PRINCIPAL
-                    </span>
-                  )}
-                </div>
-              ))}
-            </div>
-
-            <div className="admin-image-add-more">
-              <span>+</span>
-              CAMBIAR / AGREGAR IMÁGENES
-            </div>
-          </div>
-        )}
+          <span>
+            <strong>
+              {previews.length
+                ? "AGREGAR MÁS IMÁGENES"
+                : "AGREGAR IMÁGENES"}
+            </strong>
+            <span style={{ display: "block" }}>
+              Selecciona una o varias fotografías
+            </span>
+          </span>
+        </label>
 
         <input
+          id="anttonela-images"
           ref={inputRef}
           type="file"
           name="images"
           accept="image/jpeg,image/png,image/webp"
           multiple
+          disabled={busy}
           onChange={handleImages}
+          style={{
+            position: "absolute",
+            width: 1,
+            height: 1,
+            opacity: 0,
+          }}
         />
-      </label>
-
-      {message && (
-        <>
-          <p role="status">{message}</p>
-          <button type="button" onClick={() => {
-            selection.current++;
-            inputRef.current?.setCustomValidity("");
-            setMessage("");
-          }}>
-            Quitar selección
-          </button>
-        </>
-      )}
- 
+      </div>
 
       {previews.length > 0 && (
-        <p className="admin-image-count">
-          {previews.length}{" "}
-          {previews.length === 1 ? "imagen seleccionada" : "imágenes seleccionadas"}
+        <>
+          <p className="admin-image-count">
+            {previews.length} imágenes seleccionadas.
+            Arrastra para cambiar el orden.
+          </p>
+
+          <div
+            className="admin-image-preview-grid"
+            style={{
+              display: "grid",
+              gridTemplateColumns:
+                "repeat(auto-fill, minmax(145px, 1fr))",
+              gap: 14,
+              marginTop: 14,
+            }}
+          >
+            {previews.map((image, index) => (
+              <div
+                key={image.id}
+                className="admin-image-preview-item"
+                draggable={!busy}
+                onDragStart={(event) => {
+                  dragIndex.current = index;
+                  event.dataTransfer.effectAllowed = "move";
+                }}
+                onDragOver={(event) => {
+                  event.preventDefault();
+                  event.dataTransfer.dropEffect = "move";
+                }}
+                onDrop={(event) => {
+                  event.preventDefault();
+
+                  if (dragIndex.current !== null) {
+                    moveImage(dragIndex.current, index);
+                  }
+
+                  dragIndex.current = null;
+                }}
+                onDragEnd={() => {
+                  dragIndex.current = null;
+                }}
+                style={{
+                  position: "relative",
+                  border: index === 0
+                    ? "2px solid #c9a45c"
+                    : "1px solid #777",
+                  borderRadius: 10,
+                  padding: 6,
+                  cursor: "grab",
+                }}
+              >
+                <img
+                  src={image.url}
+                  alt={`Imagen ${index + 1}`}
+                  draggable={false}
+                  style={{
+                    width: "100%",
+                    height: 155,
+                    objectFit: "contain",
+                    borderRadius: 7,
+                  }}
+                />
+
+                {index === 0 && (
+                  <span className="admin-image-main-badge">
+                    PRINCIPAL
+                  </span>
+                )}
+
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 4,
+                    paddingTop: 8,
+                  }}
+                >
+                  <button
+                    type="button"
+                    disabled={busy || index === 0}
+                    onClick={() =>
+                      moveImage(index, index - 1)
+                    }
+                    title="Mover hacia el principio"
+                  >
+                    ←
+                  </button>
+
+                  <strong style={{ fontSize: 12 }}>
+                    {index + 1}
+                  </strong>
+
+                  <button
+                    type="button"
+                    disabled={
+                      busy || index === previews.length - 1
+                    }
+                    onClick={() =>
+                      moveImage(index, index + 1)
+                    }
+                    title="Mover hacia el final"
+                  >
+                    →
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => removeImage(image.id)}
+                    title="Eliminar imagen"
+                    style={{ color: "#d9534f" }}
+                  >
+                    ✕
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      {busy && (
+        <p role="status">
+          Optimizando imágenes, no guardes todavía...
+        </p>
+      )}
+
+      {message && !busy && (
+        <p role="alert" style={{ color: "#d9534f" }}>
+          {message}
         </p>
       )}
     </div>
