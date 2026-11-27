@@ -1,53 +1,69 @@
+
 import { notFound } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 
-type Props = {
-  params: Promise<{
-    id: string;
-  }>;
+type OrderItem = {
+  code: string;
+  name: string;
+  quantity: number;
+  price: number;
+  subtotal: number;
 };
 
-export default async function PedidoPage({ params }: Props) {
+type OrderDetail = {
+  order_number: string;
+  status: string;
+  total: number;
+  created_at: string;
+  reserved_until: string | null;
+  items: OrderItem[];
+};
+
+type Props = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ key?: string }>;
+};
+
+export default async function PedidoPage({
+  params,
+  searchParams,
+}: Props) {
   const { id } = await params;
+  const { key } = await searchParams;
+
+  if (!key) {
+    return (
+      <main className="order-view-page">
+        <section className="order-view-container">
+          <h1>Enlace incompleto</h1>
+          <p>
+            Para consultar este pedido necesitas su
+            enlace privado completo.
+          </p>
+        </section>
+      </main>
+    );
+  }
+
   const supabase = await createClient();
 
-  const { data: order, error } = await supabase
-    .from("orders")
-    .select(`
-      id,
-      order_number,
-      customer_name,
-      customer_phone,
-      dni,
-      destination,
-      agency,
-      address,
-      advisor_name,
-      advisor_phone,
-      status,
-      total,
-      created_at,
-      order_items (
-        id,
-        product_id,
-        product_code,
-        product_name,
-        quantity_units,
-        price_dozen,
-        subtotal
-      )
-    `)
-    .eq("id", id)
-    .single();
+  const { data, error } = await supabase.rpc(
+    "get_order_by_key",
+    {
+      p_order_id: id,
+      p_request_key: key,
+    }
+  );
 
-  if (error || !order) {
+  if (error || !data) {
     notFound();
   }
 
-  const items = order.order_items ?? [];
+  const order = data as OrderDetail;
+  const items = order.items ?? [];
 
   const totalUnits = items.reduce(
-    (total, item) => total + Number(item.quantity_units),
+    (total, item) => total + Number(item.quantity),
     0
   );
 
@@ -71,65 +87,32 @@ export default async function PedidoPage({ params }: Props) {
         </div>
 
         <section className="order-view-customer">
-          <p>DATOS DEL CLIENTE</p>
-
-          <div className="order-view-grid">
-            <div>
-              <span>NOMBRE</span>
-              <strong>{order.customer_name}</strong>
-            </div>
-
-            <div>
-              <span>DNI</span>
-              <strong>{order.dni || "No registrado"}</strong>
-            </div>
-
-            <div>
-              <span>TELÉFONO</span>
-              <strong>{order.customer_phone}</strong>
-            </div>
-
-            <div>
-              <span>DESTINO</span>
-              <strong>{order.destination || "No registrado"}</strong>
-            </div>
-
-            <div>
-              <span>AGENCIA</span>
-              <strong>{order.agency || "No registrado"}</strong>
-            </div>
-
-            <div>
-              <span>DIRECCIÓN</span>
-              <strong>{order.address || "No registrado"}</strong>
-            </div>
-          </div>
+          <p>ESTADO DEL PEDIDO</p>
+          <strong>{order.status.toUpperCase()}</strong>
         </section>
 
         <section className="order-view-products">
           <p>PRODUCTOS SOLICITADOS</p>
 
-          {items.map((item) => (
+          {items.map((item, index) => (
             <article
-              key={item.id}
+              key={`${item.code}-${index}`}
               className="order-view-product"
             >
               <div>
-                <span>CÓDIGO {item.product_code}</span>
-                <h2>{item.product_name}</h2>
+                <span>CÓDIGO {item.code}</span>
+                <h2>{item.name}</h2>
               </div>
 
               <div>
                 <span>CANTIDAD</span>
-                <strong>
-                  {item.quantity_units} unidades
-                </strong>
+                <strong>{item.quantity} unidades</strong>
               </div>
 
               <div>
-                <span>PRECIO</span>
+                <span>PRECIO UNITARIO</span>
                 <strong>
-                  S/ {Number(item.price_dozen).toFixed(2)} c/u
+                  S/ {Number(item.price).toFixed(2)}
                 </strong>
               </div>
 
@@ -158,9 +141,9 @@ export default async function PedidoPage({ params }: Props) {
         </section>
 
         <section className="order-view-advisor">
-          <span>ASESOR SELECCIONADO</span>
+          <span>PRENDAS ANTTONELA</span>
           <strong>
-            {order.advisor_name || "Sin asesor"}
+            Cotización registrada correctamente
           </strong>
         </section>
       </section>

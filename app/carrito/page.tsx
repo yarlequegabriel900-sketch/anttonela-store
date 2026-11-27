@@ -5,6 +5,13 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/utils/client";
 import { canOptimizeProductImage, productImageSource } from "@/utils/product-image";
+import styles from "./carrito.module.css";
+import {
+  precioUnitarioMayorista,
+  subtotalMayorista,
+  faltantesPedido,
+  MINIMO_POR_PEDIDO,
+} from "@/utils/pricing";
 type CartItem = {
   id: string;
   code: string;
@@ -34,6 +41,9 @@ const advisors = [
 export default function CarritoPage() {
     const supabase = createClient();
   const [items, setItems] = useState<CartItem[]>([]);
+
+const [cartLoaded, setCartLoaded] = useState(false);
+
   const [customerName, setCustomerName] = useState("");
 const [customerPhone, setCustomerPhone] = useState("");
 const [dni, setDni] = useState("");
@@ -44,17 +54,110 @@ const [address, setAddress] = useState("");
 const [isSubmitting, setIsSubmitting] = useState(false);
 const submittingRef = useRef(false);
 const [cartMessage, setCartMessage] = useState("");
-  useEffect(() => {
+
+const [customerDataLoaded, setCustomerDataLoaded] =
+  useState(false);
+
+useEffect(() => {
+  try {
+    const saved = sessionStorage.getItem(
+      "anttonela_customer_draft"
+    );
+
+    if (saved) {
+      const data = JSON.parse(saved);
+
+      setCustomerName(data.customerName ?? "");
+      setCustomerPhone(data.customerPhone ?? "");
+      setDni(data.dni ?? "");
+      setDestination(data.destination ?? "");
+      setAgency(data.agency ?? "");
+      setAddress(data.address ?? "");
+      setSelectedAdvisor(data.selectedAdvisor ?? "");
+    }
+  } catch {
+    // Si hay datos dañados, el formulario sigue funcionando.
+  } finally {
+    setCustomerDataLoaded(true);
+  }
+}, []);
+
+useEffect(() => {
+  if (!customerDataLoaded) return;
+
+  sessionStorage.setItem(
+    "anttonela_customer_draft",
+    JSON.stringify({
+      customerName,
+      customerPhone,
+      dni,
+      destination,
+      agency,
+      address,
+      selectedAdvisor,
+    })
+  );
+}, [
+  customerDataLoaded,
+  customerName,
+  customerPhone,
+  dni,
+  destination,
+  agency,
+  address,
+  selectedAdvisor,
+]);
+
+
+type CompletedQuote = {
+  requestKey: string;
+  orderId: string;
+  orderNumber: string;
+  orderUrl: string;
+};
+
+const [completedQuote, setCompletedQuote] =
+  useState<CompletedQuote | null>(null);
+
+useEffect(() => {
+  try {
+    const saved = sessionStorage.getItem(
+      "anttonela_completed_quote_v2"
+    );
+
+    if (saved) {
+      const parsed = JSON.parse(saved);
+
+      if (
+        typeof parsed.requestKey === "string" &&
+        typeof parsed.orderId === "string" &&
+        typeof parsed.orderNumber === "string" &&
+        typeof parsed.orderUrl === "string"
+      ) {
+        setCompletedQuote(parsed);
+      }
+    }
+  } catch {
+    // No bloquear el carrito por datos de sesión inválidos.
+  }
+}, []);
+
+ 
+useEffect(() => {
+  try {
     const savedCart = localStorage.getItem("anttonela_cart");
 
     if (savedCart) {
-      try {
-        setItems(JSON.parse(savedCart));
-      } catch {
-        setItems([]);
-      }
+      const parsed = JSON.parse(savedCart);
+      setItems(Array.isArray(parsed) ? parsed : []);
     }
-  }, []);
+  } catch {
+    setItems([]);
+  } finally {
+    setCartLoaded(true);
+  }
+}, []);
+
   const saveItems = (newItems: CartItem[]) => {
   setItems(newItems);
 
@@ -112,13 +215,30 @@ const removeItem = (id: string) => {
     (total, item) => total + item.quantity,
     0
   );
-  const totalPrice = items.reduce(
+ 
+const totalPrice = items.reduce(
   (total, item) =>
-    total + item.price_dozen * item.quantity,
+    total +
+    subtotalMayorista(
+      Number(item.price_dozen),
+      item.quantity
+    ),
   0
 );
+
+const missingUnits = faltantesPedido(totalUnits);
+const canQuote = items.length > 0 && missingUnits === 0;
+
 const quoteByWhatsApp = async () => {
 setCartMessage("");
+
+if (completedQuote) {
+  setCartMessage(
+    `Ya registraste la cotización ${completedQuote.orderNumber}. ` +
+    `Consulta ese pedido antes de iniciar otra compra.`
+  );
+  return;
+}
 
 if (totalUnits < 12) {
   setCartMessage(
@@ -166,12 +286,116 @@ const advisor = advisors.find(
 
 submittingRef.current = true;
 setIsSubmitting(true);try {
-  const secureItems = items.map((item) => ({
+  
+const secureItems = items.map((item) => ({
   product_id: item.id,
   quantity: item.quantity,
 }));
+
+// Identificar el contenido de esta cotización.
+// El orden de los artículos no afecta su identidad.
+const requestPayload = JSON.stringify({
+  customer_name: customerName.trim(),
+  customer_phone: customerPhone.trim(),
+  dni: dni.trim(),
+  destination: destination.trim(),
+  agency: agency.trim(),
+  address: address.trim(),
+  advisor_id: advisor.id,
+  items: [...secureItems].sort((a, b) =>
+    a.product_id.localeCompare(b.product_id)
+  ),
+});
+
+
+/*
+ * Identificación de cotizaciones.
+ * Compatible con HTTP local y HTTPS.
+ *
+ * El hash permite reconocer reintentos.
+ * La seguridad de los pedidos sigue en Supabase.
+ */
+
+// Huella local: evita guardar los datos personales completos
+// dentro de la identificación de la solicitud.
+const calcularHuella = (texto: string): string => {
+  let hash1 = 2166136261;
+  let hash2 = 2166136261 ^ 0x9e3779b9;
+
+  for (let i = 0; i < texto.length; i++) {
+    const codigo = texto.charCodeAt(i);
+
+    hash1 = Math.imul(hash1 ^ codigo, 16777619);
+    hash2 = Math.imul(hash2 ^ codigo, 16777619);
+  }
+
+  return [
+    (hash1 >>> 0).toString(16).padStart(8, "0"),
+    (hash2 >>> 0).toString(16).padStart(8, "0"),
+  ].join("");
+};
+
+const requestFingerprint = calcularHuella(requestPayload);
+
+const storageKey = "anttonela_pending_quote_v2";
+
+let pendingQuote: {
+  fingerprint: string;
+  requestKey: string;
+} | null = null;
+
+try {
+  const saved = sessionStorage.getItem(storageKey);
+  pendingQuote = saved ? JSON.parse(saved) : null;
+} catch {
+  pendingQuote = null;
+}
+
+// Genera un UUID v4 mediante números aleatorios seguros.
+// No depende de crypto.subtle ni de crypto.randomUUID.
+const generarRequestKey = (): string => {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+
+  const hex = Array.from(bytes, (byte) =>
+    byte.toString(16).padStart(2, "0")
+  ).join("");
+
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    hex.slice(12, 16),
+    hex.slice(16, 20),
+    hex.slice(20, 32),
+  ].join("-");
+};
+
+// Reintento idéntico: reutilizar la clave.
+// Cotización diferente: generar una clave nueva.
+const requestKey =
+  pendingQuote?.fingerprint === requestFingerprint &&
+  typeof pendingQuote.requestKey === "string" &&
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    pendingQuote.requestKey
+  )
+    ? pendingQuote.requestKey
+    : generarRequestKey();
+
+
+// Guardar antes de enviar, por si falla la conexión.
+sessionStorage.setItem(
+  storageKey,
+  JSON.stringify({
+    fingerprint: requestFingerprint,
+    requestKey,
+  })
+);
+
 const { data: order, error: orderError } = await supabase.rpc(
-  "create_secure_quote",
+  "create_secure_quote_v2",
   {
     p_customer_name: customerName.trim(),
     p_customer_phone: customerPhone.trim(),
@@ -181,8 +405,10 @@ const { data: order, error: orderError } = await supabase.rpc(
     p_address: address.trim(),
     p_advisor_id: advisor.id,
     p_items: secureItems,
+    p_request_key: requestKey,
   }
 );
+
 
 if (orderError || !order) {
   submittingRef.current = false;
@@ -218,8 +444,51 @@ setIsSubmitting(false);
   return;
 }
 
-  const orderUrl =
-  `${window.location.origin}/pedido/${order.order_id}`;
+
+const reservaVencida =
+  !order.reserved_until ||
+  !Number.isFinite(
+    new Date(order.reserved_until).getTime()
+  ) ||
+  new Date(order.reserved_until).getTime() <= Date.now();
+
+if (
+  (order.status && order.status !== "reserved") ||
+  reservaVencida
+) {
+  setCartMessage(
+    `El pedido ${order.order_number} ya existe, ` +
+    `pero su reserva está vencida o ya no está activa. ` +
+    `Contacta con un asesor para verificar su disponibilidad.`
+  );
+
+  submittingRef.current = false;
+  setIsSubmitting(false);
+  return;
+}
+
+
+  
+const orderUrl =
+  `${window.location.origin}/pedido/${order.order_id}` +
+  `?key=${encodeURIComponent(requestKey)}`;
+
+
+const completedQuote = {
+  requestKey,
+  orderId: order.order_id,
+  orderNumber: order.order_number,
+  orderUrl,
+};
+
+sessionStorage.setItem(
+  "anttonela_completed_quote_v2",
+  JSON.stringify(completedQuote)
+);
+
+setCompletedQuote(completedQuote);
+submittingRef.current = false;
+setIsSubmitting(false);
 
 const message = `Hola ${order.advisor_name}, tienes una nueva cotización de PRENDAS ANTTONELA.
 Pedido: ${order.order_number}
@@ -257,7 +526,7 @@ try {
 }
 };
   return (
-    <main className="cart-page">
+    <main className={`cart-page ${styles.fashionCart}`}>
       <header className="cart-header">
         <Link href="/catalogo">
           ← SEGUIR COMPRANDO
@@ -280,7 +549,20 @@ try {
           {totalUnits} unidades seleccionadas
         </p>
 
-        {items.length === 0 ? (
+        
+{!cartLoaded ? (
+  <div
+    role="status"
+    style={{
+      padding: "36px 20px",
+      textAlign: "center",
+      color: "#76665b",
+    }}
+  >
+    Recuperando tu carrito...
+  </div>
+) : items.length === 0 ? (
+
           <div className="cart-empty">
             <h2>Tu carrito está vacío</h2>
 
@@ -294,8 +576,8 @@ try {
           </div>
         ) : (
           <div>
-            {items.map((item) => (
-              <div key={item.id}>
+           {items.map((item) => (
+  <div key={item.id} className={styles.cartItem}>
                 {item.image_url && (
                   <Image
                     src={productImageSource(item.image_url, "thumbnail")}
@@ -312,12 +594,18 @@ try {
                   <span>CÓDIGO {item.code}</span>
                   <h2>{item.name}</h2>
                   <p className="cart-item-price">
-  S/ {Number(item.price_dozen).toFixed(2)} c/u
+S/ {precioUnitarioMayorista(
+  Number(item.price_dozen),
+  item.quantity
+).toFixed(2)} c/u
 </p>
 
 <p className="cart-item-subtotal">
   Subtotal: S/{" "}
-  {(Number(item.price_dozen) * item.quantity).toFixed(2)}
+  {subtotalMayorista(
+  Number(item.price_dozen),
+  item.quantity
+).toFixed(2)}
 </p>
                   <div className="cart-quantity">
   <span>CANTIDAD</span>
@@ -422,6 +710,139 @@ try {
     </label>
   </div>
 </div>
+
+{items.length > 0 && (
+  <div
+   className={styles.orderStatus}
+    role="status"
+    aria-live="polite"
+    style={{
+      margin: "24px 0",
+      padding: "18px 22px",
+      border: "1px solid #d9c9b7",
+      background: "#f7f0e8",
+      color: "#30231c",
+      lineHeight: 1.7,
+    }}
+  >
+    {canQuote ? (
+      <strong>
+        ✓ Pedido mayorista completo.
+        Ya puedes solicitar tu cotización.
+      </strong>
+    ) : (
+      <>
+        <strong>
+          Pedido mayorista incompleto
+        </strong>
+        <p style={{ margin: "6px 0 0" }}>
+          Tienes {totalUnits} de {MINIMO_POR_PEDIDO} prendas.
+          Te faltan {missingUnits} unidades para cotizar
+          con un asesor.
+        </p>
+      </>
+    )}
+  </div>
+)}
+
+
+{/* Mostrar la última cotización si está guardada */}
+{completedQuote && (
+  <div
+    role="status"
+    style={{
+      padding: 20,
+      margin: "20px 0",
+      background: "#f0eae3",
+      color: "#30231c",
+      border: "1px solid #d9c9b7",
+    }}
+  >
+    <strong>
+      Última cotización: {completedQuote.orderNumber}
+    </strong>
+
+    <p>
+      Este pedido fue registrado anteriormente.
+      Consulta su estado para saber si sigue activo
+      o si fue cancelado.
+    </p>
+
+    <a
+      href={
+        completedQuote.orderUrl.includes("key=")
+          ? completedQuote.orderUrl
+          : `${completedQuote.orderUrl}${
+              completedQuote.orderUrl.includes("?")
+                ? "&"
+                : "?"
+            }key=${encodeURIComponent(completedQuote.requestKey)}`
+      }
+      style={{
+        display: "inline-block",
+        marginTop: 12,
+        color: "#30231c",
+        textDecoration: "underline",
+      }}
+    >
+      VER MI PEDIDO
+    </a>
+  </div>
+)}
+
+{/* Permitir comenzar una compra nueva en cualquier sesión */}
+{cartLoaded && items.length > 0 && (
+  <button
+    type="button"
+    onClick={() => {
+      const confirmar = window.confirm(
+        "¿Quieres iniciar una nueva compra? " +
+        "Se limpiarán los productos y datos del formulario " +
+        "de este navegador. Los pedidos registrados " +
+        "en Supabase no se modificarán."
+      );
+
+      if (!confirmar) return;
+
+      sessionStorage.removeItem(
+        "anttonela_pending_quote_v2"
+      );
+      sessionStorage.removeItem(
+        "anttonela_completed_quote_v2"
+      );
+      sessionStorage.removeItem(
+        "anttonela_customer_draft"
+      );
+
+      localStorage.removeItem("anttonela_cart");
+
+      setItems([]);
+      setCompletedQuote(null);
+      setCustomerName("");
+      setCustomerPhone("");
+      setDni("");
+      setDestination("");
+      setAgency("");
+      setAddress("");
+      setSelectedAdvisor("");
+      setCartMessage("");
+    }}
+    style={{
+      display: "block",
+      width: "100%",
+      margin: "18px 0",
+      padding: "16px",
+      background: "#30231c",
+      color: "#ffffff",
+      border: 0,
+      cursor: "pointer",
+      fontWeight: 600,
+    }}
+  >
+    INICIAR NUEVA COMPRA
+  </button>
+)}
+
 {cartMessage && (
   <div
     role="alert"
@@ -473,11 +894,15 @@ try {
   type="button"
   className="cart-whatsapp-button"
   onClick={quoteByWhatsApp}
-  disabled={isSubmitting}
+ disabled={isSubmitting || !canQuote || !!completedQuote}
 >
-  {isSubmitting
-    ? "PROCESANDO PEDIDO..."
+
+{isSubmitting
+  ? "PROCESANDO PEDIDO..."
+  : !canQuote
+    ? `FALTAN ${missingUnits} PRENDAS`
     : "COTIZAR POR WHATSAPP"}
+
 </button>
 </div>
     <span>TOTAL DE UNIDADES</span>

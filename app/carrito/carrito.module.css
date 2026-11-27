@@ -1,0 +1,822 @@
+
+/* ======================================
+   ANTTONELA — FASHION PREMIUM CART
+   ====================================== */
+
+.fashionCart {
+  --ink: #2c211c;
+  --muted: #88786c;
+  --line: #e4dcd3;
+  --paper: #faf8f5;
+  min-height: 100vh;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.fashionCart * {
+  box-sizing: border-box;
+}
+
+.fashionCart :global(.cart-header) {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  padding: 26px 6%;
+  background: #fffdfa;
+  border-bottom: 1px solid var(--line);
+}
+
+.fashionCart :global(.cart-header) > a {
+  font-size: 11px;
+  letter-spacing: .1em;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.fashionCart :global(.cart-header) > div {
+  display: flex;
+  flex-direction: column;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 20px;
+  letter-spacing: .12em;
+  line-height: 1.1;
+}
+
+.fashionCart :global(.cart-container) {
+  width: min(1320px, 90%);
+  margin: 0 auto;
+  padding: 70px 0 120px;
+}
+
+.fashionCart :global(.cart-eyebrow) {
+  margin-bottom: 14px;
+  color: #a17b55;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .18em;
+}
+
+.fashionCart :global(.cart-container) > h1 {
+  margin: 0 0 15px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(42px, 5vw, 70px);
+  font-weight: 400;
+  letter-spacing: -.04em;
+}
+
+.fashionCart :global(.cart-container) > p {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.fashionCart :global(.cart-empty) {
+  margin-top: 55px;
+  padding: 75px 28px;
+  border: 1px solid var(--line);
+  text-align: center;
+  background: #fffdfa;
+}
+
+.fashionCart :global(.cart-empty) h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  font-size: 32px;
+}
+
+.fashionCart :global(.cart-empty) a {
+  display: inline-block;
+  padding: 17px 26px;
+  margin-top: 22px;
+  background: var(--ink);
+  color: white;
+  text-decoration: none;
+  font-size: 11px;
+  letter-spacing: .1em;
+}
+
+.cartItem {
+  display: grid;
+  grid-template-columns: 175px minmax(0, 1fr);
+  align-items: start;
+  gap: 28px;
+  padding: 26px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.cartItem:first-child {
+  margin-top: 40px;
+  border-top: 1px solid var(--line);
+}
+
+.cartItem img {
+  display: block;
+  width: 175px;
+  height: 220px !important;
+  object-fit: contain;
+  background: #eee8e1;
+}
+
+.cartItem > div {
+  min-width: 0;
+}
+
+.cartItem > div > span {
+  font-size: 10px;
+  letter-spacing: .14em;
+  color: #a27e5e;
+}
+
+.cartItem h2 {
+  margin: 12px 0 15px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(23px, 2vw, 32px);
+  font-weight: 400;
+}
+
+.cartItem :global(.cart-item-price) {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.cartItem :global(.cart-item-subtotal) {
+  margin: 15px 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.cartItem :global(.cart-quantity) {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 22px 0;
+}
+
+.cartItem :global(.cart-quantity) > span {
+  font-size: 10px;
+  letter-spacing: .13em;
+}
+
+.cartItem :global(.cart-quantity-controls) {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.cartItem :global(.cart-quantity-controls) button {
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: #fffdfa;
+  color: var(--ink);
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.cartItem :global(.cart-quantity-controls) button:disabled {
+  opacity: .35;
+  cursor: not-allowed;
+}
+
+.cartItem :global(.cart-quantity-controls) strong {
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cartItem :global(.cart-quantity-controls) small {
+  color: var(--muted);
+}
+
+.cartItem :global(.cart-remove-button) {
+  border: 0;
+  padding: 10px 0;
+  background: transparent;
+  color: #9a564b;
+  font-size: 11px;
+  letter-spacing: .12em;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.fashionCart :global(.cart-customer-data) {
+  margin-top: 75px;
+  padding: 40px;
+  border: 1px solid var(--line);
+  background: #fffdfa;
+}
+
+.fashionCart :global(.cart-customer-eyebrow) {
+  color: #a17b55;
+  font-size: 11px;
+  letter-spacing: .16em;
+}
+
+.fashionCart :global(.cart-customer-data) h2 {
+  margin: 12px 0 32px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(28px, 3vw, 40px);
+  font-weight: 400;
+}
+
+.fashionCart :global(.cart-customer-grid) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 25px;
+}
+
+.fashionCart :global(.cart-customer-grid) label {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .11em;
+}
+
+.fashionCart :global(.cart-customer-grid) input {
+  width: 100%;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: #fff;
+  color: var(--ink);
+  font-size: 14px;
+  letter-spacing: normal;
+  outline-offset: 3px;
+}
+
+.fashionCart :global(.cart-summary) {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(220px, 1fr);
+  gap: 40px;
+  margin-top: 45px;
+  padding: 35px;
+  background: #f0eae3;
+}
+
+.fashionCart :global(.cart-summary) > div {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fashionCart :global(.cart-summary) > div > span {
+  font-size: 11px;
+  letter-spacing: .12em;
+  color: var(--muted);
+}
+
+.fashionCart :global(.cart-summary) > div > strong {
+  font-size: 28px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.fashionCart :global(.cart-quote) {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  margin-bottom: 18px;
+}
+
+.fashionCart :global(.cart-advisor) {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fashionCart :global(.cart-advisor) > span {
+  font-size: 11px;
+  letter-spacing: .12em;
+}
+
+.fashionCart :global(.cart-advisor) select {
+  width: 100%;
+  padding: 16px;
+  border: 1px solid #d2c5b7;
+  border-radius: 0;
+  background: white;
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.fashionCart :global(.cart-whatsapp-button) {
+  width: 100%;
+  min-height: 60px;
+  padding: 18px;
+  border: 0;
+  border-radius: 0;
+  background: #30231c;
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  cursor: pointer;
+}
+
+.fashionCart :global(.cart-whatsapp-button):disabled {
+  opacity: .55;
+  cursor: wait;
+}
+
+.fashionCart button:focus-visible,
+.fashionCart input:focus-visible,
+.fashionCart select:focus-visible {
+  outline: 2px solid #a47c58;
+  outline-offset: 3px;
+}
+
+@media (max-width: 760px) {
+  .fashionCart :global(.cart-header) {
+    padding: 18px 5%;
+  }
+
+  .fashionCart :global(.cart-container) {
+    padding-top: 40px;
+  }
+
+  .cartItem {
+    grid-template-columns: 110px minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .cartItem img {
+    width: 110px;
+    height: 145px !important;
+  }
+
+  .cartItem h2 {
+    font-size: 22px;
+  }
+
+  .fashionCart :global(.cart-customer-data) {
+    padding: 22px;
+    margin-top: 45px;
+  }
+
+  .fashionCart :global(.cart-customer-grid),
+  .fashionCart :global(.cart-summary) {
+    grid-template-columns: 1fr;
+  }
+
+  .fashionCart :global(.cart-summary) {
+    padding: 22px;
+    gap: 28px;
+  }
+}
+
+/* ============================================
+   ANTTONELA — CORRECCIÓN FASHION CART
+   Neutraliza estilos antiguos del carrito
+   ============================================ */
+
+/* TARJETAS DE PRODUCTO */
+.fashionCart .cartItem {
+  background: #fffdfa !important;
+  color: #2c211c !important;
+  border: 0;
+  border-bottom: 1px solid #e4dcd3;
+  padding: 28px 24px;
+  margin-bottom: 12px;
+}
+
+.fashionCart .cartItem h2 {
+  color: #2c211c !important;
+}
+
+.fashionCart .cartItem :global(.cart-item-price),
+.fashionCart .cartItem :global(.cart-item-subtotal) {
+  color: #47392f !important;
+}
+
+.fashionCart .cartItem :global(.cart-quantity) {
+  align-items: flex-start;
+  color: #2c211c !important;
+}
+
+.fashionCart .cartItem :global(.cart-quantity-controls) {
+  justify-content: flex-start;
+  color: #2c211c !important;
+  background: transparent !important;
+}
+
+.fashionCart .cartItem :global(.cart-quantity-controls) strong {
+  color: #2c211c !important;
+}
+
+.fashionCart .cartItem :global(.cart-quantity-controls) button {
+  background: #f3ede6 !important;
+  color: #2c211c !important;
+}
+
+.fashionCart .cartItem :global(.cart-remove-button) {
+  color: #a05245 !important;
+}
+
+/* DATOS DEL CLIENTE */
+.fashionCart :global(.cart-customer-data) {
+  display: block !important;
+  width: 100% !important;
+  max-width: none !important;
+  background: #fffdfa !important;
+  color: #2c211c !important;
+}
+
+.fashionCart :global(.cart-customer-data) h2 {
+  color: #2c211c !important;
+  opacity: 1 !important;
+}
+
+.fashionCart :global(.cart-customer-grid) {
+  display: grid !important;
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr)) !important;
+  gap: 26px !important;
+  width: 100% !important;
+}
+
+.fashionCart :global(.cart-customer-grid) label {
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  color: #57483d !important;
+  opacity: 1 !important;
+}
+
+.fashionCart :global(.cart-customer-grid) input {
+  display: block !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  min-height: 54px !important;
+  padding: 15px 17px !important;
+  background: #fff !important;
+  color: #2c211c !important;
+  border: 1px solid #d9cfc5 !important;
+  border-radius: 0 !important;
+  opacity: 1 !important;
+}
+
+.fashionCart :global(.cart-customer-grid) input::placeholder {
+  color: #897c70 !important;
+  opacity: 1;
+}
+
+/* RESUMEN Y ASESOR */
+.fashionCart :global(.cart-summary) {
+  display: grid !important;
+  grid-template-columns:
+    minmax(0, 1.3fr) minmax(220px, 1fr) !important;
+  width: 100% !important;
+  background: #f1ebe4 !important;
+  color: #2c211c !important;
+}
+
+.fashionCart :global(.cart-summary) > div {
+  min-width: 0 !important;
+  background: transparent !important;
+  color: #2c211c !important;
+}
+
+.fashionCart :global(.cart-summary) > div > strong {
+  color: #2c211c !important;
+}
+
+.fashionCart :global(.cart-quote) {
+  width: 100% !important;
+  max-width: none !important;
+  background: transparent !important;
+  color: #2c211c !important;
+  padding: 0 !important;
+}
+
+.fashionCart :global(.cart-advisor) {
+  width: 100% !important;
+  max-width: none !important;
+  background: transparent !important;
+  color: #2c211c !important;
+}
+
+.fashionCart :global(.cart-advisor) > span {
+  color: #57483d !important;
+}
+
+.fashionCart :global(.cart-advisor) select {
+  width: 100% !important;
+  max-width: none !important;
+  min-height: 54px !important;
+  background: #fff !important;
+  color: #2c211c !important;
+}
+
+.fashionCart :global(.cart-whatsapp-button) {
+  display: block !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-height: 62px !important;
+  padding: 18px 24px !important;
+  background: #30231c !important;
+  color: #fff !important;
+  border-radius: 0 !important;
+  line-height: 1.5 !important;
+  text-align: center !important;
+}
+
+/* TELÉFONOS */
+@media (max-width: 760px) {
+  .fashionCart :global(.cart-customer-grid),
+  .fashionCart :global(.cart-summary) {
+    grid-template-columns: 1fr !important;
+  }
+
+  .fashionCart .cartItem {
+    padding: 18px 12px;
+  }
+
+  .fashionCart :global(.cart-customer-data) {
+    padding: 24px 18px !important;
+  }
+
+  .fashionCart :global(.cart-summary) {
+    padding: 24px 18px !important;
+  }
+}
+
+/* ANTTONELA — AJUSTES FINALES DEL CARRITO */
+
+/* Mensaje de pedido completo */
+.fashionCart .orderStatus {
+  display: block !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  box-sizing: border-box;
+  padding: 22px 28px !important;
+  margin: 28px 0 35px !important;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.fashionCart .orderStatus strong {
+  display: block;
+  width: 100%;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* Tarjetas de productos más compactas */
+.fashionCart .cartItem {
+  grid-template-columns: 145px minmax(0, 1fr);
+  gap: 24px;
+  padding: 24px !important;
+  align-items: start;
+}
+
+.fashionCart .cartItem img {
+  width: 145px !important;
+  height: 185px !important;
+  object-fit: contain;
+}
+
+.fashionCart .cartItem h2 {
+  margin: 7px 0 12px;
+}
+
+.fashionCart .cartItem :global(.cart-quantity) {
+  margin: 18px 0 12px;
+}
+
+/* Formulario y resumen */
+.fashionCart :global(.cart-customer-data) {
+  margin-top: 45px;
+}
+
+.fashionCart :global(.cart-summary) {
+  margin-top: 30px;
+  gap: 36px;
+}
+
+
+/* =========================================
+   ANTTONELA — CARRITO RESPONSIVE FINAL
+   ========================================= */
+
+@media (max-width: 760px) {
+
+  /* Contenedor general */
+  .fashionCart :global(.cart-container) {
+    width: 92% !important;
+    padding: 32px 0 65px !important;
+  }
+
+  /* Encabezado */
+  .fashionCart :global(.cart-header) {
+    padding: 18px 4% !important;
+    gap: 12px;
+  }
+
+  .fashionCart :global(.cart-header) > div {
+    font-size: 15px;
+  }
+
+  .fashionCart :global(.cart-container) > h1 {
+    font-size: clamp(36px, 10vw, 48px);
+  }
+
+  /* Tarjetas de productos */
+  .fashionCart .cartItem {
+    display: grid !important;
+    grid-template-columns: 96px minmax(0, 1fr) !important;
+    gap: 14px !important;
+    padding: 16px 12px !important;
+    min-width: 0 !important;
+    height: auto !important;
+  }
+
+  .fashionCart .cartItem img {
+    width: 96px !important;
+    height: 128px !important;
+    max-width: 100% !important;
+    object-fit: contain;
+  }
+
+  .fashionCart .cartItem > div {
+    min-width: 0 !important;
+  }
+
+  .fashionCart .cartItem h2 {
+    font-size: 19px !important;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .fashionCart .cartItem :global(.cart-item-subtotal) {
+    font-size: 17px !important;
+  }
+
+  /* Controles de cantidad */
+  .fashionCart .cartItem :global(.cart-quantity) {
+    margin: 14px 0 8px !important;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .fashionCart .cartItem :global(.cart-quantity-controls) {
+    display: flex !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .fashionCart .cartItem :global(.cart-quantity-controls) button {
+    width: 42px !important;
+    height: 42px !important;
+    min-width: 42px !important;
+    flex: 0 0 42px !important;
+    padding: 0 !important;
+    font-size: 20px !important;
+  }
+
+  .fashionCart .cartItem :global(.cart-quantity-controls) strong {
+    display: inline-block !important;
+    min-width: 28px !important;
+    text-align: center;
+  }
+
+  .fashionCart .cartItem :global(.cart-quantity-controls) small {
+    display: none !important;
+  }
+
+  /* Formulario */
+  .fashionCart :global(.cart-customer-data) {
+    margin-top: 28px !important;
+    padding: 20px 16px !important;
+    height: auto !important;
+  }
+
+  .fashionCart :global(.cart-customer-grid) {
+    grid-template-columns: 1fr !important;
+    gap: 18px !important;
+  }
+
+  .fashionCart :global(.cart-customer-grid) label {
+    gap: 8px !important;
+  }
+
+  .fashionCart :global(.cart-customer-grid) input {
+    min-height: 48px !important;
+    padding: 12px 14px !important;
+    font-size: 16px !important;
+  }
+
+  /* Aviso mayorista */
+  .fashionCart .orderStatus {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    padding: 16px !important;
+    margin: 20px 0 !important;
+    font-size: 14px !important;
+  }
+
+  .fashionCart .orderStatus p {
+    margin: 6px 0 0 !important;
+  }
+
+  /* Resumen de compra */
+  .fashionCart :global(.cart-summary) {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    padding: 20px 16px !important;
+    gap: 18px !important;
+    margin-top: 20px !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+
+  .fashionCart :global(.cart-summary) > div {
+    gap: 10px !important;
+  }
+
+  .fashionCart :global(.cart-quote) {
+    gap: 12px !important;
+    margin-bottom: 8px !important;
+  }
+
+  .fashionCart :global(.cart-advisor) {
+    gap: 8px !important;
+  }
+
+  .fashionCart :global(.cart-advisor) select {
+    min-height: 48px !important;
+    padding: 12px !important;
+    font-size: 16px !important;
+  }
+
+  .fashionCart :global(.cart-whatsapp-button) {
+    min-height: 52px !important;
+    padding: 14px !important;
+  }
+
+  .fashionCart :global(.cart-summary) > div > strong {
+    font-size: 25px !important;
+  }
+}
+
+/* ANTTONELA — PULIDO MÓVIL DEL CARRITO */
+
+@media (max-width: 760px) {
+
+  /* Menos espacio antes de los productos */
+  .fashionCart .cartItem:first-child {
+    margin-top: 24px !important;
+  }
+
+  /* Controles de cantidad compactos */
+  .fashionCart .cartItem :global(.cart-quantity-controls) {
+    display: inline-flex !important;
+    flex-wrap: nowrap !important;
+    width: auto !important;
+    max-width: 100% !important;
+    gap: 0 !important;
+    border: 1px solid #e4dcd3;
+  }
+
+  .fashionCart .cartItem :global(.cart-quantity-controls) button {
+    width: 42px !important;
+    min-width: 42px !important;
+    height: 44px !important;
+    border: 0 !important;
+  }
+
+  .fashionCart .cartItem :global(.cart-quantity-controls) strong {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 48px !important;
+    min-width: 48px !important;
+    height: 44px !important;
+    font-size: 17px !important;
+  }
+
+  .fashionCart .cartItem :global(.cart-quantity-controls) small {
+    display: none !important;
+  }
+
+  /* Menos espacio entre tarjeta y formulario */
+  .fashionCart :global(.cart-customer-data) {
+    margin-top: 20px !important;
+  }
+
+  /* Tarjetas más proporcionadas */
+  .fashionCart .cartItem {
+    margin-bottom: 0 !important;
+  }
+}

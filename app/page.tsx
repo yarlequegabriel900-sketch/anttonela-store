@@ -1,101 +1,201 @@
+
 import Link from "next/link";
+import styles from "./page.module.css";
+
+
+const collections = [
+  {
+    number: "01",
+    name: "Dama",
+    description: "Estilo para cada ocasión",
+    className: "dama",
+    href: "/catalogo?categoria=dama",
+  },
+  {
+    number: "02",
+    name: "Varón",
+    description: "Esenciales contemporáneos",
+    className: "varon",
+    href: "/catalogo?categoria=varon",
+  },
+  {
+    number: "03",
+    name: "Niña",
+    description: "Comodidad y tendencia",
+    className: "nina",
+    href: "/catalogo?categoria=nina",
+  },
+  {
+    number: "04",
+    name: "Niño",
+    description: "Diseños para todos los días",
+    className: "nino",
+    href: "/catalogo?categoria=nino",
+  },
+] as const;
 
 
 export default function Home() {
- 
-
- 
   return (
-    <main>
-      
-      {/* BARRA SUPERIOR */}
-      <div className="announcement">
-        VENTA MAYORISTA · PRECIOS POR DOCENA
+    <main className={styles.site} id="inicio">
+      <div className={styles.announcement}>
+        MODA MAYORISTA · GAMARRA · ENVÍOS A TODO EL PERÚ
       </div>
 
-      {/* NAVEGACIÓN */}
-      <header className="site-header">
-        <a className="brand" href="/">
+      <header className={styles.header}>
+        <Link href="/" className={styles.brand} aria-label="Prendas Anttonela, inicio">
           <span>PRENDAS</span>
-          <span>ANTTONELA</span>
-        </a>
+          <strong>ANTTONELA</strong>
+        </Link>
 
-        <nav aria-label="Navegación principal">
-          <a href="/">Inicio</a>
-         <Link href="/catalogo">Catálogo</Link>
+        <nav className={styles.navigation} aria-label="Navegación principal">
+          <Link href="/">Inicio</Link>
+          <Link href="/catalogo">Colecciones</Link>
+          <Link href="/catalogo">Catálogo</Link>
           <a href="#como-comprar">Cómo comprar</a>
         </nav>
 
-        <Link className="cart-link" href="/catalogo">
-  Ver prendas →
-</Link>
+        <Link href="/catalogo" className={styles.headerAction}>
+          Explorar <span aria-hidden="true">↗</span>
+        </Link>
       </header>
 
-      {/* PORTADA */}
-      <section className="editorial-hero">
-        <div className="editorial-background" />
+      <section className={styles.hero} aria-labelledby="hero-title">
+        <div className={styles.heroContent}>
+          <div className={styles.heroText}>
+            <span className={styles.kicker}>COLECCIÓN ANTTONELA / 2026</span>
 
-        <div className="editorial-hero-content">
-          <div className="hero-copy">
-            <p className="eyebrow">MODA MAYORISTA · GAMARRA</p>
-
-            <h1>
-              Tu próximo
+            <h1 id="hero-title">
+              Moda que
               <br />
-              pedido empieza
+              impulsa
               <br />
-              <em>aquí.</em>
+              <em>tu negocio.</em>
             </h1>
 
-            <p className="hero-description">
-              Descubre prendas para tu negocio, revisa sus detalles y arma tu
-              pedido por docena. Coordinamos el pago y el envío por WhatsApp.
+            <p>
+              Descubre prendas seleccionadas para tu tienda.
+              Diseños actuales, variedad y atención mayorista
+              desde Gamarra para todo el Perú.
             </p>
 
-          <Link href="/catalogo" className="primary-button">
-  Explorar catálogo <span>↗</span>
-</Link>
+            <Link href="/catalogo" className={styles.darkButton}>
+              DESCUBRIR COLECCIÓN
+              <span aria-hidden="true">↗</span>
+            </Link>
 
-            <p className="hero-note">
-              Catálogo oficial · Atención mayorista
-            </p>
+            <span className={styles.heroFootnote}>
+              PRENDAS ANTTONELA — MODA PARA EMPRENDER
+            </span>
           </div>
 
-          <div className="collection-card">
-            <div className="collection-top">
-              <span>COLECCIÓN</span>
-              <span>01 / ANTTONELA</span>
-            </div>
-
-            <div className="collection-art">
-              <div className="shape shape-one" />
-              <div className="shape shape-two" />
-              <div className="shape shape-three" />
-
-              <div className="collection-message">
-                <span>Tu marca.</span>
-                <em>Tu estilo.</em>
-                <span>Tu negocio.</span>
+          <div className={styles.heroArt} aria-label="Presentación editorial Anttonela">
+            <div className={styles.artCircle} />
+            <div className={styles.artPanel}>
+              <span className={styles.artTop}>ANTTONELA / EST. EN GAMARRA</span>
+              <div className={styles.artHeadline}>
+                <span>STYLE</span>
+                <em>FOR</em>
+                <span>EVERYONE.</span>
               </div>
+              <span className={styles.artBottom}>THE WHOLESALE EDITION</span>
             </div>
-
-            <p>FOTOGRAFÍAS DEL CATÁLOGO SE AGREGARÁN AQUÍ</p>
+            <span className={styles.artIndex}>EDITORIAL Nº 01</span>
           </div>
+        </div>
+
+        <div className={styles.heroBottom}>
+          <span>DISEÑO · VARIEDAD · ESTILO</span>
+          <a href="#colecciones">EXPLORAR CATEGORÍAS ↓</a>
         </div>
       </section>
 
-   
+      <section className={styles.collections} id="colecciones">
+        <div className={styles.sectionHeading}>
+          <div>
+            <p className={styles.kicker}>EXPLORA ANTTONELA</p>
+            <h2>Nuestras colecciones</h2>
+          </div>
+          <Link href="/catalogo" className={styles.textLink}>
+            VER TODO EL CATÁLOGO ↗
+          </Link>
+        </div>
 
-{/* CÓMO COMPRAR */}
-<section className="how-to-buy" id="como-comprar">
-  <p className="eyebrow">FÁCIL Y DIRECTO</p>
-  <h2>¿Cómo hacer tu pedido?</h2>
+        <div className={styles.collectionGrid}>
 
-  <p>
-    Elige tus prendas por docena y prepara tu pedido. Coordinaremos la
-    atención y el envío directamente por WhatsApp.
-  </p>
-</section>
-</main>
-);
+{collections.map((item) => (
+  <Link
+    key={item.name}
+    href={item.href}
+    className={`${styles.collectionCard} ${styles[item.className]}`}
+  >
+
+              <div className={styles.collectionCardTop}>
+                <span>ANTTONELA / {item.number}</span>
+                <span aria-hidden="true">↗</span>
+              </div>
+              <div className={styles.collectionCardBottom}>
+                <span>{item.description}</span>
+                <h3>{item.name}</h3>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className={styles.statement}>
+        <span className={styles.kicker}>NUESTRA FILOSOFÍA</span>
+        <p>
+          Más que prendas.
+          <br />
+          <em>Oportunidades para crecer.</em>
+        </p>
+        <span>
+          MODA MAYORISTA CON IDENTIDAD PROPIA.
+        </span>
+      </section>
+
+      <section className={styles.wholesale} id="como-comprar">
+        <div className={styles.sectionHeading}>
+          <div>
+            <p className={styles.kicker}>COMPRA CON NOSOTROS</p>
+            <h2>Comprar por mayor, más sencillo.</h2>
+          </div>
+        </div>
+
+        <div className={styles.steps}>
+          <div>
+            <span>01 / DESCUBRE</span>
+            <h3>Explora el catálogo</h3>
+            <p>Conoce nuestros modelos, precios y detalles de cada prenda.</p>
+          </div>
+
+          <div>
+            <span>02 / SELECCIONA</span>
+            <h3>Prepara tu cotización</h3>
+            <p>Agrega los productos y cantidades que necesita tu negocio.</p>
+          </div>
+
+          <div>
+            <span>03 / COORDINA</span>
+            <h3>Habla con un asesor</h3>
+            <p>Envía tu cotización por WhatsApp y coordina tu compra.</p>
+          </div>
+        </div>
+
+        <Link href="/catalogo" className={styles.darkButton}>
+          EMPEZAR MI COTIZACIÓN <span aria-hidden="true">↗</span>
+        </Link>
+      </section>
+
+      <footer className={styles.footer}>
+        <div>
+          <span>PRENDAS</span>
+          <strong>ANTTONELA</strong>
+        </div>
+        <p>Moda mayorista desde Gamarra, Perú.</p>
+        <Link href="/catalogo">EXPLORAR CATÁLOGO ↗</Link>
+      </footer>
+    </main>
+  );
 }
