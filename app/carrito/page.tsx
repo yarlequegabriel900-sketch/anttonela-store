@@ -486,33 +486,46 @@ sessionStorage.setItem(
   JSON.stringify(completedQuote)
 );
 
+ // Guardar este pedido en el historial del navegador.
+ // Cada pedido conserva su propio asesor.
+try {
+  const historyKey = "anttonela_orders_v1";
+
+  const saved = localStorage.getItem(historyKey);
+  const parsed: unknown = saved ? JSON.parse(saved) : [];
+
+  const history: Array<{
+    requestKey: string;
+    orderId: string;
+    orderNumber: string;
+    advisorId: string;
+  }> = Array.isArray(parsed) ? parsed : [];
+
+  const newEntry = {
+    requestKey,
+    orderId: order.order_id,
+    orderNumber: order.order_number,
+    advisorId: advisor.id,
+  };
+
+  const updatedHistory = [
+    newEntry,
+    ...history.filter(
+      (entry) => entry.orderId !== order.order_id
+    ),
+  ];
+
+  localStorage.setItem(
+    historyKey,
+    JSON.stringify(updatedHistory)
+  );
+} catch (error) {
+  console.error("No se pudo guardar el historial local:", error);
+}
+
 setCompletedQuote(completedQuote);
 submittingRef.current = false;
 setIsSubmitting(false);
-
-const message = `Hola ${order.advisor_name}, tienes una nueva cotización de PRENDAS ANTTONELA.
-Pedido: ${order.order_number}
-Cliente: ${customerName.trim()}
-Total de unidades: ${totalUnits}
-Total del pedido: S/ ${Number(order.total).toFixed(2)}
-
-Ver pedido completo:
-${orderUrl}`;
-
-const whatsappUrl =
-  `https://wa.me/${order.advisor_phone}?text=${encodeURIComponent(message)}`;
-
-try {
-  window.location.assign(whatsappUrl);
-} catch {
-  alert(
-    "El pedido fue creado correctamente, pero no se pudo abrir WhatsApp.\n\n" +
-    `Número de pedido: ${order.order_number}\n` +
-    `Puedes consultar el pedido en: ${orderUrl}\n\n` +
-    "No vuelvas a cotizar el mismo carrito."
-  );
-}
-
 } catch (error) {
   console.error("ERROR INESPERADO AL COTIZAR:", error);
 
@@ -527,19 +540,6 @@ try {
 };
 
 if (completedQuote) {
-  const advisor = advisors.find(
-    (item) => item.id === selectedAdvisor
-  );
-
-  const whatsappMessage =
-    `Hola, quiero consultar mi cotización de PRENDAS ANTTONELA.\n` +
-    `Pedido: ${completedQuote.orderNumber}\n` +
-    `Ver pedido: ${completedQuote.orderUrl}`;
-
-  const whatsappUrl = advisor
-    ? `https://wa.me/${advisor.phone}?text=${encodeURIComponent(whatsappMessage)}`
-    : null;
-
   const iniciarNuevaCompra = () => {
     const confirmar = window.confirm(
       "¿Deseas iniciar una nueva compra? Tu pedido registrado se conservará en Supabase."
@@ -650,24 +650,21 @@ if (completedQuote) {
           VER MI PEDIDO
         </a>
 
-        {whatsappUrl && (
-          <a
-            href={whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{
-              display: "block",
-              padding: 18,
-              background: "#e9dfd3",
-              color: "#30231c",
-              textDecoration: "none",
-              fontWeight: 700,
-              marginBottom: 12,
-            }}
-          >
-            CONTACTAR A MI ASESOR
-          </a>
-        )}
+<Link
+  href="/mis-pedidos"
+  style={{
+    display: "block",
+    padding: 18,
+    background: "#e9dfd3",
+    color: "#30231c",
+    textDecoration: "none",
+    fontWeight: 700,
+    marginBottom: 12,
+    textAlign: "center",
+  }}
+>
+  MIS PEDIDOS
+</Link>
 
         <button
           type="button"

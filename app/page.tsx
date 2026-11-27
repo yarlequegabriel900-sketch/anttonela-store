@@ -48,12 +48,18 @@ export default function Home() {
           <strong>ANTTONELA</strong>
         </Link>
 
-        <nav className={styles.navigation} aria-label="Navegación principal">
-          <Link href="/">Inicio</Link>
-          <Link href="/catalogo">Colecciones</Link>
-          <Link href="/catalogo">Catálogo</Link>
-          <a href="#como-comprar">Cómo comprar</a>
-        </nav>
+        
+<nav
+  className={styles.navigation}
+  aria-label="Navegación principal"
+>
+  <Link href="/">Inicio</Link>
+  <Link href="/catalogo">Colecciones</Link>
+  <Link href="/catalogo">Catálogo</Link>
+  <Link href="/mis-pedidos">Mis pedidos</Link>
+  <a href="#como-comprar">Cómo comprar</a>
+</nav>
+
 
         <Link href="/catalogo" className={styles.headerAction}>
           Explorar <span aria-hidden="true">↗</span>
