@@ -525,6 +525,180 @@ try {
   setIsSubmitting(false);
 }
 };
+
+if (completedQuote) {
+  const advisor = advisors.find(
+    (item) => item.id === selectedAdvisor
+  );
+
+  const whatsappMessage =
+    `Hola, quiero consultar mi cotización de PRENDAS ANTTONELA.\n` +
+    `Pedido: ${completedQuote.orderNumber}\n` +
+    `Ver pedido: ${completedQuote.orderUrl}`;
+
+  const whatsappUrl = advisor
+    ? `https://wa.me/${advisor.phone}?text=${encodeURIComponent(whatsappMessage)}`
+    : null;
+
+  const iniciarNuevaCompra = () => {
+    const confirmar = window.confirm(
+      "¿Deseas iniciar una nueva compra? Tu pedido registrado se conservará en Supabase."
+    );
+
+    if (!confirmar) return;
+
+    sessionStorage.removeItem("anttonela_pending_quote_v2");
+    sessionStorage.removeItem("anttonela_completed_quote_v2");
+    sessionStorage.removeItem("anttonela_customer_draft");
+    localStorage.removeItem("anttonela_cart");
+
+    setItems([]);
+    setCompletedQuote(null);
+    setCustomerName("");
+    setCustomerPhone("");
+    setDni("");
+    setDestination("");
+    setAgency("");
+    setAddress("");
+    setSelectedAdvisor("");
+    setCartMessage("");
+    setIsSubmitting(false);
+    submittingRef.current = false;
+  };
+
+  return (
+    <main
+      style={{
+        minHeight: "100vh",
+        background: "#faf8f5",
+        padding: "64px 20px",
+        color: "#30231c",
+      }}
+    >
+      <section
+        style={{
+          maxWidth: 560,
+          margin: "0 auto",
+          textAlign: "center",
+        }}
+      >
+        <p style={{ letterSpacing: 4, fontSize: 12 }}>
+          PRENDAS ANTTONELA
+        </p>
+
+        <div
+          style={{
+            fontSize: 64,
+            color: "#4d8061",
+            margin: "28px 0 12px",
+          }}
+        >
+          ✓
+        </div>
+
+        <h1
+          style={{
+            fontSize: "clamp(32px, 7vw, 48px)",
+            lineHeight: 1.15,
+            marginBottom: 18,
+          }}
+        >
+          ¡Pedido registrado con éxito!
+        </h1>
+
+        <p style={{ lineHeight: 1.7 }}>
+          Tu cotización mayorista fue registrada
+          correctamente. Puedes consultar el estado
+          de tu pedido o contactar a tu asesor.
+        </p>
+
+        <div
+          style={{
+            padding: 28,
+            margin: "32px 0",
+            border: "1px solid #dac9b6",
+            background: "#f2ece5",
+          }}
+        >
+          <p style={{ fontSize: 12, letterSpacing: 2 }}>
+            NÚMERO DE PEDIDO
+          </p>
+
+          <strong
+            style={{
+              display: "block",
+              fontSize: 36,
+              marginTop: 12,
+            }}
+          >
+            {completedQuote.orderNumber}
+          </strong>
+        </div>
+
+        <a
+          href={completedQuote.orderUrl}
+          style={{
+            display: "block",
+            padding: 18,
+            background: "#30231c",
+            color: "#ffffff",
+            textDecoration: "none",
+            fontWeight: 700,
+            marginBottom: 12,
+          }}
+        >
+          VER MI PEDIDO
+        </a>
+
+        {whatsappUrl && (
+          <a
+            href={whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              display: "block",
+              padding: 18,
+              background: "#e9dfd3",
+              color: "#30231c",
+              textDecoration: "none",
+              fontWeight: 700,
+              marginBottom: 12,
+            }}
+          >
+            CONTACTAR A MI ASESOR
+          </a>
+        )}
+
+        <button
+          type="button"
+          onClick={iniciarNuevaCompra}
+          style={{
+            width: "100%",
+            padding: 18,
+            border: "1px solid #30231c",
+            background: "transparent",
+            color: "#30231c",
+            fontWeight: 700,
+            cursor: "pointer",
+          }}
+        >
+          INICIAR NUEVA COMPRA
+        </button>
+
+        <p
+          style={{
+            marginTop: 28,
+            fontSize: 13,
+            color: "#76665b",
+          }}
+        >
+          Conserva tu número de pedido para futuras consultas.
+        </p>
+      </section>
+    </main>
+  );
+}
+
   return (
     <main className={`cart-page ${styles.fashionCart}`}>
       <header className="cart-header">
@@ -744,105 +918,6 @@ S/ {precioUnitarioMayorista(
     )}
   </div>
 )}
-
-
-{/* Mostrar la última cotización si está guardada */}
-{completedQuote && (
-  <div
-    role="status"
-    style={{
-      padding: 20,
-      margin: "20px 0",
-      background: "#f0eae3",
-      color: "#30231c",
-      border: "1px solid #d9c9b7",
-    }}
-  >
-    <strong>
-      Última cotización: {completedQuote.orderNumber}
-    </strong>
-
-    <p>
-      Este pedido fue registrado anteriormente.
-      Consulta su estado para saber si sigue activo
-      o si fue cancelado.
-    </p>
-
-    <a
-      href={
-        completedQuote.orderUrl.includes("key=")
-          ? completedQuote.orderUrl
-          : `${completedQuote.orderUrl}${
-              completedQuote.orderUrl.includes("?")
-                ? "&"
-                : "?"
-            }key=${encodeURIComponent(completedQuote.requestKey)}`
-      }
-      style={{
-        display: "inline-block",
-        marginTop: 12,
-        color: "#30231c",
-        textDecoration: "underline",
-      }}
-    >
-      VER MI PEDIDO
-    </a>
-  </div>
-)}
-
-{/* Permitir comenzar una compra nueva en cualquier sesión */}
-{cartLoaded && items.length > 0 && (
-  <button
-    type="button"
-    onClick={() => {
-      const confirmar = window.confirm(
-        "¿Quieres iniciar una nueva compra? " +
-        "Se limpiarán los productos y datos del formulario " +
-        "de este navegador. Los pedidos registrados " +
-        "en Supabase no se modificarán."
-      );
-
-      if (!confirmar) return;
-
-      sessionStorage.removeItem(
-        "anttonela_pending_quote_v2"
-      );
-      sessionStorage.removeItem(
-        "anttonela_completed_quote_v2"
-      );
-      sessionStorage.removeItem(
-        "anttonela_customer_draft"
-      );
-
-      localStorage.removeItem("anttonela_cart");
-
-      setItems([]);
-      setCompletedQuote(null);
-      setCustomerName("");
-      setCustomerPhone("");
-      setDni("");
-      setDestination("");
-      setAgency("");
-      setAddress("");
-      setSelectedAdvisor("");
-      setCartMessage("");
-    }}
-    style={{
-      display: "block",
-      width: "100%",
-      margin: "18px 0",
-      padding: "16px",
-      background: "#30231c",
-      color: "#ffffff",
-      border: 0,
-      cursor: "pointer",
-      fontWeight: 600,
-    }}
-  >
-    INICIAR NUEVA COMPRA
-  </button>
-)}
-
 {cartMessage && (
   <div
     role="alert"
