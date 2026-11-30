@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createClient } from "@/utils/supabase/server";
+import { requireAdmin } from "@/utils/require-admin";
 import AdminSessionGuard from "../AdminSessionGuard";
 import "../admin.css";
 
@@ -10,15 +10,7 @@ export default async function HistorialPedidosPage({
   searchParams: Promise<{ estado?: string }>;
 }) {
   const { estado } = await searchParams;
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect("/admin/login");
-  }
+  const { supabase } = await requireAdmin();
 
 let ordersQuery = supabase
   .from("orders")

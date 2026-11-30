@@ -1,11 +1,13 @@
 import ImageUploader from "./ImageUploader";
 import Link from "next/link";
 import { crearProducto } from "./actions";
-import { createClient } from "@/utils/supabase/server";
+import { requireAdmin } from "@/utils/require-admin";
 import "../admin.css";
 
+
 export default async function NuevoProductoPage() {
-  const supabase = await createClient();
+  const { supabase } = await requireAdmin();
+
 
   const { data: categorias, error: categoriasError } = await supabase
     .from("categories")
@@ -86,10 +88,9 @@ export default async function NuevoProductoPage() {
             <span>PRENDAS ANTTONELA</span>
           </div>
 
-        <form
+ <form
   action={crearProducto}
   className="admin-product-form"
-  encType="multipart/form-data"
 >
             <div className="admin-form-grid">
               <label>

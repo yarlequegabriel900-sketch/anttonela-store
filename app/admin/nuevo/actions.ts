@@ -1,20 +1,13 @@
 "use server";
 
-import { createClient } from "../../../utils/supabase/server";
+import { requireAdmin } from "@/utils/require-admin";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prepareUploadedProductPhotos } from "@/utils/prepare-uploaded-product-photos";
 import { refreshPublicCatalog } from "@/utils/refresh-pilot-catalog";
 
 export async function crearProducto(formData: FormData) {
-  const supabase = await createClient();
-const {
-  data: { user },
-} = await supabase.auth.getUser();
-
-if (!user) {
-  redirect("/admin/login");
-}
+  const { supabase } = await requireAdmin();
   const code = String(formData.get("code") || "").trim();
   const name = String(formData.get("name") || "").trim();
   const description = String(formData.get("description") || "").trim();

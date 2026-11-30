@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { createClient } from "@/utils/supabase/server";
+import { requireAdmin } from "@/utils/require-admin";
 import { notFound, redirect } from "next/navigation";
 import {
   actualizarProducto,
@@ -17,14 +17,7 @@ type Props = {
 export default async function EditarProductoPage({ params }: Props) {
   const { id } = await params;
 
-  const supabase = await createClient();
-  const {
-  data: { user },
-} = await supabase.auth.getUser();
-
-if (!user) {
-  redirect("/admin/login");
-}
+  const { supabase } = await requireAdmin();
 
   const { data: product, error } = await supabase
   .from("products")

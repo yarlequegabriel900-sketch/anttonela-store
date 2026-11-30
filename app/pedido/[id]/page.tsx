@@ -67,6 +67,33 @@ export default async function PedidoPage({
     0
   );
 
+const estadosPedido: Record<string, string> = {
+  pending: "PENDIENTE DE PAGO",
+  reserved: "PENDIENTE DE PAGO",
+  confirmed: "PAGO CONFIRMADO",
+  preparing: "EN PREPARACIÓN",
+  shipped: "ENVIADO",
+  cancelled: "ANULADO",
+  expired: "RESERVA VENCIDA",
+};
+
+const mensajesPedido: Record<string, string> = {
+  pending:
+    "Tu pedido está pendiente de pago. Contacta a tu asesor para continuar.",
+  reserved:
+    "Tus prendas están reservadas. Coordina el pago con tu asesor.",
+  confirmed:
+    "Tu pago fue confirmado correctamente. Pronto prepararemos tu pedido.",
+  preparing:
+    "Estamos preparando tus prendas para su envío.",
+  shipped:
+    "Tu pedido fue marcado como enviado. Contacta a tu asesor para conocer los detalles del despacho.",
+  cancelled:
+    "Este pedido fue anulado. Contacta a tu asesor si necesitas ayuda.",
+  expired:
+    "Esta reserva anterior venció. Contacta a tu asesor para verificar disponibilidad.",
+};
+
   return (
     <main className="order-view-page">
       <section className="order-view-container">
@@ -88,7 +115,16 @@ export default async function PedidoPage({
 
         <section className="order-view-customer">
           <p>ESTADO DEL PEDIDO</p>
-          <strong>{order.status.toUpperCase()}</strong>
+          <strong>
+  {estadosPedido[order.status] ??
+    order.status.toUpperCase()}
+</strong>
+
+<p style={{ marginTop: 12, lineHeight: 1.7 }}>
+  {mensajesPedido[order.status] ??
+    "Consulta con tu asesor el estado de tu pedido."}
+</p>
+
         </section>
 
         <section className="order-view-products">
@@ -143,7 +179,13 @@ export default async function PedidoPage({
         <section className="order-view-advisor">
           <span>PRENDAS ANTTONELA</span>
           <strong>
-            Cotización registrada correctamente
+           <strong>
+  {order.status === "reserved"
+    ? "PEDIDO RESERVADO · PENDIENTE DE PAGO"
+    : estadosPedido[order.status] ??
+      "CONSULTA EL ESTADO DE TU PEDIDO"}
+</strong>
+
           </strong>
         </section>
       </section>

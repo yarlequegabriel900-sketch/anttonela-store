@@ -1,3 +1,4 @@
+
 "use client";
 
 type Props = {
@@ -7,11 +8,14 @@ type Props = {
 export default function ConfirmarPedidoButton({
   orderNumber,
 }: Props) {
-  function confirmarPedido(
+  function confirmarPago(
     e: React.MouseEvent<HTMLButtonElement>
   ) {
     const confirmado = window.confirm(
-      `¿Confirmar el pedido ${orderNumber}?\n\nConfirma únicamente si ya verificaste el pago del cliente.`
+      `¿CONFIRMAR PAGO DEL PEDIDO ${orderNumber}?\n\n` +
+      `Verifica que el dinero haya ingresado realmente a la cuenta de PRENDAS ANTTONELA.\n\n` +
+      `Al continuar, el pago quedará confirmado y las prendas se descontarán definitivamente del inventario.\n\n` +
+      `¿Confirmas que recibiste el pago?`
     );
 
     if (!confirmado) {
@@ -23,9 +27,9 @@ export default function ConfirmarPedidoButton({
     <button
       type="submit"
       className="admin-confirm-order-button"
-      onClick={confirmarPedido}
+      onClick={confirmarPago}
     >
-      CONFIRMAR PEDIDO
+      CONFIRMAR PAGO
     </button>
   );
 }

@@ -58,47 +58,114 @@ const [cartMessage, setCartMessage] = useState("");
 const [customerDataLoaded, setCustomerDataLoaded] =
   useState(false);
 
+const [customerDraftKey, setCustomerDraftKey] =
+  useState("");
+
+const [profileAutofilled, setProfileAutofilled] =
+  useState(false);
+
 useEffect(() => {
-  try {
-    const saved = sessionStorage.getItem(
-      "anttonela_customer_draft"
-    );
+  let active = true;
 
-    if (saved) {
-      const data = JSON.parse(saved);
+  async function cargarBorradorCliente() {
+    try {
+      const client = createClient();
 
-      setCustomerName(data.customerName ?? "");
-      setCustomerPhone(data.customerPhone ?? "");
-      setDni(data.dni ?? "");
-      setDestination(data.destination ?? "");
-      setAgency(data.agency ?? "");
-      setAddress(data.address ?? "");
-      setSelectedAdvisor(data.selectedAdvisor ?? "");
+      const {
+        data: { user },
+        error,
+      } = await client.auth.getUser();
+
+      if (!active) return;
+
+      if (
+        error &&
+        error.name !== "AuthSessionMissingError"
+      ) {
+        console.error(
+          "Error comprobando la sesión del cliente:",
+          error
+        );
+        return;
+      }
+
+      const draftKey = user
+        ? `anttonela_customer_draft_user_${user.id}`
+        : "anttonela_customer_draft_guest";
+
+      // No reutilizar el borrador antiguo sin propietario.
+      sessionStorage.removeItem(
+        "anttonela_customer_draft"
+      );
+
+      const saved = sessionStorage.getItem(draftKey);
+      const parsed: unknown = saved
+        ? JSON.parse(saved)
+        : null;
+
+      const draft: Record<string, unknown> =
+        parsed !== null &&
+        typeof parsed === "object" &&
+        !Array.isArray(parsed)
+          ? (parsed as Record<string, unknown>)
+          : {};
+
+      if (!active) return;
+
+      const texto = (value: unknown): string =>
+        typeof value === "string" ? value : "";
+
+      setCustomerName(texto(draft.customerName));
+      setCustomerPhone(texto(draft.customerPhone));
+      setDni(texto(draft.dni));
+      setDestination(texto(draft.destination));
+      setAgency(texto(draft.agency));
+      setAddress(texto(draft.address));
+      setSelectedAdvisor(texto(draft.selectedAdvisor));
+
+      setCustomerDraftKey(draftKey);
+      setCustomerDataLoaded(true);
+    } catch (error) {
+      console.error(
+        "No se pudo recuperar el borrador del cliente:",
+        error
+      );
     }
-  } catch {
-    // Si hay datos dañados, el formulario sigue funcionando.
-  } finally {
-    setCustomerDataLoaded(true);
   }
+
+  void cargarBorradorCliente();
+
+  return () => {
+    active = false;
+  };
 }, []);
 
 useEffect(() => {
-  if (!customerDataLoaded) return;
+  if (!customerDataLoaded || !customerDraftKey) return;
 
-  sessionStorage.setItem(
-    "anttonela_customer_draft",
-    JSON.stringify({
-      customerName,
-      customerPhone,
-      dni,
-      destination,
-      agency,
-      address,
-      selectedAdvisor,
-    })
-  );
+  try {
+    sessionStorage.setItem(
+      customerDraftKey,
+      JSON.stringify({
+        customerName,
+        customerPhone,
+        dni,
+        destination,
+        agency,
+        address,
+        selectedAdvisor,
+      })
+    );
+  } catch (error) {
+    console.error(
+      "No se pudo guardar el borrador del cliente:",
+      error
+    );
+  }
+
 }, [
   customerDataLoaded,
+  customerDraftKey,
   customerName,
   customerPhone,
   dni,
@@ -109,12 +176,126 @@ useEffect(() => {
 ]);
 
 
+
+useEffect(() => {
+  if (!customerDataLoaded) return;
+
+  let active = true;
+
+  async function autocompletarCliente() {
+    try {
+      const client = createClient();
+
+      const {
+        data: { user },
+        error: authError,
+      } = await client.auth.getUser();
+
+      if (!active || authError || !user) return;
+
+      const { data: profileData, error: profileError } =
+        await client.rpc("get_my_customer_profile");
+
+      if (!active || profileError || !profileData) {
+        if (profileError) {
+          console.error(
+            "No se pudo cargar el perfil del cliente:",
+            profileError
+          );
+        }
+        return;
+      }
+
+      const profile = profileData as {
+        id: string;
+        full_name: string;
+        phone: string;
+        dni: string | null;
+      };
+
+      if (!profile.id) return;
+
+      setCustomerName((current) =>
+        current.trim()
+          ? current
+          : profile.full_name ?? ""
+      );
+
+      setCustomerPhone((current) =>
+        current.trim()
+          ? current
+          : profile.phone ?? ""
+      );
+
+      setDni((current) =>
+        current.trim()
+          ? current
+          : profile.dni ?? ""
+      );
+
+      const { data: mainAddress, error: addressError } =
+        await client
+          .from("customer_addresses")
+          .select("destination, agency, address")
+          .eq("customer_id", profile.id)
+          .eq("is_default", true)
+          .maybeSingle();
+
+      if (!active) return;
+
+      if (addressError) {
+        console.error(
+          "No se pudo cargar la dirección principal:",
+          addressError
+        );
+      }
+
+      if (mainAddress) {
+        setDestination((current) =>
+          current.trim()
+            ? current
+            : mainAddress.destination ?? ""
+        );
+
+        setAgency((current) =>
+          current.trim()
+            ? current
+            : mainAddress.agency ?? ""
+        );
+
+        setAddress((current) =>
+          current.trim()
+            ? current
+            : mainAddress.address ?? ""
+        );
+      }
+
+      setProfileAutofilled(true);
+    } catch (error) {
+      console.error(
+        "Error al autocompletar los datos del cliente:",
+        error
+      );
+    }
+  }
+
+  void autocompletarCliente();
+
+  return () => {
+    active = false;
+  };
+}, [customerDataLoaded]);
+
+
 type CompletedQuote = {
   requestKey: string;
   orderId: string;
   orderNumber: string;
   orderUrl: string;
+  advisorPhone?: string;
+  total?: number;
 };
+
 
 const [completedQuote, setCompletedQuote] =
   useState<CompletedQuote | null>(null);
@@ -142,7 +323,7 @@ useEffect(() => {
   }
 }, []);
 
- 
+
 useEffect(() => {
   try {
     const savedCart = localStorage.getItem("anttonela_cart");
@@ -215,7 +396,7 @@ const removeItem = (id: string) => {
     (total, item) => total + item.quantity,
     0
   );
- 
+
 const totalPrice = items.reduce(
   (total, item) =>
     total +
@@ -277,7 +458,7 @@ if (items.some((item) => item.quantity < 3)) {
 const advisor = advisors.find(
   (item) => item.id === selectedAdvisor
 );
-  
+
 
   if (!advisor) {
     return;
@@ -286,7 +467,7 @@ const advisor = advisors.find(
 
 submittingRef.current = true;
 setIsSubmitting(true);try {
-  
+
 const secureItems = items.map((item) => ({
   product_id: item.id,
   quantity: item.quantity,
@@ -445,12 +626,17 @@ setIsSubmitting(false);
 }
 
 
+
 const reservaVencida =
-  !order.reserved_until ||
-  !Number.isFinite(
-    new Date(order.reserved_until).getTime()
-  ) ||
-  new Date(order.reserved_until).getTime() <= Date.now();
+  order.reserved_until !== "infinity" &&
+  (
+    !order.reserved_until ||
+    !Number.isFinite(
+      new Date(order.reserved_until).getTime()
+    ) ||
+    new Date(order.reserved_until).getTime() <= Date.now()
+  );
+
 
 if (
   (order.status && order.status !== "reserved") ||
@@ -468,10 +654,11 @@ if (
 }
 
 
-  
+
 const orderUrl =
   `${window.location.origin}/pedido/${order.order_id}` +
   `?key=${encodeURIComponent(requestKey)}`;
+
 
 
 const completedQuote = {
@@ -479,6 +666,8 @@ const completedQuote = {
   orderId: order.order_id,
   orderNumber: order.order_number,
   orderUrl,
+  advisorPhone: advisor.phone,
+  total: Number(order.total),
 };
 
 sessionStorage.setItem(
@@ -519,13 +708,71 @@ try {
     historyKey,
     JSON.stringify(updatedHistory)
   );
+
 } catch (error) {
   console.error("No se pudo guardar el historial local:", error);
 }
 
+// Vincular el pedido a la cuenta, si el cliente inició sesión.
+// Si falla la vinculación, conservar el pedido y su clave local.
+try {
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (!userError && user) {
+    const { data: claimResult, error: claimError } =
+      await supabase.rpc("claim_order_for_account", {
+        p_order_id: order.order_id,
+        p_request_key: requestKey,
+      });
+
+    if (claimError || claimResult?.success !== true) {
+      console.warn(
+        "El pedido se creó, pero no pudo vincularse a la cuenta."
+      );
+    }
+  }
+} catch {
+  console.warn(
+    "No se pudo verificar la vinculación del pedido."
+  );
+}
+
+
 setCompletedQuote(completedQuote);
 submittingRef.current = false;
 setIsSubmitting(false);
+
+
+const enlacePedidoAsesor =
+  `https://anttonela-store.vercel.app/pedido/${encodeURIComponent(order.order_id)}` +
+  `?key=${encodeURIComponent(requestKey)}`;
+
+const mensajeWhatsApp = [
+  "Hola " + advisor.name + ", soy cliente de PRENDAS ANTTONELA.",
+  "",
+  "Acabo de registrar mi pedido " + order.order_number + ".",
+  "Total: S/ " + Number(order.total).toFixed(2),
+  "Estado: PENDIENTE DE PAGO.",
+  "",
+  "Quiero coordinar el pago de mi pedido.",
+  "",
+  "VER DETALLE DEL PEDIDO:",
+  enlacePedidoAsesor,
+].join("\n");
+
+
+const enlaceWhatsApp =
+  "https://wa.me/" +
+  advisor.phone +
+  "?text=" +
+  encodeURIComponent(mensajeWhatsApp);
+
+window.location.assign(enlaceWhatsApp);
+
+
 } catch (error) {
   console.error("ERROR INESPERADO AL COTIZAR:", error);
 
@@ -549,7 +796,10 @@ if (completedQuote) {
 
     sessionStorage.removeItem("anttonela_pending_quote_v2");
     sessionStorage.removeItem("anttonela_completed_quote_v2");
-    sessionStorage.removeItem("anttonela_customer_draft");
+    if (customerDraftKey) {
+  sessionStorage.removeItem(customerDraftKey);
+}
+
     localStorage.removeItem("anttonela_cart");
 
     setItems([]);
@@ -603,14 +853,15 @@ if (completedQuote) {
             marginBottom: 18,
           }}
         >
-          ¡Pedido registrado con éxito!
+          ¡Tu pedido fue reservado!
         </h1>
+<p style={{ lineHeight: 1.7 }}>
+  Tu pedido fue registrado correctamente.
+  Tus prendas están reservadas y tu pago está pendiente.
+  Coordina con tu asesor por WhatsApp
+  para confirmar tu compra.
+</p>
 
-        <p style={{ lineHeight: 1.7 }}>
-          Tu cotización mayorista fue registrada
-          correctamente. Puedes consultar el estado
-          de tu pedido o contactar a tu asesor.
-        </p>
 
         <div
           style={{
@@ -635,7 +886,43 @@ if (completedQuote) {
           </strong>
         </div>
 
+{completedQuote.advisorPhone && (
+  <a
+    href={`https://wa.me/${completedQuote.advisorPhone}?text=${encodeURIComponent(
+      [
+        "Hola, soy cliente de PRENDAS ANTTONELA.",
+        `Acabo de registrar mi pedido ${completedQuote.orderNumber}.`,
+        ...(typeof completedQuote.total === "number" &&
+        Number.isFinite(completedQuote.total)
+          ? [`Total: S/ ${completedQuote.total.toFixed(2)}`]
+          : []),
+        "Estado: PENDIENTE DE PAGO.",
+"Quiero coordinar el pago de mi pedido.",
+"",
+"VER DETALLE DEL PEDIDO:",
+`https://anttonela-store.vercel.app/pedido/${encodeURIComponent(completedQuote.orderId)}?key=${encodeURIComponent(completedQuote.requestKey)}`,
+
+      ].join("\n")
+    )}`}
+    target="_blank"
+    rel="noopener noreferrer"
+    style={{
+      display: "block",
+      padding: 18,
+      background: "#24784d",
+      color: "#ffffff",
+      textDecoration: "none",
+      fontWeight: 700,
+      marginBottom: 12,
+      textAlign: "center",
+    }}
+  >
+    COORDINAR PAGO POR WHATSAPP
+  </a>
+)}
+
         <a
+
           href={completedQuote.orderUrl}
           style={{
             display: "block",
@@ -720,7 +1007,7 @@ if (completedQuote) {
           {totalUnits} unidades seleccionadas
         </p>
 
-        
+
 {!cartLoaded ? (
   <div
     role="status"
@@ -816,6 +1103,33 @@ S/ {precioUnitarioMayorista(
             ))}
             <div className="cart-customer-data">
   <p className="cart-customer-eyebrow">DATOS DEL CLIENTE</p>
+
+{profileAutofilled && (
+  <p
+    role="status"
+    style={{
+      padding: "12px 15px",
+      background: "#eef6ef",
+      color: "#27633d",
+      marginBottom: 18,
+      fontSize: 14,
+      lineHeight: 1.6,
+    }}
+  >
+    Tus datos guardados están disponibles.
+    Revisa la información antes de solicitar
+    tu cotización.
+    {" "}
+    <Link href="/mi-cuenta">
+      Editar mi perfil
+    </Link>
+    {" · "}
+    <Link href="/mis-direcciones">
+      Mis direcciones
+    </Link>
+  </p>
+)}
+
   <h2>Datos para el envío</h2>
 
   <div className="cart-customer-grid">

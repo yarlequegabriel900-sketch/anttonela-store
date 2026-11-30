@@ -3,6 +3,7 @@ import Link from "next/link";
 import { createClient } from "@/utils/supabase/server";
 import { redirect } from "next/navigation";
 import AdminSessionGuard from "./AdminSessionGuard";
+import { requireAdmin } from "@/utils/require-admin";
 import {
   cerrarSesion,
   eliminarProducto,
@@ -11,15 +12,7 @@ import {
 import EliminarProductoButton from "./EliminarProductoButton";
 
 export default async function AdminPage() {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect("/admin/login");
-  }
+const { supabase } = await requireAdmin();
 
   const { data: products, error } = await supabase
     .from("products")
