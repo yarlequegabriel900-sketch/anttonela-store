@@ -747,7 +747,7 @@ setIsSubmitting(false);
 
 
 const enlacePedidoAsesor =
-  `https://anttonela-store.vercel.app/pedido/${encodeURIComponent(order.order_id)}` +
+  `https://anttonela-mayorista.vercel.app/pedido/${encodeURIComponent(order.order_id)}` +
   `?key=${encodeURIComponent(requestKey)}`;
 
 const mensajeWhatsApp = [
@@ -900,7 +900,7 @@ if (completedQuote) {
 "Quiero coordinar el pago de mi pedido.",
 "",
 "VER DETALLE DEL PEDIDO:",
-`https://anttonela-store.vercel.app/pedido/${encodeURIComponent(completedQuote.orderId)}?key=${encodeURIComponent(completedQuote.requestKey)}`,
+`https://anttonela-mayorista.vercel.app/pedido/${encodeURIComponent(completedQuote.orderId)}?key=${encodeURIComponent(completedQuote.requestKey)}`,
 
       ].join("\n")
     )}`}
