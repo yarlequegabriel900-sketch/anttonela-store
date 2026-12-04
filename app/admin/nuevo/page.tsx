@@ -1,4 +1,5 @@
 import ImageUploader from "./ImageUploader";
+import StockERP from "./StockERP";
 import Link from "next/link";
 import { crearProducto } from "./actions";
 import { requireAdmin } from "@/utils/require-admin";
@@ -93,15 +94,9 @@ export default async function NuevoProductoPage() {
   className="admin-product-form"
 >
             <div className="admin-form-grid">
-              <label>
-                <span>CÓDIGO</span>
-                <input
-                  type="text"
-                  name="code"
-                  placeholder="Ejemplo: 481"
-                  required
-                />
-              </label>
+            
+<StockERP />
+
 
               <label>
                 <span>NOMBRE DE LA PRENDA</span>
@@ -173,16 +168,6 @@ export default async function NuevoProductoPage() {
                 </div>
               </label>
 
-            <label>
-  <span>STOCK EN UNIDADES</span>
-  <input
-    type="number"
-    name="stock_units"
-    min="0"
-    placeholder="Ejemplo: 120"
-    required
-  />
-</label>
             </div>
 
             <label className="admin-description-field">
