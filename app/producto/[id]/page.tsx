@@ -6,6 +6,13 @@ import ProductGallery from "./ProductGallery";
 import AddToCart from "./AddToCart";
 import styles from "./producto.module.css";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
+import {
+  consultarStockERP,
+  normalizarCodigoERP,
+} from "@/utils/erp-stock";
 type Props = {
   params: Promise<{
     id: string;
@@ -26,7 +33,6 @@ export default async function ProductoPage({ params }: Props) {
       description,
       fabric,
       price_dozen,
-      stock_units,
       status,
       product_images (
         id,
@@ -47,15 +53,11 @@ export default async function ProductoPage({ params }: Props) {
       p_product_id: product.id,
     });
 
-  if (availableStockError) {
-    throw new Error(
-      `No se pudo consultar el stock disponible: ${availableStockError.message}`
-    );
-  }
+const stockERP = await consultarStockERP([product.code]);
 
-  const availableStock = Number(
-    availableStockData ?? product.stock_units
-  );
+const availableStock = stockERP.get(
+  normalizarCodigoERP(product.code)
+);
 
   const images = [...(product.product_images || [])].sort(
     (a, b) => a.sort_order - b.sort_order
@@ -143,7 +145,15 @@ export default async function ProductoPage({ params }: Props) {
                 DISPONIBILIDAD
               </span>
               <strong className={styles.detailValue}>
-                {availableStock} unidades
+                
+{availableStock === undefined
+  ? "Por confirmar"
+  : availableStock === 0
+    ? "Agotado"
+    : availableStock < 3
+      ? "No disponible para mayorista"
+      : `${availableStock} unidades`}
+
               </strong>
             </div>
           </div>
@@ -158,17 +168,39 @@ export default async function ProductoPage({ params }: Props) {
             </p>
           </div>
 
-          <div className={styles.cartArea}>
-            <AddToCart
-              productId={product.id}
-              productCode={product.code}
-              productName={product.name}
-              priceDozen={Number(product.price_dozen)}
-              stockUnits={product.stock_units}
-              availableStock={availableStock}
-              imageUrl={images[0]?.image_url || null}
-            />
-          </div>
+        
+<div className={styles.cartArea}>
+  {availableStock !== undefined && availableStock >= 3 ? (
+    <AddToCart
+      productId={product.id}
+      productCode={product.code}
+      productName={product.name}
+      priceDozen={Number(product.price_dozen)}
+      stockUnits={availableStock}
+      availableStock={availableStock}
+      imageUrl={images[0]?.image_url || null}
+    />
+  ) : (
+    <div
+      style={{
+        background: "#241b15",
+        color: "#ffffff",
+        padding: "18px",
+        textAlign: "center",
+        fontSize: 13,
+        fontWeight: 600,
+        letterSpacing: 2,
+      }}
+    >
+      {availableStock === undefined
+        ? "DISPONIBILIDAD POR CONFIRMAR"
+        : availableStock === 0
+          ? "PRODUCTO AGOTADO"
+          : "NO DISPONIBLE PARA MAYORISTA"}
+    </div>
+  )}
+</div>
+
 
           <p className={styles.note}>
             PRENDAS ANTTONELA · Atención mayorista y coordinación
