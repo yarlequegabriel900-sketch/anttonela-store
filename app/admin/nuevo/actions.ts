@@ -1,5 +1,5 @@
 "use server";
-
+import { consultarDetalleStockERP } from "@/utils/erp-stock";
 import { requireAdmin } from "@/utils/require-admin";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -8,12 +8,41 @@ import { refreshPublicCatalog } from "@/utils/refresh-pilot-catalog";
 
 export async function crearProducto(formData: FormData) {
   const { supabase } = await requireAdmin();
-  const code = String(formData.get("code") || "").trim();
+  
+const codigoIngresado = String(
+  formData.get("code") || ""
+).trim().toUpperCase();
+
+const code = /^\d{1,4}$/.test(codigoIngresado)
+  ? "A" + codigoIngresado.padStart(4, "0")
+  : codigoIngresado;
+
+if (!/^A\d{4}$/.test(code)) {
+  throw new Error("Código de producto inválido");
+}
+
   const name = String(formData.get("name") || "").trim();
   const description = String(formData.get("description") || "").trim();
   const fabric = String(formData.get("fabric") || "").trim();
   const price_dozen = Number(formData.get("price_dozen"));
-  const stock_units = Number(formData.get("stock_units"));
+  
+
+const stockData = await consultarDetalleStockERP([code]);
+const stockItem = stockData[code];
+
+if (
+  stockItem?.found !== true ||
+  !Number.isSafeInteger(stockItem.units) ||
+  stockItem.units < 0
+) {
+  throw new Error("Stock no verificable para " + code);
+}
+
+// Se conserva como copia de compatibilidad en Supabase.
+// La disponibilidad pública debe consultarse del ERP.
+const stock_units = stockItem.units;
+
+
 const category_id = String(
   formData.get("category_id") || ""
 ).trim();
