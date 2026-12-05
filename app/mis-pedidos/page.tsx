@@ -462,7 +462,19 @@ const storageKey = user
   ? `anttonela_orders_v1_user_${user.id}`
   : "anttonela_orders_v1_guest";
 
-setLocalOrders(leerHistorialLocal(storageKey));
+const pedidosGuardados = leerHistorialLocal(storageKey);
+
+const pedidosInvitado = !user
+  ? leerHistorialLocal("anttonela_orders_v1")
+  : [];
+
+const pedidosUnicos = new Map<string, SavedOrder>();
+
+for (const pedido of [...pedidosInvitado, ...pedidosGuardados]) {
+  pedidosUnicos.set(pedido.orderId, pedido);
+}
+
+setLocalOrders([...pedidosUnicos.values()]);
 
 if (!user) return;
 

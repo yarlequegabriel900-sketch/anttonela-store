@@ -53,6 +53,7 @@ const [address, setAddress] = useState("");
   const [selectedAdvisor, setSelectedAdvisor] = useState("");
 const [isSubmitting, setIsSubmitting] = useState(false);
 const submittingRef = useRef(false);
+const incrementosPendientesRef = useRef(new Set<string>());
 const [cartMessage, setCartMessage] = useState("");
 
 const [customerDataLoaded, setCustomerDataLoaded] =
@@ -339,6 +340,147 @@ useEffect(() => {
   }
 }, []);
 
+useEffect(() => {
+  if (!cartLoaded) return;
+
+  let activo = true;
+
+  const normalizar = (valor: string) => {
+    const codigo = String(valor || "").trim().toUpperCase();
+
+    return /^\d{1,4}$/.test(codigo)
+      ? "A" + codigo.padStart(4, "0")
+      : codigo;
+  };
+
+  async function actualizarStockSilenciosamente() {
+    try {
+      const guardado = localStorage.getItem("anttonela_cart");
+      const carrito: CartItem[] = guardado
+        ? JSON.parse(guardado)
+        : [];
+
+      if (!Array.isArray(carrito) || !carrito.length) return;
+
+      const codigos = [
+        ...new Set(
+          carrito
+            .map((item) => normalizar(item.code))
+            .filter((codigo) => /^A\d{4}$/.test(codigo))
+        ),
+      ];
+
+      if (!codigos.length) return;
+
+      const cantidades = new Map<string, number>();
+
+      for (let i = 0; i < codigos.length; i += 150) {
+        const grupo = codigos.slice(i, i + 150);
+
+        const response = await fetch(
+          `/api/erp-stock?codes=${encodeURIComponent(grupo.join(","))}`,
+          {
+            cache: "no-store",
+            signal: AbortSignal.timeout(10000),
+          }
+        );
+
+        if (!response.ok) return;
+
+        const data = await response.json();
+
+        for (const codigo of grupo) {
+          const item = data?.items?.[codigo];
+
+          if (
+            item?.found === true &&
+            Number.isSafeInteger(item.units) &&
+            item.units >= 0
+          ) {
+            cantidades.set(codigo, item.units);
+          } else if (
+            item?.found === false &&
+            item.units === 0
+          ) {
+            cantidades.set(codigo, 0);
+          } else {
+            return;
+          }
+        }
+      }
+
+      if (!activo) return;
+
+      // Leer otra vez el carrito para no perder cambios
+      // que el cliente haya realizado durante la consulta.
+      const ultimoGuardado =
+        localStorage.getItem("anttonela_cart");
+
+      const carritoActual: CartItem[] = ultimoGuardado
+        ? JSON.parse(ultimoGuardado)
+        : [];
+
+      if (!Array.isArray(carritoActual)) return;
+
+      const actualizados = carritoActual.map((item) => {
+        const stockReal = cantidades.get(
+          normalizar(item.code)
+        );
+
+        return stockReal === undefined
+          ? item
+          : { ...item, stock_units: stockReal };
+      });
+
+      if (!activo) return;
+
+      localStorage.setItem(
+        "anttonela_cart",
+        JSON.stringify(actualizados)
+      );
+
+      setItems(actualizados);
+      const productoSinStock = actualizados.find(
+  (item) =>
+    Number.isSafeInteger(item.stock_units) &&
+    item.quantity > item.stock_units
+);
+
+if (productoSinStock) {
+  setCartMessage(
+    `STOCK ACTUALIZADO\n\n` +
+    `${productoSinStock.name} (${productoSinStock.code})\n` +
+    `Solicitaste ${productoSinStock.quantity} unidades.\n` +
+    `Disponibles ahora: ${productoSinStock.stock_units}.\n\n` +
+    `Reduce la cantidad o elimina este producto ` +
+    `para continuar con tu pedido.`
+  );
+}
+
+    } catch (error) {
+      console.error(
+        "No se pudo actualizar el stock del carrito:",
+        error
+      );
+    }
+  }
+
+ void actualizarStockSilenciosamente();
+
+// Consultar el stock periódicamente mientras
+// el cliente tenga abierto el carrito.
+const intervaloStock = window.setInterval(() => {
+  if (document.visibilityState === "visible") {
+    void actualizarStockSilenciosamente();
+  }
+}, 5000);
+
+return () => {
+  activo = false;
+  window.clearInterval(intervaloStock);
+};
+}, [cartLoaded]);
+
   const saveItems = (newItems: CartItem[]) => {
   setItems(newItems);
 
@@ -348,23 +490,102 @@ useEffect(() => {
   );
 };
 
-const increaseQuantity = (id: string) => {
-  const newItems = items.map((item) => {
-    if (item.id !== id) {
-      return item;
+
+const increaseQuantity = async (id: string) => {
+  if (incrementosPendientesRef.current.has(id)) return;
+
+  const producto = items.find((item) => item.id === id);
+  if (!producto) return;
+
+  const original = String(producto.code || "")
+    .trim()
+    .toUpperCase();
+
+  const codigo = /^\d{1,4}$/.test(original)
+    ? "A" + original.padStart(4, "0")
+    : original;
+
+  if (!/^A\d{4}$/.test(codigo)) return;
+
+  incrementosPendientesRef.current.add(id);
+
+  try {
+    const response = await fetch(
+      `/api/erp-stock?codes=${encodeURIComponent(codigo)}`,
+      {
+        cache: "no-store",
+        signal: AbortSignal.timeout(10000),
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("No se pudo consultar el ERP");
     }
 
-    return {
-      ...item,
-      quantity: Math.min(
-        item.quantity + 1,
-        item.stock_units
-      ),
-    };
-  });
+    const data = await response.json();
+    const stockItem = data?.items?.[codigo];
 
-  saveItems(newItems);
+    if (
+      stockItem?.found !== true ||
+      !Number.isSafeInteger(stockItem.units) ||
+      stockItem.units < 0
+    ) {
+      return;
+    }
+
+    const stockReal = stockItem.units;
+
+    // Leer nuevamente el carrito después de la consulta.
+    let carritoActual: CartItem[] = items;
+
+    try {
+      const guardado = localStorage.getItem("anttonela_cart");
+
+      if (guardado) {
+        const parsed: unknown = JSON.parse(guardado);
+
+        if (Array.isArray(parsed)) {
+          carritoActual = parsed as CartItem[];
+        }
+      }
+    } catch {
+      // Conservar el carrito actual.
+    }
+
+    const nuevosItems = carritoActual.map((item) => {
+      if (item.id !== id) return item;
+
+      const cantidadActual = Number(item.quantity);
+
+      if (
+        !Number.isSafeInteger(cantidadActual) ||
+        cantidadActual < 3
+      ) {
+        return {
+          ...item,
+          stock_units: stockReal,
+        };
+      }
+
+      return {
+        ...item,
+        stock_units: stockReal,
+        quantity:
+          cantidadActual < stockReal
+            ? cantidadActual + 1
+            : cantidadActual,
+      };
+    });
+
+    saveItems(nuevosItems);
+
+  } catch (error) {
+    console.error("Consulta de stock ERP:", error);
+  } finally {
+    incrementosPendientesRef.current.delete(id);
+  }
 };
+
 
 const decreaseQuantity = (id: string) => {
   const newItems = items.map((item) => {
@@ -408,7 +629,18 @@ const totalPrice = items.reduce(
 );
 
 const missingUnits = faltantesPedido(totalUnits);
-const canQuote = items.length > 0 && missingUnits === 0;
+
+const canQuote =
+  items.length > 0 &&
+  missingUnits === 0 &&
+  items.every(
+    (item) =>
+      Number.isSafeInteger(item.stock_units) &&
+      item.stock_units >= 3 &&
+      item.quantity >= 3 &&
+      item.quantity <= item.stock_units
+  );
+
 
 const quoteByWhatsApp = async () => {
 setCartMessage("");
@@ -467,6 +699,100 @@ const advisor = advisors.find(
 
 submittingRef.current = true;
 setIsSubmitting(true);try {
+
+const normalizarCodigo = (valor: string) => {
+  const codigo = String(valor || "").trim().toUpperCase();
+
+  return /^\d{1,4}$/.test(codigo)
+    ? "A" + codigo.padStart(4, "0")
+    : codigo;
+};
+
+// Verificar todo el carrito antes de registrar el pedido.
+try {
+  const codigos = [
+    ...new Set(items.map((item) => normalizarCodigo(item.code))),
+  ];
+
+  if (codigos.some((codigo) => !/^A\d{4}$/.test(codigo))) {
+    throw new Error("Hay códigos de producto inválidos.");
+  }
+
+  const stockActual = new Map<string, number>();
+
+  for (let i = 0; i < codigos.length; i += 150) {
+    const grupo = codigos.slice(i, i + 150);
+
+    const response = await fetch(
+      `/api/erp-stock?codes=${encodeURIComponent(grupo.join(","))}`,
+      {
+        cache: "no-store",
+        signal: AbortSignal.timeout(12000),
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("El ERP no respondió.");
+    }
+
+    const data = await response.json();
+
+    for (const codigo of grupo) {
+      const stock = data?.items?.[codigo];
+
+      if (
+        stock?.found !== true ||
+        !Number.isSafeInteger(stock.units) ||
+        stock.units < 0
+      ) {
+        throw new Error(
+          `No se pudo verificar el stock de ${codigo}.`
+        );
+      }
+
+      stockActual.set(codigo, stock.units);
+    }
+  }
+
+  const actualizados = items.map((item) => ({
+    ...item,
+    stock_units:
+      stockActual.get(normalizarCodigo(item.code)) ?? 0,
+  }));
+
+  saveItems(actualizados);
+
+  const insuficiente = actualizados.find(
+    (item) =>
+      item.stock_units < 3 ||
+      item.quantity > item.stock_units
+  );
+
+  if (insuficiente) {
+    setCartMessage(
+      `${insuficiente.name} (${insuficiente.code}): ` +
+      `solicitaste ${insuficiente.quantity} prendas, ` +
+      `pero solo hay ${insuficiente.stock_units} disponibles. ` +
+      `Corrige la cantidad para continuar.`
+    );
+
+    submittingRef.current = false;
+    setIsSubmitting(false);
+    return;
+  }
+
+} catch (error) {
+  console.error("Verificación final del ERP:", error);
+
+  setCartMessage(
+    "No pudimos confirmar la disponibilidad de todas las prendas. " +
+    "El pedido no fue registrado. Intenta nuevamente."
+  );
+
+  submittingRef.current = false;
+  setIsSubmitting(false);
+  return;
+}
 
 const secureItems = items.map((item) => ({
   product_id: item.id,
@@ -678,7 +1004,13 @@ sessionStorage.setItem(
  // Guardar este pedido en el historial del navegador.
  // Cada pedido conserva su propio asesor.
 try {
-  const historyKey = "anttonela_orders_v1";
+ const {
+  data: { user: historyUser },
+} = await supabase.auth.getUser();
+
+const historyKey = historyUser
+  ? `anttonela_orders_v1_user_${historyUser.id}`
+  : "anttonela_orders_v1_guest";
 
   const saved = localStorage.getItem(historyKey);
   const parsed: unknown = saved ? JSON.parse(saved) : [];
@@ -1004,7 +1336,14 @@ if (completedQuote) {
         <h1>Tu carrito</h1>
 
         <p>
-          {totalUnits} unidades seleccionadas
+          
+{totalUnits} unidades seleccionadas
+{missingUnits > 0 && (
+  <span style={{ color: "#a33b32", marginLeft: 8 }}>
+    · Te faltan {missingUnits} para completar las 12 prendas.
+  </span>
+)}
+
         </p>
 
 
@@ -1082,18 +1421,42 @@ S/ {precioUnitarioMayorista(
     <button
       type="button"
       onClick={() => increaseQuantity(item.id)}
-      disabled={item.quantity >= item.stock_units}
-    >
+disabled={isSubmitting}    >
       +
     </button>
 
+  
     <small>unidades</small>
   </div>
+
+  {(!Number.isSafeInteger(item.stock_units) ||
+    item.stock_units < 3 ||
+    item.quantity > item.stock_units) && (
+    <small
+      role="alert"
+      style={{
+        display: "block",
+        marginTop: 10,
+        fontSize: 12,
+        fontWeight: 600,
+        color: "#b45309",
+      }}
+    >
+      {!Number.isSafeInteger(item.stock_units)
+        ? "No se pudo verificar la disponibilidad."
+        : item.stock_units === 0
+          ? "Producto agotado."
+          : item.stock_units < 3
+            ? "No alcanza el mínimo de 3 unidades."
+            : `Solo hay ${item.stock_units} unidades. Reduce tu cantidad.`}
+    </small>
+  )}
 </div>
 
 <button
   type="button"
   className="cart-remove-button"
+
   onClick={() => removeItem(item.id)}
 >
   ELIMINAR
@@ -1101,7 +1464,8 @@ S/ {precioUnitarioMayorista(
                 </div>
               </div>
             ))}
-            <div className="cart-customer-data">
+            {canQuote && (
+  <div className="cart-customer-data">
   <p className="cart-customer-eyebrow">DATOS DEL CLIENTE</p>
 
 {profileAutofilled && (
@@ -1195,6 +1559,7 @@ S/ {precioUnitarioMayorista(
     </label>
   </div>
 </div>
+)}
 
 {items.length > 0 && (
   <div
