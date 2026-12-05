@@ -4,7 +4,7 @@ import { unstable_cache } from "next/cache";
 import Image from "next/image";
 import Link from "next/link";
 import { canOptimizeProductImage, productImageSource } from "@/utils/product-image";
-
+import styles from "./catalogo.module.css";
 
 
 
@@ -88,9 +88,13 @@ export default async function CatalogoPage({
     })),
   ];
 
-  const categoriaSeleccionada = categories.find(
-    (item) => item.slug === categoria
-  );
+ 
+const categoriaSeleccionada = categories.find(
+  (item) =>
+    item.slug === categoria ||
+    normalizar(item.name) === normalizar(categoria)
+);
+
 
   const filtrados = products.filter((producto) => {
     const contenido = normalizar(
@@ -158,7 +162,7 @@ export default async function CatalogoPage({
         </nav>
       </header>
 
-      <section style={{ padding: "48px 6% 24px" }}>
+     <section className={styles.catalogIntro}>
         <p style={{ color: "#a27a43", letterSpacing: 2 }}>
           COLECCIÓN MAYORISTA
         </p>
@@ -172,31 +176,21 @@ export default async function CatalogoPage({
           Precios unitarios para compras mayoristas.
         </p>
 
-        <form
-          action="/catalogo"
-          method="GET"
-          style={{
-            display: "flex",
-            gap: 10,
-            marginTop: 28,
-            flexWrap: "wrap",
-          }}
-        >
-          <input
-            type="search"
-            name="q"
-            defaultValue={busqueda}
-            placeholder="Buscar código, prenda o tela..."
-            aria-label="Buscar prendas"
-            style={{
-              flex: "1 1 260px",
-              padding: 17,
-              border: "1px solid #d8c9b5",
-              borderRadius: 8,
-              background: "#fff",
-              color: "#241b15",
-            }}
-          />
+       <form
+  action="/catalogo"
+  method="GET"
+  className={styles.searchForm}
+>
+        
+<input
+  type="search"
+  name="q"
+  defaultValue={busqueda}
+  placeholder="Buscar código, prenda o tela..."
+  aria-label="Buscar prendas"
+  className={styles.searchInput}
+/>
+
 
           {categoria && (
             <input
@@ -206,23 +200,18 @@ export default async function CatalogoPage({
             />
           )}
 
-          <button
-            type="submit"
-            style={{
-              padding: "15px 28px",
-              background: "#241b15",
-              color: "#fff",
-              border: 0,
-              borderRadius: 8,
-              cursor: "pointer",
-            }}
-          >
-            Buscar
-          </button>
+       
+<button
+  type="submit"
+  className={styles.searchButton}
+>
+  Buscar
+</button>
+
         </form>
       </section>
 
-      <section style={{ padding: "12px 6% 40px" }}>
+      <section className={styles.catalogResults}>
         {categoriesError && (
           <p role="alert">
             No se pudieron cargar las categorías.
@@ -230,12 +219,7 @@ export default async function CatalogoPage({
         )}
 
         <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: 10,
-            marginBottom: 30,
-          }}
+          className={styles.categoryFilters}
         >
           {categorias.map((item) => {
             const query = new URLSearchParams();
@@ -251,9 +235,9 @@ export default async function CatalogoPage({
               <Link
                 key={item.valor || "todas"}
                 href={url}
+                className={styles.categoryLink}
                 style={{
-                  padding: "11px 18px",
-                  borderRadius: 30,
+                borderRadius: 30,
                   textDecoration: "none",
                   background:
                     categoria === item.valor
@@ -282,95 +266,47 @@ export default async function CatalogoPage({
           <p>No se pudo cargar el catálogo.</p>
         ) : filtrados.length === 0 ? (
           <p>No encontramos prendas con esos filtros.</p>
+
+) : (
+  <div className={styles.productGrid}>
+
+{filtrados.map((producto) => {
+  const original = producto.product_images?.[0]?.image_url;
+
+  const imagen = original
+    ? productImageSource(original)
+    : undefined;
+
+  return (
+    <Link
+      key={producto.id}
+      href={`/producto/${producto.id}`}
+      prefetch={false}
+      className={styles.productCard}
+      aria-label={`Ver ${producto.name}, código ${producto.code}`}
+    >
+      <div className={styles.imageFrame}>
+        {imagen ? (
+          <Image
+            src={imagen}
+            alt={producto.name}
+            fill
+            sizes="(max-width: 760px) 50vw, (max-width: 1100px) 33vw, 25vw"
+            loading="lazy"
+            unoptimized={!canOptimizeProductImage(imagen)}
+            className={styles.productImage}
+          />
         ) : (
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns:
-                "repeat(auto-fill, minmax(220px, 1fr))",
-              gap: 24,
-            }}
-          >
-            {filtrados.map((producto) => {
-              const original = producto.product_images?.[0]?.image_url;
-              const imagen = original ? productImageSource(original) : undefined;
+          <div className={styles.imageFallback}>
+            Imagen próximamente
+          </div>
+        )}
+      </div>
+    </Link>
+  );
+})}
 
-              return (
-                <Link
-                  key={producto.id}
-                  href={`/producto/${producto.id}`}
-                  prefetch={false}
-                  style={{
-                    textDecoration: "none",
-                    color: "#241b15",
-                    background: "#fff",
-                    borderRadius: 12,
-                    overflow: "hidden",
-                    boxShadow: "0 4px 20px #0000000d",
-                  }}
-                >
-                  <div
-                    style={{
-                      height: 280,
-                      background: "#eee7de",
-                      position: "relative",
-                    }}
-                  >
-                    {imagen ? (
-                      <Image
-                        src={imagen}
-                        alt={producto.name}
-                        fill
-                        sizes="(max-width: 527px) 88vw, 350px"
-                        loading="lazy"
-                        unoptimized={!canOptimizeProductImage(imagen)}
-                        style={{ objectFit: "contain" }}
-                      />
-                    ) : (
-                      <div
-                        style={{
-                          padding: 30,
-                          textAlign: "center",
-                        }}
-                      >
-                        Imagen próximamente
-                      </div>
-                    )}
-                  </div>
 
-                  <div style={{ padding: 18 }}>
-                    <small>CÓDIGO {producto.code}</small>
-
-                    <h2
-                      style={{
-                        fontSize: 19,
-                        margin: "10px 0",
-                      }}
-                    >
-                      {producto.name}
-                    </h2>
-
-                    <p>
-                      Tela: {producto.fabric || "Por definir"}
-                    </p>
-
-                    <strong
-                      style={{
-                        color: "#946b32",
-                        fontSize: 22,
-                      }}
-                    >
-                      S/{" "}
-                      {Number(producto.price_dozen).toFixed(2)}
-                    </strong>
-
-                    <p style={{ fontSize: 12 }}>
-                      PRECIO UNITARIO MAYORISTA
-                    </p>
-                  </div>
-                </Link>
-              );
-            })}
           </div>
         )}
       </section>

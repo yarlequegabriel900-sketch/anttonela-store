@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { createClient } from "@/utils/supabase/server";
+import { requireAdmin } from "@/utils/require-admin";
 import AdminSessionGuard from "../../../AdminSessionGuard";
 import AnularPedidoButton from "../../../AnularPedidoButton";
 import ConfirmarPedidoButton from "../../../ConfirmarPedidoButton";
@@ -14,7 +14,9 @@ import {
   anularPedido,
   confirmarPedido,
   prepararPedido,
-    enviarPedido,
+     enviarPedido,
+    renovarReservaPedido,
+
 } from "../../../actions";
 type Props = {
   params: Promise<{
@@ -23,16 +25,8 @@ type Props = {
 };
 
 export default async function EditarPedidoPage({ params }: Props) {
-  const { id } = await params;
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect("/admin/login");
-  }
+   const { id } = await params;
+  const { supabase } = await requireAdmin();
 
   const { data: order, error } = await supabase
     .from("orders")
@@ -49,8 +43,10 @@ export default async function EditarPedidoPage({ params }: Props) {
       advisor_phone,
       status,
       total,
-      created_at,
-      order_items (
+       created_at,
+       reserved_until,
+       order_items (
+
         id,
         product_id,
         product_code,
@@ -88,6 +84,29 @@ if (
     (total, item) => total + Number(item.quantity_units),
     0
   );
+
+  const reservaPermanente =
+    order.status === "reserved" &&
+    order.reserved_until === "infinity";
+
+  const fechaReserva =
+    order.reserved_until &&
+    order.reserved_until !== "infinity"
+      ? Date.parse(order.reserved_until)
+      : null;
+
+  const reservaVencida =
+    order.status === "reserved" &&
+    !reservaPermanente &&
+    (
+      fechaReserva === null ||
+      !Number.isFinite(fechaReserva) ||
+      fechaReserva <= Date.now()
+    );
+
+  const puedeEditarProductos =
+    order.status === "reserved" &&
+    !reservaVencida;
 
   return (
     <main className="admin-page">
@@ -165,6 +184,149 @@ if (
             ← VOLVER A PEDIDOS
           </Link>
         </section>
+
+<section
+  className="admin-products"
+  style={{ padding: "24px", marginBottom: 22 }}
+>
+  <p
+    style={{
+      fontSize: 12,
+      fontWeight: 700,
+      letterSpacing: 2,
+      color: "#d5ac70",
+      marginBottom: 22,
+    }}
+  >
+    SEGUIMIENTO DEL PEDIDO · {order.order_number}
+  </p>
+
+  <div style={{ overflowX: "auto" }}>
+    <div
+      style={{
+        display: "grid",
+        gridTemplateColumns: "repeat(4, minmax(140px, 1fr))",
+        minWidth: 560,
+        gap: 8,
+      }}
+    >
+      {[
+        { status: "reserved", label: "PENDIENTE DE PAGO" },
+        { status: "confirmed", label: "PAGO CONFIRMADO" },
+        { status: "preparing", label: "EN PREPARACIÓN" },
+        { status: "shipped", label: "ENVIADO" },
+      ].map((etapa, index) => {
+        const estados = [
+          "reserved",
+          "confirmed",
+          "preparing",
+          "shipped",
+        ];
+
+        const actual = estados.indexOf(order.status);
+        const alcanzada = index <= actual;
+
+        return (
+          <div key={etapa.status}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+              }}
+            >
+              <span
+                style={{
+                  width: 30,
+                  height: 30,
+                  flexShrink: 0,
+                  borderRadius: "50%",
+                  display: "grid",
+                  placeItems: "center",
+                  background: alcanzada
+                    ? "#d5ac70"
+                    : "#403630",
+                  color: alcanzada ? "#21170f" : "#b5a69b",
+                  fontWeight: 700,
+                }}
+              >
+                {index < actual ? "✓" : index + 1}
+              </span>
+
+              {index < 3 && (
+                <div
+                  style={{
+                    height: 2,
+                    flex: 1,
+                    background: index < actual
+                      ? "#d5ac70"
+                      : "#403630",
+                  }}
+                />
+              )}
+            </div>
+
+            <p
+              style={{
+                marginTop: 12,
+                fontSize: 11,
+                fontWeight: index === actual ? 700 : 400,
+                color: alcanzada ? "#f0d5a7" : "#9e9188",
+              }}
+            >
+              {etapa.label}
+            </p>
+          </div>
+        );
+      })}
+    </div>
+  </div>
+</section>
+
+{order.status === "reserved" && (
+  <section
+    className="admin-products"
+    style={{ padding: "22px 25px", marginBottom: 22 }}
+  >
+    <strong>
+      {reservaPermanente
+        ? "RESERVADO · SIN VENCIMIENTO"
+        : reservaVencida
+          ? "RESERVA ANTIGUA VENCIDA"
+          : "RESERVA ANTIGUA CON PLAZO"}
+    </strong>
+
+    <p style={{ marginTop: 12, lineHeight: 1.7 }}>
+      {reservaPermanente
+        ? "Las prendas permanecen reservadas hasta confirmar el pago o anular el pedido."
+        : reservaVencida
+          ? "Esta reserva anterior ya venció. Puedes recuperarla si todavía hay stock suficiente."
+          : "Este pedido conserva una fecha antigua de vencimiento. Puedes convertirlo a reserva sin vencimiento."}
+    </p>
+
+    {!reservaPermanente && (
+      <form
+        action={renovarReservaPedido}
+        style={{ marginTop: 18 }}
+      >
+        <input
+          type="hidden"
+          name="order_id"
+          value={order.id}
+        />
+
+        <button
+          type="submit"
+          className="admin-add-button"
+        >
+          {reservaVencida
+            ? "RECUPERAR RESERVA"
+            : "CONVERTIR A RESERVA SIN VENCIMIENTO"}
+        </button>
+      </form>
+    )}
+  </section>
+)}
 
         <section className="admin-products">
           <div className="admin-products-header">
@@ -279,17 +441,20 @@ if (
   <input
     type="number"
     name="quantity_units"
-    min="1"
-    defaultValue="1"
+  min="3"
+defaultValue="3"
     required
   />
 
-  <button
-    type="submit"
-    className="admin-action-button"
-  >
-    AGREGAR PRODUCTO
-  </button>
+
+<button
+  type="submit"
+  className="admin-action-button"
+  disabled={!puedeEditarProductos}
+>
+  AGREGAR PRODUCTO
+</button>
+
 </form>
           <table className="admin-table">
             <thead>
@@ -330,17 +495,18 @@ if (
       <input
         type="number"
         name="quantity_units"
-        min="1"
+        min="3"
         defaultValue={item.quantity_units}
         required
       />
-
       <button
-        type="submit"
-        className="admin-action-button"
-      >
-        ACTUALIZAR
-      </button>
+  type="submit"
+  className="admin-action-button"
+  disabled={!puedeEditarProductos}
+>
+  ACTUALIZAR
+</button>
+
     </div>
   </form>
 </td>
@@ -365,14 +531,14 @@ if (
       name="item_id"
       value={item.id}
     />
-
-    <button
-      type="submit"
-      className="admin-action-button"
-    >
-      QUITAR
-    </button>
-  </form>
+<button
+  type="submit"
+  className="admin-action-button"
+  disabled={!puedeEditarProductos}
+>
+  QUITAR
+</button>
+ </form>
 </td>
                 </tr>
               ))}
@@ -393,11 +559,11 @@ if (
             </strong>
           </div>
         </section>
-        {(order.status === "pending" ||
-  order.status === "reserved") && (
+ {puedeEditarProductos && (
+
   <section className="admin-order-confirm-zone">
     <div>
-      <strong>Confirmar pedido</strong>
+      <strong>Confirmar pago</strong>
       <p>
         Confirma el pedido cuando hayas verificado el pago del cliente.
       </p>

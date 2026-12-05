@@ -2570,3 +2570,8 @@
   border-color: rgba(239, 119, 119, 0.45);
   background: rgba(239, 119, 119, 0.1);
 }
+.admin-status.expired {
+  background: rgba(220, 53, 69, 0.12);
+  color: #ff7777;
+  border: 1px solid rgba(220, 53, 69, 0.35);
+}

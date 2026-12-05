@@ -49,7 +49,7 @@ async function recuperarPassword() {
 
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
     redirectTo:
-      "https://anttonela-store-6lpt.vercel.app/admin/reset-password",
+      "https://anttonela-mayorista.vercel.app/admin/reset-password",
   });
 
   if (error) {

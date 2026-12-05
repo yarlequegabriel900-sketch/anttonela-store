@@ -1,0 +1,797 @@
+
+.site {
+  --ink: #2c211c;
+  --cream: #f5f0e8;
+  --gold: #a88259;
+  --muted: #746a61;
+  color: var(--ink);
+  background: #faf8f5;
+  font-family: Arial, Helvetica, sans-serif;
+  overflow: clip;
+}
+
+.site * { box-sizing: border-box; }
+.site a { color: inherit; text-decoration: none; }
+.site a:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 4px;
+}
+.site h1, .site h2, .site h3, .site p { margin: 0; }
+
+.announcement {
+  background: var(--ink);
+  color: #f1e1cb;
+  text-align: center;
+  padding: 12px 16px;
+  font-size: 10px;
+  letter-spacing: .2em;
+}
+
+.header {
+  min-height: 92px;
+  padding: 16px 5%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  background: #faf8f5;
+  border-bottom: 1px solid #e9e1d7;
+}
+.brand, .footer > div {
+  display: flex;
+  flex-direction: column;
+  font-family: Georgia, serif;
+  font-size: 18px;
+  line-height: 1.05;
+  letter-spacing: .14em;
+}
+.brand strong, .footer strong { font-weight: 600; }
+.navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(16px, 2.5vw, 38px);
+  align-items: center;
+}
+.navigation a {
+  font-size: 12px;
+  transition: color .2s;
+}
+.navigation a:hover, .textLink:hover { color: var(--gold); }
+.headerAction {
+  font-size: 11px;
+  letter-spacing: .08em;
+  border-bottom: 1px solid currentColor;
+  padding-bottom: 6px;
+  white-space: nowrap;
+}
+
+.hero { background: var(--cream); }
+.heroContent {
+  display: grid;
+  grid-template-columns: 48% 52%;
+  min-height: 630px;
+}
+.heroText {
+  padding: clamp(45px, 7vw, 110px) clamp(25px, 5.5vw, 100px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+}
+.kicker {
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: .2em;
+  color: var(--gold);
+}
+.heroText h1 {
+  margin: 28px 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(48px, 5.4vw, 88px);
+  line-height: 1.04;
+  font-weight: normal;
+  letter-spacing: -.05em;
+}
+.heroText h1 em { font-weight: normal; }
+.heroText > p {
+  max-width: 440px;
+  font-size: 14px;
+  line-height: 1.9;
+  color: var(--muted);
+}
+.darkButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 45px;
+  padding: 19px 24px;
+  margin-top: 32px;
+  background: var(--ink);
+  color: white !important;
+  font-size: 11px;
+  letter-spacing: .1em;
+  transition: background .2s, transform .2s;
+}
+.darkButton:hover {
+  background: #795b45;
+  transform: translateY(-2px);
+}
+.heroFootnote {
+  margin-top: 60px;
+  font-size: 9px;
+  color: var(--muted);
+  letter-spacing: .13em;
+}
+
+.heroArt {
+  min-height: 630px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 8%;
+  overflow: hidden;
+  background: linear-gradient(135deg, #c7b5a4 0%, #ded0c0 50%, #af9581 100%);
+}
+.artCircle {
+  position: absolute;
+  width: 65%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgba(249,240,224,.4);
+  filter: blur(2px);
+}
+.artPanel {
+  position: relative;
+  width: min(100%, 430px);
+  min-height: 480px;
+  background: linear-gradient(155deg, #514037, #241b18);
+  color: #f4e8d8;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 32px;
+  box-shadow: 20px 26px 60px rgba(37,25,18,.18);
+  transform: rotate(-3deg);
+}
+.artTop, .artBottom {
+  font-size: 10px;
+  letter-spacing: .17em;
+}
+.artHeadline {
+  display: flex;
+  flex-direction: column;
+  font: normal clamp(41px, 5vw, 70px)/1.05 Georgia, serif;
+  letter-spacing: -.05em;
+}
+.artHeadline em { color: #c8a57f; }
+.artIndex {
+  position: absolute;
+  right: 6%;
+  bottom: 20px;
+  font-size: 9px;
+  letter-spacing: .13em;
+}
+.heroBottom {
+  padding: 22px 5%;
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  font-size: 10px;
+  letter-spacing: .13em;
+  border-bottom: 1px solid #dfd5c9;
+}
+
+.collections { padding: 100px 5%; }
+.sectionHeading {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin-bottom: 40px;
+}
+.sectionHeading h2 {
+  margin-top: 14px;
+  font: normal clamp(34px, 4vw, 55px)/1.15 Georgia, serif;
+  letter-spacing: -.035em;
+}
+.textLink {
+  font-size: 11px;
+  letter-spacing: .12em;
+  border-bottom: 1px solid;
+  padding-bottom: 7px;
+}
+
+.collectionGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.collectionCard {
+  min-height: 370px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: transform .25s, filter .25s;
+}
+.collectionCard:hover {
+  transform: translateY(-5px);
+  filter: brightness(.97);
+}
+.dama {
+  background:
+    linear-gradient(180deg, transparent 40%, rgba(0,0,0,.65)),
+    url("/colecciones/dama.webp") center / cover;
+  color: white !important;
+}
+.varon {
+  background:
+    linear-gradient(180deg, transparent 40%, rgba(0,0,0,.65)),
+    url("/colecciones/varon.webp") center / cover;
+  color: white !important;
+}
+
+.nina {
+  background:
+    linear-gradient(180deg, transparent 40%, rgba(0,0,0,.65)),
+    url("/colecciones/nina.webp") center / cover;
+  color: white !important;
+}
+
+
+.nino {
+  background:
+    linear-gradient(180deg, transparent 40%, rgba(0,0,0,.65)),
+    url("/colecciones/nino.webp") center / cover;
+  color: white !important;
+}
+
+.collectionCardTop {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 10px;
+  letter-spacing: .1em;
+}
+.collectionCardTop span:last-child { font-size: 20px; }
+.collectionCardBottom > span {
+  font-size: 12px;
+}
+.collectionCard h3 {
+  margin-top: 12px;
+  font: normal clamp(35px, 4vw, 58px)/1 Georgia, serif;
+}
+
+.statement {
+  padding: 100px 5%;
+  min-height: 400px;
+  background: #30241f;
+  color: #f2e8db;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 25px;
+}
+.statement > p {
+  font: normal clamp(35px, 5vw, 72px)/1.18 Georgia, serif;
+}
+.statement em { color: #c5a17e; }
+.statement > span:last-child {
+  font-size: 10px;
+  letter-spacing: .16em;
+}
+
+.wholesale {
+  padding: 100px 5%;
+  background: #f4efe8;
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 25px;
+  margin: 50px 0 15px;
+}
+.steps > div {
+  padding: 25px 0;
+  border-top: 1px solid #b9a99b;
+}
+.steps span {
+  color: var(--gold);
+  font-size: 11px;
+  letter-spacing: .12em;
+}
+.steps h3 {
+  margin: 20px 0 12px;
+  font: normal 27px Georgia, serif;
+}
+.steps p {
+  max-width: 350px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.footer {
+  padding: 55px 5%;
+  background: #211915;
+  color: #eee1d2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+.footer p { font-size: 13px; color: #c8bcb0; }
+.footer > a { font-size: 11px; letter-spacing: .1em; }
+
+@media (max-width: 900px) {
+  .header {
+    flex-wrap: wrap;
+    min-height: auto;
+  }
+  .navigation {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    border-top: 1px solid #e9e1d7;
+    padding-top: 18px;
+  }
+  .heroContent { grid-template-columns: 1fr 1fr; }
+  .heroText { padding: 50px 6%; }
+  .heroText h1 { font-size: clamp(42px, 5vw, 60px); }
+  .collectionGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 640px) {
+  .announcement { font-size: 9px; line-height: 1.6; }
+  .header { padding: 18px 5%; }
+  .brand { font-size: 16px; }
+  .navigation { gap: 14px; }
+  .navigation a { font-size: 11px; }
+  .heroContent { grid-template-columns: 1fr; }
+  .heroText { padding: 60px 7% 45px; }
+  .heroText h1 { font-size: clamp(48px, 12vw, 70px); }
+  .heroFootnote { margin-top: 40px; }
+  .heroArt { min-height: 390px; padding: 8%; }
+  .artPanel { min-height: 320px; width: min(85%, 330px); }
+  .artHeadline { font-size: 48px; }
+  .heroBottom { font-size: 9px; }
+  .collections, .wholesale { padding: 65px 5%; }
+  .collectionGrid { gap: 10px; }
+  .collectionCard { min-height: 245px; padding: 15px; }
+  .collectionCard h3 { font-size: 37px; }
+  .collectionCardTop { font-size: 8px; }
+  .statement { padding: 80px 6%; }
+  .steps { grid-template-columns: 1fr; gap: 5px; }
+  .footer { flex-direction: column; align-items: flex-start; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site *, .site *::before, .site *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* PORTADA PREMIUM ANTTONELA */
+
+/* CORRECCIÓN PORTADA ANTTONELA */
+.heroArt {
+  background-color: #e8d5c5;
+  background-image: url("/colecciones/portada.webp");
+  background-position: center;
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+
+.artCircle,
+.artPanel,
+.artIndex {
+  display: none;
+}
+
+
+.artCircle,
+.artPanel,
+.artIndex {
+  display: none;
+}
+
+/* ANTTONELA - PORTADA A TODO EL ANCHO */
+
+.heroContent {
+  display: block;
+  min-height: 0;
+}
+
+.heroText {
+  display: none;
+}
+
+.heroArt {
+  display: block;
+  position: relative;
+  width: 100%;
+  min-height: 0;
+  aspect-ratio: 16 / 9;
+  padding: 0;
+  background-color: #e8d5c5;
+  background-image: url("/colecciones/portada.webp");
+  background-position: center;
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+
+.artCircle,
+.artPanel,
+.artIndex {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .heroContent {
+    display: block;
+  }
+
+  .heroArt {
+    width: 100%;
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+    padding: 0;
+    background-size: contain;
+  }
+}
+/* RECUPERAR TEXTO DE LA PORTADA */
+.heroText {
+  display: flex;
+}
+
+/* ===================================
+   ANTTONELA — HERO EDITORIAL PREMIUM
+   =================================== */
+
+.hero {
+  background: #e8d5c5;
+}
+
+.heroContent {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 720px;
+}
+
+.heroArt {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: auto;
+  display: block;
+  padding: 0;
+
+  background:
+    linear-gradient(
+      90deg,
+      rgba(31, 21, 17, .24) 0%,
+      rgba(31, 21, 17, 0) 60%
+    ),
+    url("/colecciones/portada.webp")
+      center center / cover no-repeat;
+}
+
+.artCircle,
+.artPanel,
+.artIndex {
+  display: none;
+}
+
+.heroText {
+  position: absolute;
+  z-index: 2;
+  left: 5%;
+  bottom: 8%;
+  top: auto;
+
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+
+  width: min(490px, 90%);
+  max-width: 490px;
+  padding: clamp(25px, 3vw, 45px);
+
+  background: rgba(37, 27, 23, .92);
+  color: #fff6eb;
+  box-shadow: 0 18px 55px rgba(0,0,0,.13);
+}
+
+.heroText .kicker {
+  color: #d5b38e;
+  letter-spacing: .17em;
+}
+
+.heroText h1 {
+  color: #fff6eb;
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: normal;
+  font-size: clamp(38px, 4vw, 62px);
+  line-height: 1.07;
+  letter-spacing: -.045em;
+  margin: 23px 0;
+}
+
+.heroText h1 em {
+  color: #e0bd98;
+  font-weight: normal;
+}
+
+.heroText > p {
+  color: #eaded2;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.heroText .darkButton {
+  background: #f4e7d7;
+  color: #271c17 !important;
+  margin-top: 28px;
+  transition: background .2s ease;
+}
+
+.heroText .darkButton:hover {
+  background: #d7b894;
+  transform: none;
+}
+
+.heroFootnote {
+  color: #ceb9a7;
+  margin-top: 28px;
+}
+
+/* ADAPTACIÓN MÓVIL */
+
+@media (max-width: 640px) {
+  .heroContent {
+    min-height: 760px;
+  }
+
+  .heroArt {
+    background-position: 35% center;
+    background-size: cover;
+    min-height: 0;
+    aspect-ratio: auto;
+  }
+
+  .heroText {
+    position: absolute;
+    left: 4%;
+    right: 4%;
+    bottom: 4%;
+    top: auto;
+    width: 92%;
+    max-width: none;
+    padding: 26px 22px;
+  }
+
+  .heroText h1 {
+    font-size: clamp(35px, 9vw, 48px);
+  }
+
+  .heroText > p {
+    font-size: 13px;
+  }
+
+  .heroFootnote {
+    margin-top: 20px;
+  }
+}
+
+/* ==========================================
+   PRENDAS ANTTONELA — PORTADA MÓVIL
+   ========================================== */
+
+@media (max-width: 640px) {
+
+  /* Encabezado */
+  .header {
+    padding: 16px 5%;
+    gap: 12px;
+  }
+
+  .brand {
+    font-size: 15px;
+    letter-spacing: 0.11em;
+  }
+
+  .navigation {
+    gap: 12px 18px;
+    padding-top: 14px;
+  }
+
+  .navigation a {
+    font-size: 12px;
+  }
+
+  /* Fotografía principal */
+  .heroContent {
+    min-height: 680px;
+  }
+
+  .heroArt {
+    background-position: 40% center;
+    background-size: cover;
+  }
+
+  /* Cuadro de presentación */
+  .heroText {
+    left: 4%;
+    right: 4%;
+    bottom: 4%;
+    width: 92%;
+    max-width: none;
+    padding: 22px 20px;
+  }
+
+  .heroText h1 {
+    font-size: clamp(34px, 9vw, 46px);
+    margin: 16px 0;
+  }
+
+  .heroText > p {
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .heroText .darkButton {
+    margin-top: 20px;
+    padding: 16px 18px;
+    gap: 16px;
+    max-width: 100%;
+  }
+
+  .heroFootnote {
+    margin-top: 18px;
+  }
+
+  /* Separación entre secciones */
+  .collections,
+  .wholesale {
+    padding: 48px 5%;
+  }
+
+  .sectionHeading {
+    margin-bottom: 24px;
+    gap: 16px;
+  }
+
+  .sectionHeading h2 {
+    font-size: clamp(30px, 8vw, 40px);
+  }
+
+  /* Colecciones */
+  .collectionGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .collectionCard {
+    min-height: 245px;
+    padding: 12px;
+    background-position: center;
+  }
+
+  .collectionCardTop {
+    font-size: 8px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  .collectionCardBottom > span {
+    font-size: 11px;
+    line-height: 1.4;
+  }
+
+  .collectionCard h3 {
+    font-size: clamp(28px, 8vw, 37px);
+    line-height: 1.05;
+  }
+
+  /* Filosofía de la marca */
+  .statement {
+    min-height: 0;
+    padding: 55px 6%;
+    gap: 18px;
+  }
+
+  .statement > p {
+    font-size: clamp(32px, 8.5vw, 46px);
+    line-height: 1.15;
+  }
+
+  /* Cómo comprar */
+  .steps {
+    grid-template-columns: 1fr;
+    gap: 6px;
+    margin-top: 28px;
+  }
+
+  .steps > div {
+    padding: 20px 0;
+  }
+
+  .steps h3 {
+    font-size: 25px;
+  }
+
+  /* Pie de página */
+  .footer {
+    padding: 40px 6%;
+    gap: 20px;
+  }
+}
+
+/* PRUEBA DE ENCUADRE EN CELULARES ESTRECHOS */
+
+@media (max-width: 380px) {
+  .heroArt {
+    background-position: 60% center;
+  }
+}
+
+/* ANTTONELA — LEGIBILIDAD DE COLECCIONES MÓVILES */
+
+@media (max-width: 640px) {
+  .collectionCard {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    justify-content: space-between;
+  }
+
+  .collectionCard::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(
+      to bottom,
+      rgba(20, 14, 11, 0.15) 0%,
+      transparent 35%,
+      rgba(20, 14, 11, 0.10) 50%,
+      rgba(20, 14, 11, 0.78) 100%
+    );
+  }
+
+  .collectionCardTop {
+    position: relative;
+    z-index: 1;
+    font-size: 8px;
+  }
+
+  .collectionCardBottom {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .collectionCardBottom > span {
+    display: block;
+    font-size: 10px;
+    line-height: 1.35;
+  }
+
+  .collectionCard h3 {
+    margin: 0;
+    font-size: clamp(28px, 8vw, 37px);
+    line-height: 1;
+  }
+}

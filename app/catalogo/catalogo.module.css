@@ -1,0 +1,368 @@
+
+/* PRENDAS ANTTONELA — CATÁLOGO PREMIUM */
+
+.productGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 30px 18px;
+}
+
+.productCard {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: #fffaf5;
+  color: #2c211c;
+  text-decoration: none;
+  overflow: hidden;
+  transition: transform .25s ease;
+}
+
+.productCard:hover {
+  transform: translateY(-4px);
+}
+
+.productCard:focus-visible {
+  outline: 3px solid #aa8057;
+  outline-offset: 4px;
+}
+
+.imageFrame {
+  height: auto;
+  aspect-ratio: 4 / 5;
+  position: relative;
+  overflow: hidden;
+  background: #f0eae2;
+}
+
+.productImage {
+  object-fit: contain;
+  transition: transform .4s ease;
+}
+
+.productCard:hover .productImage {
+  transform: scale(1.045);
+}
+
+.imageFallback {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 24px;
+  font-size: 13px;
+  text-align: center;
+  color: #796e64;
+}
+
+.productInfo {
+  padding: 20px 12px 24px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.productCode {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .16em;
+  color: #a17c59;
+}
+
+.productName {
+  margin: 11px 0 8px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(20px, 1.8vw, 25px);
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.productFabric {
+  color: #786f67;
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 0 0 20px;
+}
+
+.productPrice {
+  margin-top: auto;
+  font-size: 22px;
+  font-weight: 600;
+  color: #33251e;
+}
+
+.priceCaption {
+  margin-top: 5px;
+  font-size: 10px;
+  letter-spacing: .09em;
+  color: #87796e;
+}
+
+.productAction {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid #e9dfd5;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .08em;
+}
+
+.productAction span:last-child {
+  font-size: 20px;
+  transition: transform .2s;
+}
+
+.productCard:hover .productAction span:last-child {
+  transform: translate(3px, -3px);
+}
+
+@media (max-width: 1100px) {
+  .productGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .productGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 10px;
+  }
+
+  .productInfo {
+    padding: 14px 8px 18px;
+  }
+
+  .productName {
+    font-size: 18px;
+  }
+
+  .productPrice {
+    font-size: 19px;
+  }
+
+  .productAction {
+    font-size: 9px;
+  }
+}
+
+
+/* ANTTONELA — CATÁLOGO EN CELULARES PEQUEÑOS */
+
+@media (max-width: 380px) {
+  .productGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .productCard {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .imageFrame {
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+  }
+
+  .productImage {
+    object-fit: contain;
+  }
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .productCard,
+  .productImage,
+  .productAction span:last-child {
+    transition: none;
+  }
+}
+
+/* CATÁLOGO FASHION — SOLO FOTOGRAFÍAS */
+
+.productGrid {
+  gap: 18px;
+}
+
+.productCard {
+  display: block;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.imageFrame {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  background: #f0eae2;
+}
+
+.productImage {
+  object-fit: contain;
+  transition: transform .45s ease;
+}
+
+.productCard:hover {
+  transform: none;
+}
+
+.productCard:hover .productImage {
+  transform: scale(1.035);
+}
+
+@media (max-width: 760px) {
+  .productGrid {
+    gap: 10px;
+  }
+}
+
+/* ======================================
+   ANTTONELA — CATÁLOGO RESPONSIVE
+   ====================================== */
+
+.catalogIntro {
+  padding: 48px 6% 24px;
+}
+
+.catalogResults {
+  padding: 12px 6% 40px;
+}
+
+.searchForm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 28px;
+}
+
+.searchInput {
+  flex: 1 1 260px;
+  min-width: 0;
+  padding: 17px;
+  border: 1px solid #d8c9b5;
+  border-radius: 8px;
+  background: #fff;
+  color: #241b15;
+  font-size: 16px;
+}
+
+.searchButton {
+  padding: 15px 28px;
+  background: #241b15;
+  color: #fff;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.categoryFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 30px;
+}
+
+.categoryLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 18px;
+  white-space: nowrap;
+  font-size: 14px;
+}
+
+/* CELULARES */
+@media (max-width: 760px) {
+  .catalogIntro {
+    padding: 26px 5% 12px;
+  }
+
+  .catalogIntro h1 {
+    font-size: clamp(28px, 7vw, 38px) !important;
+    line-height: 1.12;
+    margin: 10px 0;
+  }
+
+  .catalogIntro p {
+    line-height: 1.5;
+  }
+
+  .catalogResults {
+    padding: 8px 5% 40px;
+  }
+
+  .searchForm {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    margin-top: 18px;
+  }
+
+  .searchInput {
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    padding: 11px 12px;
+  }
+
+  .searchButton {
+    min-height: 46px;
+    padding: 10px 14px;
+    font-size: 13px;
+  }
+
+  .categoryFilters {
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .categoryLink {
+    padding: 9px 12px;
+    font-size: 12px;
+    min-height: 38px;
+  }
+
+  .productGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+
+/* CELULARES MUY PEQUEÑOS */
+@media (max-width: 380px) {
+  .catalogIntro {
+    padding-top: 20px;
+  }
+
+  .catalogIntro h1 {
+    font-size: 28px !important;
+  }
+
+  .searchInput {
+    font-size: 16px;
+  }
+
+  .searchButton {
+    padding: 10px;
+    font-size: 12px;
+  }
+
+  .categoryLink {
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+
+  .productGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+}

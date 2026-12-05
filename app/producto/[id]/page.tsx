@@ -1,8 +1,18 @@
+
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import ProductGallery from "./ProductGallery";
 import AddToCart from "./AddToCart";
+import styles from "./producto.module.css";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
+import {
+  consultarStockERP,
+  normalizarCodigoERP,
+} from "@/utils/erp-stock";
 type Props = {
   params: Promise<{
     id: string;
@@ -23,7 +33,6 @@ export default async function ProductoPage({ params }: Props) {
       description,
       fabric,
       price_dozen,
-      stock_units,
       status,
       product_images (
         id,
@@ -38,19 +47,16 @@ export default async function ProductoPage({ params }: Props) {
   if (error || !product) {
     notFound();
   }
+
   const { data: availableStockData, error: availableStockError } =
-  await supabase.rpc("get_available_stock", {
-    p_product_id: product.id,
-  });
+    await supabase.rpc("get_available_stock", {
+      p_product_id: product.id,
+    });
 
-if (availableStockError) {
-  throw new Error(
-    `No se pudo consultar el stock disponible: ${availableStockError.message}`
-  );
-}
+const stockERP = await consultarStockERP([product.code]);
 
-const availableStock = Number(
-  availableStockData ?? product.stock_units
+const availableStock = stockERP.get(
+  normalizarCodigoERP(product.code)
 );
 
   const images = [...(product.product_images || [])].sort(
@@ -58,81 +64,157 @@ const availableStock = Number(
   );
 
   return (
-    <main className="product-detail-page">
-      <div className="product-detail-topbar">
-        <Link href="/catalogo" className="product-detail-back">
-          ← VOLVER AL CATÁLOGO
-        </Link>
-
-        <div className="product-detail-brand">
-          <span>PRENDAS</span>
-          <strong>ANTTONELA</strong>
-        </div>
+    <main className={styles.page}>
+      <div className={styles.announcement}>
+        PRENDAS ANTTONELA · MODA MAYORISTA · GAMARRA
       </div>
 
-      <section className="product-detail-container">
-  <ProductGallery
-  images={images}
-  productName={product.name}
-/>
+      <header className={styles.topbar}>
+        <Link href="/" className={styles.brand}>
+          <span>PRENDAS</span>
+          <strong>ANTTONELA</strong>
+        </Link>
 
-        <div className="product-detail-info">
-          <p className="product-detail-eyebrow">
-            CATÁLOGO MAYORISTA
+        <nav
+          className={styles.navigation}
+          aria-label="Navegación principal"
+        >
+          <Link href="/">Inicio</Link>
+          <Link href="/catalogo">Catálogo</Link>
+          <Link href="/carrito">Mi carrito</Link>
+        </nav>
+      </header>
+
+      <div className={styles.breadcrumb}>
+        <Link href="/">INICIO</Link>
+        <span>/</span>
+        <Link href="/catalogo">CATÁLOGO</Link>
+        <span>/</span>
+        <span>{product.code}</span>
+      </div>
+
+      <section className={styles.layout}>
+        <div className={styles.galleryArea}>
+          <ProductGallery
+            images={images}
+            productName={product.name}
+          />
+        </div>
+
+        <div className={styles.infoArea}>
+          <p className={styles.eyebrow}>
+            THE ANTTONELA COLLECTION
           </p>
 
-          <p className="product-detail-code">
-            CÓDIGO {product.code}
-          </p>
+          <span className={styles.productCode}>
+            REFERENCIA {product.code}
+          </span>
 
-          <h1>{product.name}</h1>
+          <h1 className={styles.productName}>
+            {product.name}
+          </h1>
 
-          <div className="product-detail-divider" />
+          <div className={styles.divider} />
 
-          <div className="product-detail-price">
-            <span>Precio unitario</span>
-            <strong>
+          <div>
+            <span className={styles.priceLabel}>
+              Precio unitario mayorista
+            </span>
+
+            <strong className={styles.price}>
               S/ {Number(product.price_dozen).toFixed(2)}
             </strong>
+
+            <span className={styles.priceNote}>
+              Venta por mayor · Precio en soles
+            </span>
           </div>
 
-          <div className="product-detail-data">
-            <div>
-              <span>TELA</span>
-              <strong>{product.fabric || "Por definir"}</strong>
+          <div className={styles.details}>
+            <div className={styles.detail}>
+              <span className={styles.detailLabel}>
+                COMPOSICIÓN / TELA
+              </span>
+              <strong className={styles.detailValue}>
+                {product.fabric || "Por definir"}
+              </strong>
             </div>
 
-            <div>
-              <span>STOCK DISPONIBLE</span>
-      <strong>
-  {availableStock} unidades
-</strong>
+            <div className={styles.detail}>
+              <span className={styles.detailLabel}>
+                DISPONIBILIDAD
+              </span>
+              <strong className={styles.detailValue}>
+                
+{availableStock === undefined
+  ? "Por confirmar"
+  : availableStock === 0
+    ? "Agotado"
+    : availableStock < 3
+      ? "No disponible para mayorista"
+      : `${availableStock} unidades`}
+
+              </strong>
             </div>
           </div>
 
-          <div className="product-detail-description">
-            <span>DESCRIPCIÓN</span>
+          <div className={styles.description}>
+            <span className={styles.descriptionLabel}>
+              DESCRIPCIÓN DEL PRODUCTO
+            </span>
             <p>
               {product.description ||
                 "Consulta los detalles de esta prenda con nuestro equipo de ventas."}
             </p>
           </div>
-<AddToCart
-  productId={product.id}
-  productCode={product.code}
-  productName={product.name}
-  priceDozen={Number(product.price_dozen)}
-  stockUnits={product.stock_units}
- availableStock={availableStock}
-  imageUrl={images[0]?.image_url || null}
-/>
-  
 
-          <p className="product-detail-note">
-            Venta mayorista · Atención directa de PRENDAS ANTTONELA
+        
+<div className={styles.cartArea}>
+  {availableStock !== undefined && availableStock >= 3 ? (
+    <AddToCart
+      productId={product.id}
+      productCode={product.code}
+      productName={product.name}
+      priceDozen={Number(product.price_dozen)}
+      stockUnits={availableStock}
+      availableStock={availableStock}
+      imageUrl={images[0]?.image_url || null}
+    />
+  ) : (
+    <div
+      style={{
+        background: "#241b15",
+        color: "#ffffff",
+        padding: "18px",
+        textAlign: "center",
+        fontSize: 13,
+        fontWeight: 600,
+        letterSpacing: 2,
+      }}
+    >
+      {availableStock === undefined
+        ? "DISPONIBILIDAD POR CONFIRMAR"
+        : availableStock === 0
+          ? "PRODUCTO AGOTADO"
+          : "NO DISPONIBLE PARA MAYORISTA"}
+    </div>
+  )}
+</div>
+
+
+          <p className={styles.note}>
+            PRENDAS ANTTONELA · Atención mayorista y coordinación
+            de pedidos mediante nuestros canales comerciales.
           </p>
         </div>
       </section>
+
+      <footer className={styles.footer}>
+        <span>PRENDAS ANTTONELA — MODA PARA EMPRENDER</span>
+        <Link href="/catalogo">
+          SEGUIR EXPLORANDO ↗
+        </Link>
+      </footer>
     </main>
   );
 }

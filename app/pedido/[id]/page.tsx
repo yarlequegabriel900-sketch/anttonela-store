@@ -1,55 +1,98 @@
+
 import { notFound } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 
-type Props = {
-  params: Promise<{
-    id: string;
-  }>;
+type OrderItem = {
+  code: string;
+  name: string;
+  quantity: number;
+  price: number;
+  subtotal: number;
 };
 
-export default async function PedidoPage({ params }: Props) {
+type OrderDetail = {
+  order_number: string;
+  status: string;
+  total: number;
+  created_at: string;
+  reserved_until: string | null;
+  items: OrderItem[];
+};
+
+type Props = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ key?: string }>;
+};
+
+export default async function PedidoPage({
+  params,
+  searchParams,
+}: Props) {
   const { id } = await params;
+  const { key } = await searchParams;
+
+  if (!key) {
+    return (
+      <main className="order-view-page">
+        <section className="order-view-container">
+          <h1>Enlace incompleto</h1>
+          <p>
+            Para consultar este pedido necesitas su
+            enlace privado completo.
+          </p>
+        </section>
+      </main>
+    );
+  }
+
   const supabase = await createClient();
 
-  const { data: order, error } = await supabase
-    .from("orders")
-    .select(`
-      id,
-      order_number,
-      customer_name,
-      customer_phone,
-      dni,
-      destination,
-      agency,
-      address,
-      advisor_name,
-      advisor_phone,
-      status,
-      total,
-      created_at,
-      order_items (
-        id,
-        product_id,
-        product_code,
-        product_name,
-        quantity_units,
-        price_dozen,
-        subtotal
-      )
-    `)
-    .eq("id", id)
-    .single();
+  const { data, error } = await supabase.rpc(
+    "get_order_by_key",
+    {
+      p_order_id: id,
+      p_request_key: key,
+    }
+  );
 
-  if (error || !order) {
+  if (error || !data) {
     notFound();
   }
 
-  const items = order.order_items ?? [];
+  const order = data as OrderDetail;
+  const items = order.items ?? [];
 
   const totalUnits = items.reduce(
-    (total, item) => total + Number(item.quantity_units),
+    (total, item) => total + Number(item.quantity),
     0
   );
+
+const estadosPedido: Record<string, string> = {
+  pending: "PENDIENTE DE PAGO",
+  reserved: "PENDIENTE DE PAGO",
+  confirmed: "PAGO CONFIRMADO",
+  preparing: "EN PREPARACIÓN",
+  shipped: "ENVIADO",
+  cancelled: "ANULADO",
+  expired: "RESERVA VENCIDA",
+};
+
+const mensajesPedido: Record<string, string> = {
+  pending:
+    "Tu pedido está pendiente de pago. Contacta a tu asesor para continuar.",
+  reserved:
+    "Tus prendas están reservadas. Coordina el pago con tu asesor.",
+  confirmed:
+    "Tu pago fue confirmado correctamente. Pronto prepararemos tu pedido.",
+  preparing:
+    "Estamos preparando tus prendas para su envío.",
+  shipped:
+    "Tu pedido fue marcado como enviado. Contacta a tu asesor para conocer los detalles del despacho.",
+  cancelled:
+    "Este pedido fue anulado. Contacta a tu asesor si necesitas ayuda.",
+  expired:
+    "Esta reserva anterior venció. Contacta a tu asesor para verificar disponibilidad.",
+};
 
   return (
     <main className="order-view-page">
@@ -71,65 +114,41 @@ export default async function PedidoPage({ params }: Props) {
         </div>
 
         <section className="order-view-customer">
-          <p>DATOS DEL CLIENTE</p>
+          <p>ESTADO DEL PEDIDO</p>
+          <strong>
+  {estadosPedido[order.status] ??
+    order.status.toUpperCase()}
+</strong>
 
-          <div className="order-view-grid">
-            <div>
-              <span>NOMBRE</span>
-              <strong>{order.customer_name}</strong>
-            </div>
+<p style={{ marginTop: 12, lineHeight: 1.7 }}>
+  {mensajesPedido[order.status] ??
+    "Consulta con tu asesor el estado de tu pedido."}
+</p>
 
-            <div>
-              <span>DNI</span>
-              <strong>{order.dni || "No registrado"}</strong>
-            </div>
-
-            <div>
-              <span>TELÉFONO</span>
-              <strong>{order.customer_phone}</strong>
-            </div>
-
-            <div>
-              <span>DESTINO</span>
-              <strong>{order.destination || "No registrado"}</strong>
-            </div>
-
-            <div>
-              <span>AGENCIA</span>
-              <strong>{order.agency || "No registrado"}</strong>
-            </div>
-
-            <div>
-              <span>DIRECCIÓN</span>
-              <strong>{order.address || "No registrado"}</strong>
-            </div>
-          </div>
         </section>
 
         <section className="order-view-products">
           <p>PRODUCTOS SOLICITADOS</p>
 
-          {items.map((item) => (
+          {items.map((item, index) => (
             <article
-              key={item.id}
+              key={`${item.code}-${index}`}
               className="order-view-product"
             >
               <div>
-                <span>CÓDIGO {item.product_code}</span>
-                <h2>{item.product_name}</h2>
+                <span>CÓDIGO {item.code}</span>
+                <h2>{item.name}</h2>
               </div>
 
               <div>
                 <span>CANTIDAD</span>
-                <strong>
-                  {item.quantity_units} unidades
-                </strong>
+                <strong>{item.quantity} unidades</strong>
               </div>
 
               <div>
-                <span>PRECIO</span>
+                <span>PRECIO UNITARIO</span>
                 <strong>
-                  S/ {Number(item.price_dozen).toFixed(2)} c/u
+                  S/ {Number(item.price).toFixed(2)}
                 </strong>
               </div>
 
@@ -158,9 +177,15 @@ export default async function PedidoPage({ params }: Props) {
         </section>
 
         <section className="order-view-advisor">
-          <span>ASESOR SELECCIONADO</span>
+          <span>PRENDAS ANTTONELA</span>
           <strong>
-            {order.advisor_name || "Sin asesor"}
+           <strong>
+  {order.status === "reserved"
+    ? "PEDIDO RESERVADO · PENDIENTE DE PAGO"
+    : estadosPedido[order.status] ??
+      "CONSULTA EL ESTADO DE TU PEDIDO"}
+</strong>
+
           </strong>
         </section>
       </section>
