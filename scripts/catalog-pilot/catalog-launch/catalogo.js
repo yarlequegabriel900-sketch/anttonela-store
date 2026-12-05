@@ -162,7 +162,7 @@ function openGallery(card) {
 }
 
 document.querySelector(".productos").addEventListener("click", (event) => {
-  if (event.target.closest("details, a, .agregar-cotizacion")) return;
+  if (event.target.closest("details, a, .agregar-cotizacion, .ver-detalles")) return;
   const card = event.target.closest(".card");
   if (card) openGallery(card);
 });
