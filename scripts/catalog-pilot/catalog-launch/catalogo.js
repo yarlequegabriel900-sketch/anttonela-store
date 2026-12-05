@@ -162,7 +162,7 @@ function openGallery(card) {
 }
 
 document.querySelector(".productos").addEventListener("click", (event) => {
-  if (event.target.closest("details, a, .agregar-cotizacion")) return;
+  if (event.target.closest("details, a, .agregar-cotizacion, .ver-detalles")) return;
   const card = event.target.closest(".card");
   if (card) openGallery(card);
 });
@@ -429,4 +429,81 @@ galleryDialog.addEventListener("keydown", (event) => {
 });
 
 // Se ejecuta al final para que también controle los botones del carrito.
+const detallesDialog = document.createElement("dialog");
+detallesDialog.id = "detalles-prenda";
+detallesDialog.setAttribute("aria-labelledby", "detalle-nombre");
+detallesDialog.innerHTML = `
+  <div class="detalle-cabecera">
+    <strong>PRENDAS ANTTONELA · DETALLES</strong>
+    <form method="dialog"><button type="submit">Cerrar</button></form>
+  </div>
+  <img id="detalle-foto" alt="" hidden>
+  <div id="detalle-miniaturas"></div>
+  <p id="detalle-codigo" class="codigo"></p>
+  <h2 id="detalle-nombre"></h2>
+  <p id="detalle-precio" class="precio"></p>
+  <div class="detalle-datos">
+    <p><strong>Tela / composición</strong><span id="detalle-tela"></span></p>
+    <p><strong>Disponibilidad</strong><span id="detalle-stock"></span></p>
+  </div>
+  <p class="detalle-etiqueta">DESCRIPCIÓN</p>
+  <p id="detalle-descripcion"></p>
+`;
+document.body.append(detallesDialog);
+
+for (const card of cards) {
+  const verDetalles = document.createElement("button");
+  verDetalles.type = "button";
+  verDetalles.className = "ver-detalles";
+  verDetalles.textContent = "Ver detalles";
+
+  verDetalles.addEventListener("click", () => {
+    const element = card.element;
+    const ponerTexto = (id, value) => {
+      document.getElementById(id).textContent = value;
+    };
+
+    ponerTexto("detalle-codigo", "Código " + card.code);
+    ponerTexto("detalle-nombre", element.querySelector("h2").textContent);
+    ponerTexto("detalle-precio", element.querySelector(".precio").textContent);
+    ponerTexto("detalle-tela", element.dataset.tela?.trim() || "No especificada");
+    ponerTexto("detalle-descripcion", element.dataset.descripcion?.trim() || "Sin descripción");
+
+    const state = element.dataset.stockState;
+    ponerTexto("detalle-stock",
+      state === "available" ? `${card.availableUnits} unidades` :
+      state === "soldout" ? "Agotado" : "Disponibilidad por confirmar"
+    );
+
+    const fotos = (element.dataset.fotos || "").split(/\s+/).filter(Boolean);
+    const fotoPrincipal = document.getElementById("detalle-foto");
+    const miniaturas = document.getElementById("detalle-miniaturas");
+    miniaturas.replaceChildren();
+
+    fotoPrincipal.hidden = !fotos.length;
+    if (fotos.length) {
+      fotoPrincipal.src = "./fotos/" + fotos[0];
+      fotoPrincipal.alt = element.querySelector("h2").textContent;
+    } else {
+      fotoPrincipal.removeAttribute("src");
+    }
+
+    for (const foto of fotos) {
+      const miniatura = document.createElement("button");
+      miniatura.type = "button";
+      const imagen = document.createElement("img");
+      imagen.src = "./fotos/" + foto;
+      imagen.alt = "Ver otra fotografía";
+      miniatura.append(imagen);
+      miniatura.addEventListener("click", () => {
+        fotoPrincipal.src = imagen.src;
+      });
+      miniaturas.append(miniatura);
+    }
+
+    detallesDialog.showModal();
+  });
+
+  card.element.querySelector(".datos").append(verDetalles);
+}
 loadStock();
