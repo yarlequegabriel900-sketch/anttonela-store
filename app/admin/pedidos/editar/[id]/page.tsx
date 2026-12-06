@@ -19,14 +19,16 @@ import {
 
 } from "../../../actions";
 type Props = {
+  searchParams: Promise<{ pago?: string }>;
   params: Promise<{
     id: string;
   }>;
 };
 
-export default async function EditarPedidoPage({ params }: Props) {
+export default async function EditarPedidoPage({ params, searchParams }: Props) {
    const { id } = await params;
   const { supabase } = await requireAdmin();
+  const { pago } = await searchParams;
 
   const { data: order, error } = await supabase
     .from("orders")
@@ -65,9 +67,10 @@ const { data: products, error: productsError } = await supabase
   .order("code", { ascending: true });
 
 if (productsError) {
-  throw new Error(
-    `No se pudieron cargar los productos: ${productsError.message}`
-  );
+  console.error("No se pudo cargar el catálogo al gestionar el pedido", {
+    code: productsError.code,
+    message: productsError.message,
+  });
 }
   if (error || !order) {
     notFound();
@@ -419,6 +422,9 @@ if (
               <h2>Productos del pedido</h2>
             </div>
           </div>
+{productsError && (
+  <p role="status">No se pudo cargar el catálogo para agregar productos.</p>
+)}
 <form action={agregarProductoPedido} className="admin-add-order-product">
   <input
     type="hidden"
@@ -450,7 +456,7 @@ defaultValue="3"
 <button
   type="submit"
   className="admin-action-button"
-  disabled={!puedeEditarProductos}
+  disabled={!puedeEditarProductos || Boolean(productsError)}
 >
   AGREGAR PRODUCTO
 </button>
@@ -559,6 +565,11 @@ defaultValue="3"
             </strong>
           </div>
         </section>
+{pago === "error" && order.status !== "confirmed" && (
+  <p role="alert" className="admin-products" style={{ padding: 20 }}>
+    No se pudo completar la confirmación. Revisa el estado actual del pedido.
+  </p>
+)}
  {puedeEditarProductos && (
 
   <section className="admin-order-confirm-zone">

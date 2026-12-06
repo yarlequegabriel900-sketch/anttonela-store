@@ -508,17 +508,15 @@ export async function confirmarPedido(formData: FormData) {
     }
   );
 
-  if (error) {
-    throw new Error(
-      `No se pudo confirmar el pago: ${error.message}`
-    );
-  }
-
-  if (!data || data.success !== true ||
-      data.status !== "confirmed") {
-    throw new Error(
-      "Supabase no confirmó el pago."
-    );
+  if (error || data?.success !== true || data.status !== "confirmed") {
+    console.error("No se pudo confirmar el pago", {
+      orderId,
+      code: error?.code,
+      message: error?.message,
+      status: data?.status,
+    });
+    revalidatePath(`/admin/pedidos/editar/${orderId}`);
+    redirect(`/admin/pedidos/editar/${orderId}?pago=error`);
   }
 
   revalidatePath("/admin/pedidos");
