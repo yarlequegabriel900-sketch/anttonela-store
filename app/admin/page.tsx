@@ -12,7 +12,18 @@ import {
 import EliminarProductoButton from "./EliminarProductoButton";
 
 export default async function AdminPage() {
-const { supabase } = await requireAdmin();
+  const { supabase, user } = await requireAdmin();
+  const profileName = user.user_metadata.full_name;
+  const adminName =
+    (typeof profileName === "string" ? profileName.trim() : "") ||
+    user.email ||
+    "Administrador";
+  const adminInitials = adminName
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
 
   const { data: products, error } = await supabase
     .from("products")
@@ -102,10 +113,10 @@ const { supabase } = await requireAdmin();
     </div>
 
     <div className="admin-user-profile">
-      <div className="admin-user-avatar">GY</div>
+      <div className="admin-user-avatar">{adminInitials}</div>
 
       <div className="admin-user-info">
-        <strong>Gabriel</strong>
+        <strong title={user.email}>{adminName}</strong>
         <span>Administrador</span>
       </div>
     </div>
