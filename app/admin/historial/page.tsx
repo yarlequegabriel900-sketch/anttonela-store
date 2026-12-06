@@ -235,7 +235,7 @@ const { data: orders, error } = await ordersQuery.order(
 
                     <td>
                       <Link
-                        href={`/pedido/${order.id}`}
+                        href={`/admin/pedidos/${order.id}`}
                         className="admin-action-button"
                       >
                         VER

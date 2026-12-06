@@ -243,7 +243,7 @@ const reservaSinVencimiento =
   </a>
 )}
   <Link
-    href={`/pedido/${order.id}`}
+    href={`/admin/pedidos/${order.id}`}
     className="admin-action-button"
   >
     VER
