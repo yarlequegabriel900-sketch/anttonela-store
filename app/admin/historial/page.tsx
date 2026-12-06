@@ -18,8 +18,6 @@ let ordersQuery = supabase
     id,
     order_number,
     customer_name,
-    customer_phone,
-    dni,
     destination,
     agency,
     advisor_name,
@@ -198,8 +196,6 @@ const { data: orders, error } = await ordersQuery.order(
 
                     <td>
                       <strong>{order.customer_name}</strong>
-                      <br />
-                      <small>DNI: {order.dni || "—"}</small>
                     </td>
 
                     <td>
