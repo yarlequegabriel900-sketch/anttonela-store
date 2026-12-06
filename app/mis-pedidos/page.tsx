@@ -1,4 +1,4 @@
-
+﻿
 "use client";
 
 import Link from "next/link";
@@ -67,7 +67,7 @@ function estadoPedido(status: string) {
     pending: "PENDIENTE DE PAGO",
     reserved: "PENDIENTE DE PAGO",
     confirmed: "PAGO CONFIRMADO",
-    preparing: "EN PREPARACIÃ“N",
+    preparing: "EN PREPARACIÓN",
     shipped: "ENVIADO",
     cancelled: "ANULADO",
     expired: "RESERVA VENCIDA",
@@ -79,7 +79,7 @@ function estadoPedido(status: string) {
 const etapasPedido = [
   "PENDIENTE DE PAGO",
   "PAGO CONFIRMADO",
-  "EN PREPARACIÃ“N",
+  "EN PREPARACIÓN",
   "ENVIADO",
 ];
 
@@ -204,7 +204,7 @@ function SeguimientoPedido({ status }: { status: string }) {
           {status === "cancelled"
             ? "Este pedido fue anulado."
             : status === "expired"
-              ? "Esta reserva anterior venci?. Consulta con tu asesor."
+              ? "Esta reserva anterior venció. Consulta con tu asesor."
               : "Consulta con tu asesor el estado de este pedido."}
         </p>
       </div>
@@ -294,7 +294,7 @@ function SeguimientoPedido({ status }: { status: string }) {
                       fontWeight: 700,
                     }}
                   >
-                    {completada ? "âœ“" : index + 1}
+                    {completada ? "✓" : index + 1}
                   </span>
 
                   {index < etapasPedido.length - 1 && (
@@ -337,7 +337,7 @@ function SeguimientoPedido({ status }: { status: string }) {
             margin: "18px 0 0",
           }}
         >
-          Tus prendas est?n reservadas. Coordina el pago
+          Tus prendas están reservadas. Coordina el pago
           con tu asesor para confirmar la compra.
         </p>
       )}
@@ -406,7 +406,7 @@ function EncabezadoPedido({
             textDecoration: "none",
           }}
         >
-          CONTACTAR ASESOR â†—
+          CONTACTAR ASESOR ↗
         </a>
       )}
     </div>
@@ -454,12 +454,12 @@ if (
   userError.name !== "AuthSessionMissingError"
 ) {
   setAccountError(
-    "No se pudo comprobar tu sesi?n. Tus pedidos locales siguen disponibles."
+    "No se pudo comprobar tu sesión. Tus pedidos locales siguen disponibles."
   );
   return;
 }
 
-// Un visitante sin sesi?n puede consultar su historial local.
+// Un visitante sin sesión puede consultar su historial local.
 
 const storageKey = user
   ? `anttonela_orders_v1_user_${user.id}`
@@ -509,7 +509,7 @@ setCustomerEmail(user.email ?? "");
           );
 
           setAccountError(
-            "No se pudieron cargar los pedidos de tu cuenta. Intenta actualizar la p?gina."
+            "No se pudieron cargar los pedidos de tu cuenta. Intenta actualizar la página."
           );
           return;
         }
@@ -547,7 +547,7 @@ async function recuperarPedidoInvitado() {
   setRecoveryMessage("");
 
   if (!/^ANT-\d+$/.test(numero) || !uuidPattern.test(clave)) {
-    setRecoveryMessage("Ingresa un n?mero de pedido y una clave privada v?lidos.");
+    setRecoveryMessage("Ingresa un número de pedido y una clave privada válidos.");
     return;
   }
 
@@ -571,7 +571,7 @@ async function recuperarPedidoInvitado() {
     }
 
     if (typeof data !== "string" || !uuidPattern.test(data)) {
-      setRecoveryMessage("N?mero de pedido o clave privada incorrectos.");
+      setRecoveryMessage("Número de pedido o clave privada incorrectos.");
       return;
     }
 
@@ -582,14 +582,26 @@ async function recuperarPedidoInvitado() {
       advisorId: "",
     };
 
-   const supabaseAuth = createClient();
-const { data: { user } } = await supabaseAuth.auth.getUser();
+  const {
+  data: { user: recoveryUser },
+  error: recoveryAuthError,
+} = await supabase.auth.getUser();
 
-const storageKey = user
-  ? `anttonela_orders_v1_user_${user.id}`
+if (
+  recoveryAuthError &&
+  recoveryAuthError.name !== "AuthSessionMissingError"
+) {
+  setRecoveryMessage(
+    "No se pudo comprobar la sesión. Intenta nuevamente."
+  );
+  return;
+}
+
+const recoveryStorageKey = recoveryUser
+  ? `anttonela_orders_v1_user_${recoveryUser.id}`
   : "anttonela_orders_v1_guest";
 
-const anteriores = leerHistorialLocal(storageKey);
+const anteriores = leerHistorialLocal(recoveryStorageKey);
 
     const actualizados = [
       nuevo,
@@ -598,8 +610,8 @@ const anteriores = leerHistorialLocal(storageKey);
       ),
     ];
 
-  localStorage.setItem(
-  storageKey,
+   localStorage.setItem(
+  recoveryStorageKey,
   JSON.stringify(actualizados)
 );
 
@@ -634,7 +646,7 @@ async function cerrarSesionCliente() {
 
     if (error) {
       setAccountError(
-        "No se pudo cerrar la sesi?n. Intenta nuevamente."
+        "No se pudo cerrar la sesión. Intenta nuevamente."
       );
       return;
     }
@@ -648,7 +660,7 @@ async function cerrarSesionCliente() {
     window.location.assign("/login");
   } catch {
     setAccountError(
-      "Ocurri? un error al cerrar la sesi?n."
+      "Ocurrió un error al cerrar la sesión."
     );
   } finally {
     setSigningOut(false);
@@ -688,7 +700,7 @@ async function cerrarSesionCliente() {
             fontWeight: 600,
           }}
         >
-          â† VOLVER AL CAT?LOGO
+          ← VOLVER AL CATÁLOGO
         </Link>
 
         <p
@@ -720,7 +732,7 @@ async function cerrarSesionCliente() {
         >
           {signedIn
             ? "Consulta los pedidos vinculados a tu cuenta y las cotizaciones guardadas en este navegador."
-            : "Consulta tus cotizaciones guardadas en este navegador. Inicia sesi?n para consultar tambi?n los pedidos vinculados a tu cuenta desde otros dispositivos."}
+            : "Consulta tus cotizaciones guardadas en este navegador. Inicia sesión para consultar también los pedidos vinculados a tu cuenta desde otros dispositivos."}
         </p>
 
 {signedIn && (
@@ -777,7 +789,7 @@ async function cerrarSesionCliente() {
           margin: 0,
         }}
       >
-        â— Sesi?n iniciada
+        ● Sesión iniciada
       </p>
     </div>
 
@@ -795,13 +807,13 @@ async function cerrarSesionCliente() {
       }}
     >
       {signingOut
-        ? "CERRANDO SESIÃ“N..."
-        : "CERRAR SESIÃ“N"}
+        ? "CERRANDO SESIÓN..."
+        : "CERRAR SESIÓN"}
     </button>
   </div>
 )}
 
-{!signedIn && loaded && (
+{loaded && (
   <section
     style={{
       marginTop: 24,
@@ -815,35 +827,29 @@ async function cerrarSesionCliente() {
 
     <p style={{ color: "#776c64", lineHeight: 1.6 }}>
       Recupera un pedido desde otro dispositivo
-      utilizando su n?mero y clave privada.
+      utilizando su número y clave privada.
     </p>
 
-<input
-  type="text"
-  placeholder="N?mero de pedido: ANT-0028"
-  name="anttonela-recovery-order-number"
-  autoComplete="off"
-  autoCapitalize="characters"
-  spellCheck={false}
-  value={recoveryNumber}
-  onChange={(e) => setRecoveryNumber(e.target.value)}
-  style={{
-    width: "100%",
-    padding: 14,
-    marginBottom: 12,
-    boxSizing: "border-box",
-  }}
-/>
+    <input
+      type="text"
+      placeholder="Número de pedido: ANT-0028"
+      value={recoveryNumber}
+      onChange={(e) => setRecoveryNumber(e.target.value)}
+      autoComplete="off"
+      style={{
+        width: "100%",
+        padding: 14,
+        marginBottom: 12,
+        boxSizing: "border-box",
+      }}
+    />
 
     <input
       type="password"
       placeholder="Clave privada del pedido"
-      name="anttonela-recovery-private-key"
-autoComplete="one-time-code"
-spellCheck={false}
       value={recoveryKey}
       onChange={(e) => setRecoveryKey(e.target.value)}
-
+      autoComplete="off"
       style={{
         width: "100%",
         padding: 14,
@@ -882,9 +888,9 @@ spellCheck={false}
         {loaded && (
           <p style={{ marginTop: 16 }}>
             <Link href="/login">
-              INICIAR SESIÃ“N
+              INICIAR SESIÓN
             </Link>
-            {" ? "}
+            {" · "}
             <Link href="/registro">
               CREAR CUENTA
             </Link>
@@ -919,14 +925,14 @@ spellCheck={false}
               textAlign: "center",
             }}
           >
-            <h2>A?n no tienes pedidos guardados</h2>
+            <h2>Aún no tienes pedidos guardados</h2>
             <p>
-              Los nuevos pedidos aparecer?n aqu? cuando
-              est?n vinculados a tu cuenta o guardados
+              Los nuevos pedidos aparecerán aquí cuando
+              estén vinculados a tu cuenta o guardados
               en este navegador.
             </p>
             <Link href="/catalogo">
-              EXPLORAR CAT?LOGO
+              EXPLORAR CATÁLOGO
             </Link>
           </div>
         ) : (
@@ -1016,10 +1022,10 @@ spellCheck={false}
                             fontSize: 14,
                           }}
                         >
-                          {item.code} â€” {item.name}
-                          {" ? "}
+                          {item.code} — {item.name}
+                          {" · "}
                           {item.quantity} prendas
-                          {" ? "}
+                          {" · "}
                           {dinero(item.subtotal)}
                         </p>
                       ))}
@@ -1098,7 +1104,7 @@ spellCheck={false}
                     }}
                   >
                     Consulta el detalle para conocer el
-                    estado actual de tu cotizaci?n.
+                    estado actual de tu cotización.
                   </p>
 
                   <Link
