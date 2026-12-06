@@ -1,0 +1,86 @@
+.page {
+  inline-size: min(100% - 2rem, 48rem);
+  margin-inline: auto;
+}
+
+.header,
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem 1.5rem;
+  font-size: .875rem;
+}
+
+.header {
+  justify-content: space-between;
+  padding-block: 1.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.header a:first-child {
+  font-weight: 700;
+  letter-spacing: .09em;
+}
+
+.links {
+  justify-content: center;
+}
+
+.links a,
+.header a:last-child,
+.article a {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.article {
+  padding-block: clamp(2rem, 7vw, 4.5rem);
+  line-height: 1.7;
+}
+
+.article h1,
+.article h2 {
+  font-family: "Playfair Display", Georgia, serif;
+  line-height: 1.18;
+}
+
+.article h1 {
+  font-size: clamp(2.25rem, 6vw, 4rem);
+}
+
+.article h2 {
+  font-size: 1.5rem;
+  margin-bottom: .65rem;
+}
+
+.article section {
+  border-top: 1px solid var(--line);
+  margin-top: 1.75rem;
+  padding-top: 1.5rem;
+}
+
+.article p + p,
+.article li + li {
+  margin-top: .65rem;
+}
+
+.article ul {
+  padding-inline-start: 1.25rem;
+}
+
+.intro {
+  margin-top: 1rem;
+  font-size: 1.125rem;
+}
+
+.notice {
+  margin-top: 1.5rem;
+  background: var(--soft);
+  padding: .9rem 1rem;
+}
+
+.footer {
+  border-top: 1px solid var(--line);
+  padding-block: 1.5rem;
+}

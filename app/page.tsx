@@ -1,3 +1,5 @@
+import { LegalLinks } from "@/app/_legal/LegalPage";
+import legalStyles from "@/app/_legal/legal.module.css";
 
 import Link from "next/link";
 import styles from "./page.module.css";
@@ -202,6 +204,7 @@ export default function Home() {
         <p>Moda mayorista desde Gamarra, Perú.</p>
         <Link href="/catalogo">EXPLORAR CATÁLOGO ↗</Link>
       </footer>
+      <div className={legalStyles.footer}><LegalLinks /></div>
     </main>
   );
 }

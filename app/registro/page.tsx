@@ -247,6 +247,7 @@ export default function RegistroClientesPage() {
             </button>
           )}
         </form>
+        <p>Consulta cómo usamos tus datos en la <Link href="/politica-de-privacidad">Política de Privacidad</Link>.</p>
 
         <p style={{ textAlign: "center", marginTop: 24 }}>
           ¿Ya tienes cuenta?{" "}

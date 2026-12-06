@@ -1,3 +1,5 @@
+import { LegalLinks } from "@/app/_legal/LegalPage";
+import legalStyles from "@/app/_legal/legal.module.css";
 
 import { createClient } from "@supabase/supabase-js";
 import { unstable_cache } from "next/cache";
@@ -310,6 +312,7 @@ const categoriaSeleccionada = categories.find(
           </div>
         )}
       </section>
+      <footer className={legalStyles.footer}><LegalLinks /></footer>
     </main>
   );
 }
