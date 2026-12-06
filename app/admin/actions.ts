@@ -516,7 +516,10 @@ export async function confirmarPedido(formData: FormData) {
       status: data?.status,
     });
     revalidatePath(`/admin/pedidos/editar/${orderId}`);
-    redirect(`/admin/pedidos/editar/${orderId}?pago=error`);
+    const motivo = error?.message?.includes("RESERVA_ERP_NO_APLICADA")
+      ? "reserva-erp-pendiente"
+      : "error";
+    redirect(`/admin/pedidos/editar/${orderId}?pago=${motivo}`);
   }
 
   revalidatePath("/admin/pedidos");

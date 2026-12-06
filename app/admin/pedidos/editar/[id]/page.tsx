@@ -565,9 +565,11 @@ defaultValue="3"
             </strong>
           </div>
         </section>
-{pago === "error" && order.status !== "confirmed" && (
+{(pago === "error" || pago === "reserva-erp-pendiente") && order.status !== "confirmed" && (
   <p role="alert" className="admin-products" style={{ padding: 20 }}>
-    No se pudo completar la confirmación. Revisa el estado actual del pedido.
+    {pago === "reserva-erp-pendiente"
+      ? "El pago sigue pendiente de confirmación porque el ERP aún no aplicó la reserva de stock de este pedido."
+      : "No se pudo completar la confirmación. Revisa el estado actual del pedido."}
   </p>
 )}
  {puedeEditarProductos && (
