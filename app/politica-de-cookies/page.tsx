@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import LegalPage from "../_legal/LegalPage";
+import { CookiePreferencesButton } from "../_legal/CookieNotice";
 
 const title = "Política de Cookies";
 const description = "Qué guarda PRENDAS ANTTONELA en tu navegador y cómo puedes controlar ese almacenamiento.";
@@ -53,6 +54,12 @@ export default function CookiesPage() {
 
       <section>
         <h2>Cómo gestionar los datos en tu navegador</h2>
+        <p>
+          Guardamos tu elección de cookies en el almacenamiento local de este navegador.
+          Puedes cambiarla aquí. La sesión, el carrito y las funciones esenciales
+          siguen disponibles con cualquiera de las opciones.
+        </p>
+        <CookiePreferencesButton />
         <p>
           Puedes bloquear cookies o borrar los datos de la tienda desde los ajustes de tu navegador.
           Al hacerlo, puedes perder la sesión, el carrito, los borradores y el historial guardado en ese dispositivo.
