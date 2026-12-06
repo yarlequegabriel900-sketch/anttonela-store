@@ -204,7 +204,7 @@ function SeguimientoPedido({ status }: { status: string }) {
           {status === "cancelled"
             ? "Este pedido fue anulado."
             : status === "expired"
-              ? "Esta reserva anterior venciÃ³. Consulta con tu asesor."
+              ? "Esta reserva anterior venci?. Consulta con tu asesor."
               : "Consulta con tu asesor el estado de este pedido."}
         </p>
       </div>
@@ -337,7 +337,7 @@ function SeguimientoPedido({ status }: { status: string }) {
             margin: "18px 0 0",
           }}
         >
-          Tus prendas estÃ¡n reservadas. Coordina el pago
+          Tus prendas est?n reservadas. Coordina el pago
           con tu asesor para confirmar la compra.
         </p>
       )}
@@ -454,12 +454,12 @@ if (
   userError.name !== "AuthSessionMissingError"
 ) {
   setAccountError(
-    "No se pudo comprobar tu sesiÃ³n. Tus pedidos locales siguen disponibles."
+    "No se pudo comprobar tu sesi?n. Tus pedidos locales siguen disponibles."
   );
   return;
 }
 
-// Un visitante sin sesiÃ³n puede consultar su historial local.
+// Un visitante sin sesi?n puede consultar su historial local.
 
 const storageKey = user
   ? `anttonela_orders_v1_user_${user.id}`
@@ -509,7 +509,7 @@ setCustomerEmail(user.email ?? "");
           );
 
           setAccountError(
-            "No se pudieron cargar los pedidos de tu cuenta. Intenta actualizar la pÃ¡gina."
+            "No se pudieron cargar los pedidos de tu cuenta. Intenta actualizar la p?gina."
           );
           return;
         }
@@ -547,7 +547,7 @@ async function recuperarPedidoInvitado() {
   setRecoveryMessage("");
 
   if (!/^ANT-\d+$/.test(numero) || !uuidPattern.test(clave)) {
-    setRecoveryMessage("Ingresa un nÃºmero de pedido y una clave privada vÃ¡lidos.");
+    setRecoveryMessage("Ingresa un n?mero de pedido y una clave privada v?lidos.");
     return;
   }
 
@@ -571,7 +571,7 @@ async function recuperarPedidoInvitado() {
     }
 
     if (typeof data !== "string" || !uuidPattern.test(data)) {
-      setRecoveryMessage("NÃºmero de pedido o clave privada incorrectos.");
+      setRecoveryMessage("N?mero de pedido o clave privada incorrectos.");
       return;
     }
 
@@ -634,7 +634,7 @@ async function cerrarSesionCliente() {
 
     if (error) {
       setAccountError(
-        "No se pudo cerrar la sesiÃ³n. Intenta nuevamente."
+        "No se pudo cerrar la sesi?n. Intenta nuevamente."
       );
       return;
     }
@@ -648,7 +648,7 @@ async function cerrarSesionCliente() {
     window.location.assign("/login");
   } catch {
     setAccountError(
-      "OcurriÃ³ un error al cerrar la sesiÃ³n."
+      "Ocurri? un error al cerrar la sesi?n."
     );
   } finally {
     setSigningOut(false);
@@ -688,7 +688,7 @@ async function cerrarSesionCliente() {
             fontWeight: 600,
           }}
         >
-          â† VOLVER AL CATÃLOGO
+          â† VOLVER AL CAT?LOGO
         </Link>
 
         <p
@@ -720,7 +720,7 @@ async function cerrarSesionCliente() {
         >
           {signedIn
             ? "Consulta los pedidos vinculados a tu cuenta y las cotizaciones guardadas en este navegador."
-            : "Consulta tus cotizaciones guardadas en este navegador. Inicia sesiÃ³n para consultar tambiÃ©n los pedidos vinculados a tu cuenta desde otros dispositivos."}
+            : "Consulta tus cotizaciones guardadas en este navegador. Inicia sesi?n para consultar tambi?n los pedidos vinculados a tu cuenta desde otros dispositivos."}
         </p>
 
 {signedIn && (
@@ -777,7 +777,7 @@ async function cerrarSesionCliente() {
           margin: 0,
         }}
       >
-        â— SesiÃ³n iniciada
+        â— Sesi?n iniciada
       </p>
     </div>
 
@@ -815,12 +815,12 @@ async function cerrarSesionCliente() {
 
     <p style={{ color: "#776c64", lineHeight: 1.6 }}>
       Recupera un pedido desde otro dispositivo
-      utilizando su nÃºmero y clave privada.
+      utilizando su n?mero y clave privada.
     </p>
 
 <input
   type="text"
-  placeholder="NÃºmero de pedido: ANT-0028"
+  placeholder="N?mero de pedido: ANT-0028"
   name="anttonela-recovery-order-number"
   autoComplete="off"
   autoCapitalize="characters"
@@ -884,7 +884,7 @@ spellCheck={false}
             <Link href="/login">
               INICIAR SESIÃ“N
             </Link>
-            {" Â· "}
+            {" ? "}
             <Link href="/registro">
               CREAR CUENTA
             </Link>
@@ -919,14 +919,14 @@ spellCheck={false}
               textAlign: "center",
             }}
           >
-            <h2>AÃºn no tienes pedidos guardados</h2>
+            <h2>A?n no tienes pedidos guardados</h2>
             <p>
-              Los nuevos pedidos aparecerÃ¡n aquÃ­ cuando
-              estÃ©n vinculados a tu cuenta o guardados
+              Los nuevos pedidos aparecer?n aqu? cuando
+              est?n vinculados a tu cuenta o guardados
               en este navegador.
             </p>
             <Link href="/catalogo">
-              EXPLORAR CATÃLOGO
+              EXPLORAR CAT?LOGO
             </Link>
           </div>
         ) : (
@@ -1017,9 +1017,9 @@ spellCheck={false}
                           }}
                         >
                           {item.code} â€” {item.name}
-                          {" Â· "}
+                          {" ? "}
                           {item.quantity} prendas
-                          {" Â· "}
+                          {" ? "}
                           {dinero(item.subtotal)}
                         </p>
                       ))}
@@ -1098,7 +1098,7 @@ spellCheck={false}
                     }}
                   >
                     Consulta el detalle para conocer el
-                    estado actual de tu cotizaciÃ³n.
+                    estado actual de tu cotizaci?n.
                   </p>
 
                   <Link
