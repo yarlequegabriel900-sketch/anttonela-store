@@ -430,7 +430,10 @@ const [customerEmail, setCustomerEmail] = useState("");
 const [signingOut, setSigningOut] = useState(false);
 
   const [accountError, setAccountError] = useState("");
-
+const [recoveryNumber, setRecoveryNumber] = useState("");
+const [recoveryKey, setRecoveryKey] = useState("");
+const [recoveryLoading, setRecoveryLoading] = useState(false);
+const [recoveryMessage, setRecoveryMessage] = useState("");
   useEffect(() => {
     let active = true;
 
@@ -534,6 +537,83 @@ setCustomerEmail(user.email ?? "");
       active = false;
     };
   }, []);
+
+async function recuperarPedidoInvitado() {
+  if (recoveryLoading) return;
+
+  const numero = recoveryNumber.trim().toUpperCase();
+  const clave = recoveryKey.trim();
+
+  setRecoveryMessage("");
+
+  if (!/^ANT-\d+$/.test(numero) || !uuidPattern.test(clave)) {
+    setRecoveryMessage("Ingresa un número de pedido y una clave privada válidos.");
+    return;
+  }
+
+  setRecoveryLoading(true);
+
+  try {
+    const supabase = createClient();
+
+    const { data, error } = await supabase.rpc(
+      "anttonela_recuperar_pedido",
+      {
+        p_order_number: numero,
+        p_request_key: clave,
+      }
+    );
+
+    if (error) {
+      console.error("Error al recuperar pedido:", error);
+      setRecoveryMessage("No se pudo consultar el pedido. Intenta nuevamente.");
+      return;
+    }
+
+    if (typeof data !== "string" || !uuidPattern.test(data)) {
+      setRecoveryMessage("Número de pedido o clave privada incorrectos.");
+      return;
+    }
+
+    const nuevo: SavedOrder = {
+      orderId: data,
+      orderNumber: numero,
+      requestKey: clave,
+      advisorId: "",
+    };
+
+    const anteriores = leerHistorialLocal(
+      "anttonela_orders_v1_guest"
+    );
+
+    const actualizados = [
+      nuevo,
+      ...anteriores.filter(
+        (pedido) => pedido.orderId !== data
+      ),
+    ];
+
+    localStorage.setItem(
+      "anttonela_orders_v1_guest",
+      JSON.stringify(actualizados)
+    );
+
+    setLocalOrders((prev) => [
+      nuevo,
+      ...prev.filter(
+        (pedido) => pedido.orderId !== data
+      ),
+    ]);
+
+    setRecoveryMessage("Pedido recuperado correctamente. Ya puedes ver su detalle.");
+    setRecoveryKey("");
+  } catch (error) {
+    console.error("Error recuperando pedido:", error);
+    setRecoveryMessage("No se pudo guardar el pedido en este dispositivo.");
+  } finally {
+    setRecoveryLoading(false);
+  }
+}
 
 async function cerrarSesionCliente() {
   if (signingOut) return;
@@ -714,6 +794,78 @@ async function cerrarSesionCliente() {
         : "CERRAR SESIÓN"}
     </button>
   </div>
+)}
+
+{!signedIn && loaded && (
+  <section
+    style={{
+      marginTop: 24,
+      padding: 22,
+      border: "1px solid #e0d4c9",
+      background: "#ffffff",
+      borderRadius: 12,
+    }}
+  >
+    <h2>Recuperar mi pedido</h2>
+
+    <p style={{ color: "#776c64", lineHeight: 1.6 }}>
+      Recupera un pedido desde otro dispositivo
+      utilizando su número y clave privada.
+    </p>
+
+    <input
+      type="text"
+      placeholder="Número de pedido: ANT-0028"
+      value={recoveryNumber}
+      onChange={(e) => setRecoveryNumber(e.target.value)}
+      autoComplete="off"
+      style={{
+        width: "100%",
+        padding: 14,
+        marginBottom: 12,
+        boxSizing: "border-box",
+      }}
+    />
+
+    <input
+      type="password"
+      placeholder="Clave privada del pedido"
+      value={recoveryKey}
+      onChange={(e) => setRecoveryKey(e.target.value)}
+      autoComplete="off"
+      style={{
+        width: "100%",
+        padding: 14,
+        marginBottom: 12,
+        boxSizing: "border-box",
+      }}
+    />
+
+    <button
+      type="button"
+      onClick={() => void recuperarPedidoInvitado()}
+      disabled={recoveryLoading}
+      style={{
+        width: "100%",
+        padding: 14,
+        background: "#30231c",
+        color: "#ffffff",
+        border: 0,
+        cursor: recoveryLoading ? "wait" : "pointer",
+        fontWeight: 700,
+      }}
+    >
+      {recoveryLoading
+        ? "VERIFICANDO..."
+        : "RECUPERAR MI PEDIDO"}
+    </button>
+
+    {recoveryMessage && (
+      <p role="status" style={{ marginTop: 14 }}>
+        {recoveryMessage}
+      </p>
+    )}
+  </section>
 )}
 
         {!signedIn && loaded && (
