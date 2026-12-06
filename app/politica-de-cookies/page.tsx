@@ -42,8 +42,8 @@ export default function CookiesPage() {
       <section>
         <h2>Analítica, publicidad y servicios externos</h2>
         <p>
-          La implementación revisada de la tienda no incluye cookies opcionales de analítica ni publicidad.
-          Verificar el alojamiento de la versión publicada forma parte de la revisión previa a la publicación de esta política.
+          La tienda no instala cookies opcionales de analítica ni publicidad.
+          Vercel Web Analytics está desactivado para este sitio.
         </p>
         <p>
           La tienda solicita tipografías a Google Fonts. Al abrir WhatsApp, tu navegador pasa a un servicio

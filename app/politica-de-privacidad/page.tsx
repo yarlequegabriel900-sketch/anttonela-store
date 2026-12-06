@@ -3,6 +3,8 @@ import Link from "next/link";
 import LegalPage from "../_legal/LegalPage";
 import styles from "../_legal/legal.module.css";
 
+const privacyEmail = "prendasaanttonela.pe@gmail.com";
+
 const title = "Política de Privacidad";
 const description = "Cómo PRENDAS ANTTONELA trata tus datos cuando creas una cuenta, cotizas o consultas un pedido.";
 
@@ -16,15 +18,20 @@ export default function PrivacyPage() {
   return (
     <LegalPage title={title} description={description}>
       <aside className={styles.notice}>
-        Versión para revisión. Quedan por confirmar la identidad y el domicilio del responsable,
-        el canal de privacidad, los bancos de datos, los plazos de conservación y las transferencias internacionales.
+        Versión para revisión. Quedan por confirmar los bancos de datos, los plazos
+        de conservación y las transferencias internacionales.
       </aside>
 
       <section>
         <h2>Quién trata tus datos</h2>
         <p>
-          Esta política se refiere a la tienda mayorista que opera bajo la marca
-          PRENDAS ANTTONELA, en Gamarra, Perú. El tratamiento se rige por la Ley N.º 29733,
+          Flor Jeniliz Alarcon Quispe, persona natural con negocio que opera la tienda
+          mayorista PRENDAS ANTTONELA, es responsable del tratamiento de tus datos.
+          Su dirección de atención es Galería La Trece, sótano 2, Agustín Gamarra 1331,
+          La Victoria, Lima 15018, Perú.
+        </p>
+        <p>
+          El tratamiento se rige por la Ley N.º 29733,
           Ley de Protección de Datos Personales, y su Reglamento, aprobado por el Decreto
           Supremo N.º 016-2024-JUS.
         </p>
@@ -38,8 +45,11 @@ export default function PrivacyPage() {
           <li><strong>Direcciones e historial.</strong> Si guardas una dirección, la asociamos a tu cuenta para reutilizarla. Usamos el número de pedido y la clave privada para permitir la recuperación de pedidos cuando corresponde.</li>
         </ul>
         <p>
-          Los campos exigidos para el registro o la cotización son necesarios para completar ese trámite.
-          Guardar una dirección o completar el perfil es opcional. Usamos los datos necesarios para
+          Para crear una cuenta, el formulario solicita nombre, correo y contraseña. Para generar
+          una cotización desde el carrito, el formulario exige nombre completo, DNI, teléfono,
+          destino, agencia y dirección. Si omites un campo obligatorio, el formulario no permite
+          completar el registro o la cotización, según corresponda. Guardar una dirección o
+          completar el perfil es opcional. Usamos los datos necesarios para
           atender tu solicitud o la relación comercial, y solicitaremos tu consentimiento cuando la ley lo exija.
         </p>
       </section>
@@ -48,22 +58,38 @@ export default function PrivacyPage() {
         <h2>Proveedores y destinatarios</h2>
         <p>
           Supabase presta los servicios de autenticación y base de datos y aloja imágenes públicas del catálogo.
-          Vercel aloja la tienda y procesa las solicitudes técnicas necesarias para servirla.
+          Vercel aloja la tienda y procesa las solicitudes necesarias para mostrar sus páginas,
+          incluida la consulta del detalle de un pedido mediante su enlace privado.
+          Las funciones de la tienda están configuradas en Washington, D. C.,
+          Estados Unidos (región iad1).
           El equipo autorizado de PRENDAS ANTTONELA usa los datos para gestionar los pedidos.
         </p>
         <p>
-          Al elegir continuar por WhatsApp, se abre ese servicio con un mensaje preparado para el asesor.
-          Según el flujo, el mensaje puede incluir el número, el importe y un enlace privado al pedido.
+          Al elegir continuar por WhatsApp, se abre el servicio de WhatsApp LLC
+          con un mensaje preparado para el asesor.
+          Según el flujo, el enlace que abre WhatsApp puede contener el número, el importe y
+          un enlace privado al pedido. Puedes revisar el mensaje antes de enviarlo.
           WhatsApp aplica su propia política de privacidad. Comparte el enlace privado solo con quien deba atender tu pedido.
         </p>
         <p>
-          Estos servicios pueden tratar información fuera del Perú según la configuración contratada.
-          Las ubicaciones y las garantías aplicables se confirmarán en la versión final.
+          Brevo presta el servicio de envío de correos de autenticación de la tienda. Para entregar
+          estos mensajes, procesa la dirección de correo del destinatario y el contenido del mensaje.
+        </p>
+        <p>
+          La base de datos principal de la tienda está alojada por Supabase en Ohio,
+          Estados Unidos (región us-east-2). Esto implica que los datos almacenados allí
+          se tratan fuera del Perú. Las garantías aplicables y las ubicaciones de tratamiento
+          de los demás proveedores se confirmarán en la versión final.
         </p>
       </section>
 
       <section>
         <h2>Conservación y acceso</h2>
+        <p>
+          Los pedidos enviados y anulados permanecen en el historial del panel
+          administrativo. El DNI registrado al cotizar se conserva en los datos
+          del pedido y puede consultarse desde el detalle administrativo.
+        </p>
         <p>
           Los datos de cuenta y de pedidos se utilizan para prestar el servicio, atender consultas
           y cumplir las obligaciones legales aplicables. El acceso a la cuenta requiere autenticación
@@ -78,7 +104,8 @@ export default function PrivacyPage() {
           Puedes solicitar información, acceso, rectificación, cancelación u oposición al tratamiento de tus datos
           y revocar tu consentimiento cuando corresponda. En tu solicitud, identifica el derecho que deseas ejercer
           y describe los datos concernidos sin enviar contraseñas ni claves privadas de pedidos.
-          El canal para presentar estas solicitudes se indicará en la versión final.
+          Puedes enviar tu solicitud a <a href={`mailto:${privacyEmail}`}>{privacyEmail}</a>
+          {" "}o presentarla en la dirección de atención indicada en esta política.
         </p>
         <p>
           Si no recibes respuesta en el plazo aplicable o discrepas de ella, puedes solicitar tutela ante la
