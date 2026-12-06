@@ -1,4 +1,4 @@
-
+import SeguimientoPedido from "@/app/mis-pedidos/SeguimientoPedido";
 import { notFound } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 
@@ -126,6 +126,8 @@ const mensajesPedido: Record<string, string> = {
 </p>
 
         </section>
+
+        <SeguimientoPedido status={order.status} />
 
         <section className="order-view-products">
           <p>PRODUCTOS SOLICITADOS</p>
