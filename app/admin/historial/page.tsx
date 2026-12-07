@@ -1,51 +1,101 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { requireAdmin } from "@/utils/require-admin";
 import AdminSessionGuard from "../AdminSessionGuard";
 import "../admin.css";
 
+const historyPath = "/admin/historial";
+const pageSize = 25;
+const openStatuses = ["pending", "reserved", "confirmed", "preparing"];
+const statusFilters = [
+  ["", "Todos"],
+  ["pending", "Pendientes"],
+  ["reserved", "Reservados"],
+  ["confirmed", "Confirmados"],
+  ["preparing", "En preparación"],
+  ["shipped", "Enviados"],
+  ["cancelled", "Anulados"],
+  ["expired", "Vencidos"],
+] as const;
+
+type HistorySearch = {
+  [key: string]: string | string[] | undefined;
+};
+
+function firstValue(value: HistorySearch[string]) {
+  return Array.isArray(value) ? value[0] ?? "" : value ?? "";
+}
+
+function limaDateStart(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith("0000")) return null;
+  const date = new Date(`${value}T00:00:00-05:00`);
+  return Number.isFinite(date.getTime()) &&
+    date.toISOString().slice(0, 10) === value ? date : null;
+}
+
 export default async function HistorialPedidosPage({
   searchParams,
 }: {
-  searchParams: Promise<{ estado?: string }>;
+  searchParams: Promise<HistorySearch>;
 }) {
-  const { estado } = await searchParams;
+  const params = await searchParams;
   const { supabase } = await requireAdmin();
+  const requestedStatus = firstValue(params.estado);
+  const estado = statusFilters.find(([value]) => value === requestedStatus)?.[0] ?? "";
+  const numero = firstValue(params.numero).trim().toUpperCase();
+  const desde = firstValue(params.desde);
+  const hasta = firstValue(params.hasta);
+  const scope = firstValue(params.periodo) === "todos" ? "todos" : "";
+  const requestedPage = firstValue(params.pagina);
+  const page = /^[1-9]\d{0,6}$/.test(requestedPage)
+    ? Number(requestedPage)
+    : 1;
+  const from = limaDateStart(desde);
+  const to = limaDateStart(hasta);
+  const orderNumber = /^\d{1,12}$/.test(numero)
+    ? `ANT-${numero.padStart(4, "0")}`
+    : numero;
+  const errorFiltro =
+    numero && !/^[A-Z0-9][A-Z0-9-]{0,39}$/.test(orderNumber)
+      ? "Ingresa un número de pedido válido."
+      : (desde && !from) || (hasta && !to) || (from && to && from > to)
+        ? "Ingresa un rango de fechas válido."
+        : "";
 
-let ordersQuery = supabase
-  .from("orders")
-  .select(`
-    id,
-    order_number,
-    customer_name,
-    destination,
-    agency,
-    advisor_name,
-    status,
-    total,
-    created_at,
-    confirmed_at,
-    shipped_at,
-    cancelled_at,
-    order_items (
-      id,
-      quantity_units
-    )
-  `);
+  const filtros = { numero, desde, hasta, periodo: scope, estado };
+  function historyUrl(overrides: Partial<typeof filtros> = {}, pagina = 1) {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries({ ...filtros, ...overrides })) {
+      if (value) query.set(key, value);
+    }
+    if (pagina > 1) query.set("pagina", String(pagina));
+    return query.size ? `${historyPath}?${query}` : historyPath;
+  }
 
-if (
-  estado &&
-  ["pending", "reserved", "confirmed", "preparing", "shipped", "cancelled"].includes(
-    estado
-  )
-) {
-  ordersQuery = ordersQuery.eq("status", estado);
-}
+  let ordersQuery = supabase
+    .from("orders")
+    .select("id, order_number, customer_name, advisor_name, status, total, created_at, order_items(quantity_units)");
 
-const { data: orders, error } = await ordersQuery.order(
-  "created_at",
-  { ascending: false }
-);
+  if (estado) ordersQuery = ordersQuery.eq("status", estado);
+  if (numero) ordersQuery = ordersQuery.eq("order_number", orderNumber);
+  if (from) ordersQuery = ordersQuery.gte("created_at", from.toISOString());
+  if (to) {
+    to.setUTCDate(to.getUTCDate() + 1);
+    ordersQuery = ordersQuery.lt("created_at", to.toISOString());
+  }
+  if (!numero && !desde && !hasta && !scope) {
+    const cutoff = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
+    ordersQuery = ordersQuery.or(
+      `created_at.gte.${cutoff},shipped_at.gte.${cutoff},cancelled_at.gte.${cutoff},status.in.(${openStatuses.join(",")})`
+    );
+  }
+
+  const offset = (page - 1) * pageSize;
+  const { data: orders, error } = errorFiltro
+    ? { data: null, error: null }
+    : await ordersQuery
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(offset, offset + pageSize);
 
   if (error) {
     throw new Error(
@@ -53,7 +103,8 @@ const { data: orders, error } = await ordersQuery.order(
     );
   }
 
-  const historyOrders = orders || [];
+  const historyOrders = (orders || []).slice(0, pageSize);
+  const hasNextPage = (orders?.length ?? 0) > pageSize;
 
   return (
     <main className="admin-page">
@@ -111,61 +162,46 @@ const { data: orders, error } = await ordersQuery.order(
               <div>
                 <h1>Historial de pedidos</h1>
                 <p>
-                 Registro completo y seguimiento de todos los pedidos de PRENDAS ANTTONELA
+                 Por defecto, últimos 90 días y pedidos abiertos.
                 </p>
               </div>
             </div>
           </div>
-<div className="admin-history-filters">
-  <Link
-    href="/admin/historial"
-    className={!estado ? "active" : ""}
-  >
-    TODOS
-  </Link>
+          <form action={historyPath} className="admin-history-search">
+            {estado && <input type="hidden" name="estado" value={estado} />}
+            {scope && <input type="hidden" name="periodo" value={scope} />}
+            <label>
+              Número de pedido
+              <input name="numero" placeholder="ANT-0032" defaultValue={numero} maxLength={40} />
+            </label>
+            <label>
+              Creado desde
+              <input type="date" name="desde" defaultValue={desde} />
+            </label>
+            <label>
+              Creado hasta
+              <input type="date" name="hasta" defaultValue={hasta} />
+            </label>
+            <button className="admin-action-button" type="submit">Buscar</button>
+            <Link className="admin-action-button" href={historyPath}>Limpiar</Link>
+          </form>
 
-  <Link
-    href="/admin/historial?estado=pending"
-    className={estado === "pending" ? "active" : ""}
-  >
-    PENDIENTES
-  </Link>
-
-  <Link
-    href="/admin/historial?estado=reserved"
-    className={estado === "reserved" ? "active" : ""}
-  >
-    RESERVADOS
-  </Link>
-
-  <Link
-    href="/admin/historial?estado=confirmed"
-    className={estado === "confirmed" ? "active" : ""}
-  >
-    CONFIRMADOS
-  </Link>
-
-  <Link
-    href="/admin/historial?estado=preparing"
-    className={estado === "preparing" ? "active" : ""}
-  >
-    EN PREPARACIÓN
-  </Link>
-
-  <Link
-    href="/admin/historial?estado=shipped"
-    className={estado === "shipped" ? "active" : ""}
-  >
-    ENVIADOS
-  </Link>
-
-  <Link
-    href="/admin/historial?estado=cancelled"
-    className={estado === "cancelled" ? "active" : ""}
-  >
-    ANULADOS
-  </Link>
-</div>
+          <nav className="admin-history-filters" aria-label="Filtrar por estado">
+            {statusFilters.map(([value, label]) => (
+              <Link
+                key={value}
+                href={historyUrl({ estado: value })}
+                className={estado === value ? "active" : ""}
+                aria-current={estado === value ? "true" : undefined}
+              >
+                {label}
+              </Link>
+            ))}
+            <Link href={historyUrl({ periodo: scope ? "" : "todos", numero: "", desde: "", hasta: "" })}>
+              {scope ? "Volver a recientes" : "Ver todos los períodos"}
+            </Link>
+          </nav>
+          <div className="admin-history-table">
           <table className="admin-table">
             <thead>
               <tr>
@@ -248,12 +284,20 @@ const { data: orders, error } = await ordersQuery.order(
               {historyOrders.length === 0 && (
                 <tr>
                   <td colSpan={8}>
-                    Todavía no hay pedidos en el historial.
+                    {errorFiltro || "No hay pedidos para estos filtros."}
                   </td>
                 </tr>
               )}
             </tbody>
           </table>
+          </div>
+          {!errorFiltro && (page > 1 || hasNextPage) && (
+            <nav className="admin-history-filters" aria-label="Páginas del historial">
+              {page > 1 && <Link href={historyUrl({}, page - 1)}>Anterior</Link>}
+              <span>Página {page}</span>
+              {hasNextPage && <Link href={historyUrl({}, page + 1)}>Siguiente</Link>}
+            </nav>
+          )}
         </div>
       </section>
     </main>
