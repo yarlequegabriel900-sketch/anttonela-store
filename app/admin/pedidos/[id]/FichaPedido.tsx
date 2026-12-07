@@ -12,6 +12,7 @@ const soles = new Intl.NumberFormat("es-PE", { style: "currency", currency: "PEN
 const fechaLima = new Intl.DateTimeFormat("es-PE", {
   timeZone: "America/Lima",
   dateStyle: "short",
+  timeStyle: "short",
 });
 
 type Props = {
@@ -50,24 +51,31 @@ export default function FichaPedido({
           <div className={styles.number}>
             <strong>{numero}</strong>
             <span>{estado}</span>
-            {confirmado && <span>Pago confirmado el {fechaLima.format(new Date(confirmado))}</span>}
+            {confirmado && <span>{fechaLima.format(new Date(confirmado))}</span>}
           </div>
         </header>
 
-        <section>
-          <h2>Cliente y despacho</h2>
-          <dl className={styles.fields}>
-            {campos.map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value || "—"}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
+        <div className={styles.details}>
+          {[
+            { titulo: "Cliente", inicio: 0, fin: 3 },
+            { titulo: "Despacho", inicio: 3, fin: campos.length },
+          ].map(({ titulo, inicio, fin }) => (
+            <section key={titulo}>
+              <h2>{titulo}</h2>
+              <dl className={styles.fields}>
+                {campos.slice(inicio, fin).map(([label, value]) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{value || "—"}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          ))}
+        </div>
 
         <section>
-          <h2>Prendas por preparar</h2>
+          <h2>Prendas del pedido</h2>
           <table className={styles.items}>
             <thead>
               <tr>
@@ -103,8 +111,12 @@ export default function FichaPedido({
 
         <section className={styles.checks}>
           <h2>Control de preparación</h2>
-          <p>☐ Prendas verificadas　 ☐ Paquete listo</p>
-          <p>Preparado por _________________________　 Bultos ______</p>
+          <p className={styles.checklist}><span>☐ Prendas verificadas</span><span>☐ Paquete listo</span></p>
+          <div className={styles.signoff}>
+            <span>Preparado por</span>
+            <span>Firma</span>
+            <span>Bultos</span>
+          </div>
         </section>
         <footer>Documento interno. No válido como comprobante de pago.</footer>
       </article>
