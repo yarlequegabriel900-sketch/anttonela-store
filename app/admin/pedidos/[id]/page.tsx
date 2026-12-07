@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/utils/require-admin";
 import AdminSessionGuard from "../../AdminSessionGuard";
+import FichaPedido, { enlaceFichaPedido } from "./FichaPedido";
 
 const statusLabels: Record<string, string> = {
   pending: "Pendiente",
@@ -20,16 +21,19 @@ const currency = new Intl.NumberFormat("es-PE", {
 
 export default async function DetallePedidoAdmin({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ ficha?: string }>;
 }) {
   const { supabase } = await requireAdmin();
   const { id } = await params;
+  const { ficha } = await searchParams;
   const { data: order, error } = await supabase
     .from("orders")
     .select(`
       id, order_number, customer_name, customer_phone, dni, destination,
-      agency, address, advisor_name, status, total,
+      agency, address, advisor_name, status, total, confirmed_at,
       order_items (id, product_code, product_name, quantity_units, subtotal)
     `)
     .eq("id", id)
@@ -43,7 +47,7 @@ export default async function DetallePedidoAdmin({
   }
 
   const items = order.order_items ?? [];
-  const fields = [
+  const fields: Array<[string, string | null]> = [
     ["Cliente", order.customer_name],
     ["DNI", order.dni],
     ["Teléfono", order.customer_phone],
@@ -52,6 +56,25 @@ export default async function DetallePedidoAdmin({
     ["Dirección", order.address],
     ["Asesor", order.advisor_name],
   ];
+  const fichaHref = enlaceFichaPedido(order.id, order.status);
+
+  if (ficha === "1" && fichaHref) {
+    return (
+      <>
+        <AdminSessionGuard />
+        <FichaPedido
+          href={`/admin/pedidos/${order.id}`}
+          numero={order.order_number}
+          estado={statusLabels[order.status] ?? order.status}
+          confirmado={order.confirmed_at}
+          campos={fields}
+          items={items}
+          total={Number(order.total)}
+        />
+      </>
+    );
+  }
+
   const canEdit = !["cancelled", "shipped"].includes(order.status);
 
   return (
@@ -73,6 +96,11 @@ export default async function DetallePedidoAdmin({
             <Link className="admin-action-button" href="/admin/historial">
               Historial
             </Link>{" "}
+            {fichaHref && (
+              <Link className="admin-action-button" href={fichaHref}>
+                Generar ficha
+              </Link>
+            )}{" "}
             {canEdit && (
               <Link
                 className="admin-action-button"

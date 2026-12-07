@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { enlaceFichaPedido } from "../../[id]/FichaPedido";
 import { notFound, redirect } from "next/navigation";
 import { requireAdmin } from "@/utils/require-admin";
 import AdminSessionGuard from "../../../AdminSessionGuard";
@@ -81,6 +82,7 @@ if (
 ) {
   redirect("/admin/historial");
 }
+  const fichaHref = enlaceFichaPedido(order.id, order.status);
   const items = order.order_items ?? [];
 
   const totalUnits = items.reduce(
@@ -604,6 +606,11 @@ defaultValue="3"
       </p>
     </div>
 
+    {fichaHref && (
+      <Link className="admin-action-button" href={fichaHref}>
+        Generar ficha
+      </Link>
+    )}
     <form action={prepararPedido}>
       <input
         type="hidden"
