@@ -1,3 +1,4 @@
+import AccionesSalida from "./AccionesSalida";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/utils/require-admin";
@@ -24,11 +25,11 @@ export default async function DetallePedidoAdmin({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ ficha?: string }>;
+  searchParams: Promise<{ ficha?: string; salida?: string }>;
 }) {
   const { supabase } = await requireAdmin();
   const { id } = await params;
-  const { ficha } = await searchParams;
+  const { ficha, salida } = await searchParams;
   const { data: order, error } = await supabase
     .from("orders")
     .select(`
@@ -75,6 +76,12 @@ export default async function DetallePedidoAdmin({
     );
   }
 
+  const mensajesSalida: Record<string, string> = {
+    configuracion: "Falta configurar la conexión con Salidas Web.",
+    error: "No se pudo completar la operación en Salidas Web. Puedes reintentar.",
+    eliminada: "La ficha de prueba ya no está en Salidas Web.",
+    "solo-pruebas": "Solo pueden eliminarse fichas guardadas como prueba.",
+  };
   const canEdit = !["cancelled", "shipped"].includes(order.status);
 
   return (
@@ -111,6 +118,11 @@ export default async function DetallePedidoAdmin({
             )}
           </nav>
         </section>
+
+        <div style={{ marginBottom: 16 }}>
+          {salida && mensajesSalida[salida] && <p role="status">{mensajesSalida[salida]}</p>}
+          {fichaHref && <AccionesSalida id={order.id} numero={order.order_number} />}
+        </div>
 
         <section className="admin-products">
           <div className="admin-products-header">
