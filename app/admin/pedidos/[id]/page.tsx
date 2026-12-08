@@ -104,6 +104,11 @@ export default async function DetallePedidoAdmin({
             <Link className="admin-action-button" href="/admin/historial">
               Historial
             </Link>{" "}
+            {fichaHref && (
+              <Link className="admin-action-button" href={fichaHref}>
+                Vista previa
+              </Link>
+            )}{" "}
             {canEdit && (
               <Link
                 className="admin-action-button"

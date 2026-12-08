@@ -41,7 +41,7 @@ export default function FichaPedido({
     <main className={styles.page}>
       <nav className={styles.actions} aria-label="Acciones de la ficha">
         <Link href={href}>Volver al pedido</Link>
-        <ImprimirFicha automatica={impresionAutomatica} />
+        <ImprimirFicha automatica={impresionAutomatica} volverA={href} />
       </nav>
       <article className={styles.sheet}>
         <header className={styles.header}>
