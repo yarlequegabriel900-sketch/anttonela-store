@@ -3,7 +3,9 @@ function estadoPedido(status: string) {
     pending: "PENDIENTE DE PAGO",
     reserved: "PENDIENTE DE PAGO",
     confirmed: "PAGO CONFIRMADO",
-    preparing: "EN PREPARACIÓN",
+    processing: "EN PROCESO",
+    preparing: "ESTAMOS PREPARANDO TU PEDIDO",
+    ready_to_ship: "LISTO PARA DESPACHO",
     shipped: "ENVIADO",
     cancelled: "ANULADO",
     expired: "RESERVA VENCIDA",
@@ -15,7 +17,9 @@ function estadoPedido(status: string) {
 const etapasPedido = [
   "PENDIENTE DE PAGO",
   "PAGO CONFIRMADO",
-  "EN PREPARACIÓN",
+  "EN PROCESO",
+  "ESTAMOS PREPARANDO TU PEDIDO",
+  "LISTO PARA DESPACHO",
   "ENVIADO",
 ];
 
@@ -24,8 +28,10 @@ function indiceEtapaPedido(status: string) {
     pending: 0,
     reserved: 0,
     confirmed: 1,
-    preparing: 2,
-    shipped: 3,
+    processing: 2,
+    preparing: 3,
+    ready_to_ship: 4,
+    shipped: 5,
   };
 
   return indices[status] ?? -1;
@@ -102,8 +108,8 @@ export default function SeguimientoPedido({ status }: { status: string }) {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(4, minmax(140px, 1fr))",
-            minWidth: 560,
+            gridTemplateColumns: "repeat(6, minmax(140px, 1fr))",
+            minWidth: 840,
           }}
         >
           {etapasPedido.map((etapa, index) => {

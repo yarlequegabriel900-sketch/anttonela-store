@@ -301,7 +301,7 @@ setCustomerEmail(user.email ?? "");
 
 
         const { data, error } = await supabase.rpc(
-          "get_my_orders"
+          "anttonela_mis_pedidos_con_fase"
         );
 
         if (!active) return;

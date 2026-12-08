@@ -562,8 +562,9 @@ export async function prepararPedido(formData: FormData) {
     .update({
       status: "preparing",
       preparing_at: new Date().toISOString(),
+      alistamiento_enviado_at: new Date().toISOString(),
     })
-    .eq("id", orderId);
+    .eq("id", orderId).eq("status", "confirmed");
 
   if (error) {
     throw new Error(
@@ -589,7 +590,7 @@ export async function enviarPedido(formData: FormData) {
   const { data: currentOrder, error: currentOrderError } =
     await supabase
       .from("orders")
-      .select("status")
+      .select("status, alistamiento_enviado_at, alistamiento_fin_at")
       .eq("id", orderId)
       .single();
 
@@ -603,13 +604,17 @@ export async function enviarPedido(formData: FormData) {
     );
   }
 
+  if (currentOrder.alistamiento_enviado_at && !currentOrder.alistamiento_fin_at) {
+    throw new Error("El área de alistamiento debe terminar el pedido antes del envío.");
+  }
+
   const { error } = await supabase
     .from("orders")
     .update({
       status: "shipped",
       shipped_at: new Date().toISOString(),
     })
-    .eq("id", orderId);
+    .eq("id", orderId).eq("status", "preparing");
 
   if (error) {
     throw new Error(

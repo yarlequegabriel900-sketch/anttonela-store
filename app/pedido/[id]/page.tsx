@@ -48,7 +48,7 @@ export default async function PedidoPage({
   const supabase = await createClient();
 
   const { data, error } = await supabase.rpc(
-    "get_order_by_key",
+    "anttonela_pedido_con_fase",
     {
       p_order_id: id,
       p_request_key: key,
@@ -71,7 +71,9 @@ const estadosPedido: Record<string, string> = {
   pending: "PENDIENTE DE PAGO",
   reserved: "PENDIENTE DE PAGO",
   confirmed: "PAGO CONFIRMADO",
-  preparing: "EN PREPARACIÓN",
+  processing: "EN PROCESO",
+  preparing: "ESTAMOS PREPARANDO TU PEDIDO",
+  ready_to_ship: "LISTO PARA DESPACHO",
   shipped: "ENVIADO",
   cancelled: "ANULADO",
   expired: "RESERVA VENCIDA",

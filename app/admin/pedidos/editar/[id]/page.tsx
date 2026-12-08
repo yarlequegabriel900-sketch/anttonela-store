@@ -48,6 +48,7 @@ export default async function EditarPedidoPage({ params, searchParams }: Props) 
       total,
        created_at,
        reserved_until,
+       alistamiento_enviado_at, alistamiento_fin_at,
        order_items (
 
         id,
@@ -601,7 +602,7 @@ defaultValue="3"
     <div>
       <strong>Enviar a preparación</strong>
       <p>
-        El pago ya fue confirmado. Envía el pedido a preparación para iniciar el embalaje.
+        El pago ya fue confirmado. Guarda la ficha real y envía el pedido a la cola de alistamiento.
       </p>
     </div>
 
@@ -620,7 +621,7 @@ defaultValue="3"
     </form>
   </section>
 )}
-{order.status === "preparing" && (
+{order.status === "preparing" && (!order.alistamiento_enviado_at || order.alistamiento_fin_at) && (
   <section className="admin-order-shipping-zone">
     <div>
       <strong>Marcar como enviado</strong>
