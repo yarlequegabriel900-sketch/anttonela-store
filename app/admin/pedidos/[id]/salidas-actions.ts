@@ -42,7 +42,7 @@ async function enviarSalida(id: string, action: "guardar" | "eliminar", prueba =
   } catch {
     // Reintentar es seguro: el receptor comprueba el ID antes de escribir.
   }
-  redirect(`${path}?salida=${resultado}${resultado === "guardada" ? "&ficha=1" : ""}`);
+  redirect(`${path}?salida=${resultado}${resultado === "guardada" ? "&ficha=1&imprimir=1" : ""}`);
 }
 
 export async function guardarSalidaWeb(id: string, formData: FormData) {

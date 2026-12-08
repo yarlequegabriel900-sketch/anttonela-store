@@ -25,11 +25,11 @@ export default async function DetallePedidoAdmin({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ ficha?: string; salida?: string }>;
+  searchParams: Promise<{ ficha?: string; salida?: string; imprimir?: string }>;
 }) {
   const { supabase } = await requireAdmin();
   const { id } = await params;
-  const { ficha, salida } = await searchParams;
+  const { ficha, salida, imprimir } = await searchParams;
   const { data: order, error } = await supabase
     .from("orders")
     .select(`
@@ -65,6 +65,7 @@ export default async function DetallePedidoAdmin({
         <AdminSessionGuard />
         <FichaPedido
           href={`/admin/pedidos/${order.id}`}
+          impresionAutomatica={imprimir === "1" && salida === "guardada"}
           numero={order.order_number}
           estado={statusLabels[order.status] ?? order.status}
           confirmado={order.confirmed_at}

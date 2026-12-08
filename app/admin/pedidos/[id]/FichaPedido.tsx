@@ -17,6 +17,7 @@ const fechaLima = new Intl.DateTimeFormat("es-PE", {
 
 type Props = {
   href: string;
+  impresionAutomatica: boolean;
   numero: string;
   estado: string;
   confirmado: string | null;
@@ -32,7 +33,7 @@ type Props = {
 };
 
 export default function FichaPedido({
-  href, numero, estado, confirmado, campos, items, total,
+  href, impresionAutomatica, numero, estado, confirmado, campos, items, total,
 }: Props) {
   const unidades = items.reduce((sum, item) => sum + Number(item.quantity_units), 0);
 
@@ -40,7 +41,7 @@ export default function FichaPedido({
     <main className={styles.page}>
       <nav className={styles.actions} aria-label="Acciones de la ficha">
         <Link href={href}>Volver al pedido</Link>
-        <ImprimirFicha />
+        <ImprimirFicha automatica={impresionAutomatica} />
       </nav>
       <article className={styles.sheet}>
         <header className={styles.header}>
