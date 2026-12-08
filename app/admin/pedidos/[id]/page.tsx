@@ -1,3 +1,4 @@
+import "../../admin.css";
 import AccionesSalida from "./AccionesSalida";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -105,7 +106,7 @@ export default async function DetallePedidoAdmin({
               Historial
             </Link>{" "}
             {fichaHref && (
-              <Link className="admin-action-button" href={fichaHref}>
+              <Link className="admin-action-button" href={fichaHref} target="_blank" rel="noopener noreferrer">
                 Vista previa
               </Link>
             )}{" "}
