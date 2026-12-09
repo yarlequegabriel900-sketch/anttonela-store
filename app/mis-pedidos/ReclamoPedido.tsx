@@ -1,21 +1,49 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createClient } from "@/utils/client";
 
 export default function ReclamoPedido({
   orderId,
-  requestKey,
   status,
 }: {
   orderId: string;
-  requestKey: string;
   status: string;
 }) {
   const [reason, setReason] = useState("");
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [loadingClaim, setLoadingClaim] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    const supabase = createClient();
+
+    supabase
+      .rpc("anttonela_consultar_reclamo_cuenta", {
+        p_order_id: orderId,
+      })
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          setMessage("No se pudo consultar el reclamo. Actualiza la página.");
+        } else if (data?.reason) {
+          setSubmitted(true);
+          setReason(data.reason);
+          setMessage(
+            data.resolved_at
+              ? "Tu reclamo fue atendido por el asesor."
+              : "Tu reclamo está registrado y pendiente de atención."
+          );
+        }
+        setLoadingClaim(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [orderId]);
 
   if (status !== "shipped") return null;
 
@@ -25,9 +53,8 @@ export default function ReclamoPedido({
     setMessage("");
 
     const supabase = createClient();
-    const { error } = await supabase.rpc("anttonela_presentar_reclamo", {
+    const { error } = await supabase.rpc("anttonela_presentar_reclamo_cuenta", {
       p_order_id: orderId,
-      p_request_key: requestKey,
       p_reason: reason,
       p_category: null,
     });
@@ -49,7 +76,9 @@ export default function ReclamoPedido({
   return (
     <section style={{ marginTop: 18, borderTop: "1px solid #e9dfd3", paddingTop: 14 }}>
       <h3 style={{ margin: "0 0 8px", fontSize: 15 }}>¿Tienes un inconveniente?</h3>
-      {submitted ? (
+      {loadingClaim ? (
+        <p>Consultando el estado del reclamo…</p>
+      ) : submitted ? (
         <p role="status">{message}</p>
       ) : (
         <form onSubmit={submitClaim}>

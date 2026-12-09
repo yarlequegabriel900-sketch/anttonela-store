@@ -851,10 +851,9 @@ async function cerrarSesionCliente() {
                     </Link>
                   )}
 
-                  {local && (
+                  {signedIn && (
                     <ReclamoPedido
                       orderId={order.order_id}
-                      requestKey={local.requestKey}
                       status={order.status}
                     />
                   )}
