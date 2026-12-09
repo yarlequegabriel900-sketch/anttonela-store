@@ -1,5 +1,6 @@
 import "../../admin.css";
 import AccionesSalida from "./AccionesSalida";
+import { revalidatePath } from "next/cache";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/utils/require-admin";
@@ -46,6 +47,23 @@ export default async function DetallePedidoAdmin({
   }
   if (!order) {
     notFound();
+  }
+
+  const { data: seguimiento } = await supabase.from("orders").select("pickup_confirmed_at, return_pending").eq("id", id).maybeSingle();
+
+  async function actualizarSeguimiento(form: FormData) {
+    "use server";
+    const { supabase } = await requireAdmin();
+    const accion = form.get("accion");
+    if (!["recojo", "abrir", "cerrar"].includes(String(accion))) throw new Error("Acción inválida");
+    let cambio = supabase.from("orders").update(accion === "recojo"
+      ? { pickup_confirmed_at: new Date().toISOString() }
+      : { return_pending: accion === "abrir" }).eq("id", id).is("privacy_anonymized_at", null);
+    if (accion === "recojo") cambio = cambio.eq("status", "shipped").is("pickup_confirmed_at", null);
+    else cambio = cambio.in("status", ["shipped", "cancelled"]).eq("return_pending", accion === "cerrar");
+    const { error } = await cambio.select("id").single();
+    if (error) throw new Error("No se pudo actualizar el seguimiento. Recarga el pedido.");
+    revalidatePath(`/admin/pedidos/${id}`);
   }
 
   const items = order.order_items ?? [];
@@ -98,6 +116,16 @@ export default async function DetallePedidoAdmin({
               {statusLabels[order.status] ?? order.status}
             </p>
           </div>
+          {seguimiento && ["shipped", "cancelled"].includes(order.status) && (
+            <form action={actualizarSeguimiento}>
+              {order.status === "shipped" && (seguimiento.pickup_confirmed_at
+                ? <p>Recojo confirmado por el cliente</p>
+                : <button className="admin-action-button" name="accion" value="recojo">Confirmar recojo con el cliente</button>)}
+              <button className="admin-action-button" name="accion" value={seguimiento.return_pending ? "cerrar" : "abrir"}>
+                {seguimiento.return_pending ? "Cerrar devolución pendiente" : "Registrar devolución pendiente"}
+              </button>
+            </form>
+          )}
           <nav aria-label="Acciones del pedido">
             <Link className="admin-action-button" href="/admin/pedidos">
               Pedidos
