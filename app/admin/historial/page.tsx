@@ -74,7 +74,7 @@ export default async function HistorialPedidosPage({
 
   let ordersQuery = supabase
     .from("orders")
-    .select("id, order_number, customer_name, customer_phone, customers(phone), advisor_name, status, total, created_at, order_items(quantity_units)");
+    .select("id, order_number, customer_id, customer_name, customer_phone, advisor_name, status, total, created_at, order_items(quantity_units)");
 
   if (estado) ordersQuery = ordersQuery.eq("status", estado);
   if (numero) ordersQuery = ordersQuery.eq("order_number", orderNumber);
@@ -106,6 +106,30 @@ export default async function HistorialPedidosPage({
 
   const historyOrders = (orders || []).slice(0, pageSize);
   const hasNextPage = (orders?.length ?? 0) > pageSize;
+
+const customerIds = [
+  ...new Set(
+    historyOrders
+      .map((order) => order.customer_id)
+      .filter((id): id is string => Boolean(id))
+  ),
+];
+
+const { data: customers, error: customersError } =
+  customerIds.length > 0
+    ? await supabase
+        .from("customers")
+        .select("id, phone")
+        .in("id", customerIds)
+    : { data: [], error: null };
+
+if (customersError) {
+  throw new Error("No se pudieron consultar los teléfonos de los clientes.");
+}
+
+const customerPhonesById = new Map(
+  (customers || []).map((customer) => [customer.id, customer.phone])
+);
 
 const orderIds = historyOrders.map((order) => order.id);
 
@@ -314,7 +338,11 @@ const claimsByOrder = new Map(
     <AtenderReclamo
       orderId={order.id}
       orderNumber={order.order_number}
-      customerPhone={order.customer_phone || order.customers?.[0]?.phone || null}
+      customerPhone={
+        order.customer_phone ||
+        customerPhonesById.get(order.customer_id) ||
+        null
+      }
       reason={activeClaim.reason}
     />
   </div>
