@@ -12,7 +12,9 @@ alter table public.orders
   alter column customer_id drop not null;
 
 alter table public.orders
-  add column if not exists privacy_anonymized_at timestamptz;
+  add column if not exists privacy_anonymized_at timestamptz,
+  add column if not exists pickup_confirmed_at timestamptz,
+  add column if not exists return_pending boolean not null default false;
 
 create table if not exists public.privacy_retention_runs (
   id bigint generated always as identity primary key,
@@ -42,9 +44,10 @@ begin
   update public.orders o
   set dni = null
   where o.dni is not null
+    and not o.return_pending
     and (
       (o.status = 'cancelled' and o.shipped_at is null and o.cancelled_at is not null)
-      or o.shipped_at <= now() - interval '90 days'
+      or (o.pickup_confirmed_at is not null and o.shipped_at <= now() - interval '90 days')
     )
     and not exists (
       select 1
@@ -70,6 +73,8 @@ begin
       request_fingerprint = null,
       privacy_anonymized_at = now()
   where o.privacy_anonymized_at is null
+    and not o.return_pending
+    and (o.shipped_at is null or o.pickup_confirmed_at is not null)
     and (
       case
         when o.status = 'cancelled' then o.cancelled_at
