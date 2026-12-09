@@ -33,7 +33,7 @@ export default function ReclamoPedido({
           setReason(data.reason);
           setMessage(
             data.resolved_at
-              ? "Tu reclamo fue atendido por el asesor."
+              ? `Tu reclamo fue atendido por el asesor.${data.resolution ? ` Solución: ${data.resolution}` : ""}`
               : "Tu reclamo está registrado y pendiente de atención."
           );
         }

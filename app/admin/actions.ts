@@ -713,6 +713,7 @@ export async function resolverReclamo(formData: FormData) {
   const { supabase } = await requireAdmin();
 
   const orderId = String(formData.get("order_id") || "").trim();
+  const resolution = String(formData.get("resolution") || "").trim();
 
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -720,10 +721,15 @@ export async function resolverReclamo(formData: FormData) {
     throw new Error("Identificador de pedido inválido.");
   }
 
+  if (resolution.length < 3 || resolution.length > 2000) {
+    throw new Error("Registra una solución de entre 3 y 2000 caracteres.");
+  }
+
   const { data, error } = await supabase
     .from("order_privacy_claims")
     .update({
       resolved_at: new Date().toISOString(),
+      resolution,
     })
     .eq("order_id", orderId)
     .is("resolved_at", null)

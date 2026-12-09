@@ -3,6 +3,7 @@ import { requireAdmin } from "@/utils/require-admin";
 import AdminSessionGuard from "../AdminSessionGuard";
 import "../admin.css";
 import { resolverReclamo } from "../actions";
+import AtenderReclamo from "./AtenderReclamo";
 const historyPath = "/admin/historial";
 const pageSize = 25;
 const openStatuses = ["pending", "reserved", "confirmed", "preparing"];
@@ -73,7 +74,7 @@ export default async function HistorialPedidosPage({
 
   let ordersQuery = supabase
     .from("orders")
-    .select("id, order_number, customer_name, advisor_name, status, total, created_at, order_items(quantity_units)");
+    .select("id, order_number, customer_name, customer_phone, advisor_name, status, total, created_at, order_items(quantity_units)");
 
   if (estado) ordersQuery = ordersQuery.eq("status", estado);
   if (numero) ordersQuery = ordersQuery.eq("order_number", orderNumber);
@@ -310,16 +311,12 @@ const claimsByOrder = new Map(
       {activeClaim.reason}
     </p>
 
-    <form action={resolverReclamo}>
-      <input
-        type="hidden"
-        name="order_id"
-        value={order.id}
-      />
-      <button type="submit" className="admin-action-button">
-        RESOLVER RECLAMO
-      </button>
-    </form>
+    <AtenderReclamo
+      orderId={order.id}
+      orderNumber={order.order_number}
+      customerPhone={order.customer_phone}
+      reason={activeClaim.reason}
+    />
   </div>
 ) : (
   <span style={{ color: "#8b8178", fontSize: 12 }}>
