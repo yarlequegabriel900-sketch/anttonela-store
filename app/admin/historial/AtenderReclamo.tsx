@@ -15,7 +15,8 @@ export default function AtenderReclamo({
   reason: string;
 }) {
   const [resolution, setResolution] = useState("");
-  const digits = String(customerPhone || "").replace(/\D/g, "");
+  const [phoneInput, setPhoneInput] = useState(customerPhone || "");
+  const digits = phoneInput.replace(/\D/g, "");
   const phone =
     digits.length === 9
       ? `51${digits}`
@@ -35,6 +36,16 @@ export default function AtenderReclamo({
     <div style={{ marginTop: 10 }}>
       <form action={resolverReclamo}>
         <input type="hidden" name="order_id" value={orderId} />
+        {!customerPhone && (
+          <input
+            type="tel"
+            value={phoneInput}
+            onChange={(event) => setPhoneInput(event.target.value)}
+            placeholder="Teléfono del cliente"
+            aria-label={`Teléfono del cliente ${orderNumber}`}
+            style={{ width: "100%", boxSizing: "border-box", marginBottom: 6 }}
+          />
+        )}
         <textarea
           name="resolution"
           value={resolution}

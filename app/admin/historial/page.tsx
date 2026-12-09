@@ -123,10 +123,6 @@ const { data: customers, error: customersError } =
         .in("id", customerIds)
     : { data: [], error: null };
 
-if (customersError) {
-  throw new Error("No se pudieron consultar los teléfonos de los clientes.");
-}
-
 const customerPhonesById = new Map(
   (customers || []).map((customer) => [customer.id, customer.phone])
 );
