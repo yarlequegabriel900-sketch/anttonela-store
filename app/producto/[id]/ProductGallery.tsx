@@ -1,8 +1,13 @@
+
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
-import { canOptimizeProductImage, productImageSource } from "@/utils/product-image";
+import { useEffect, useState } from "react";
+import {
+  canOptimizeProductImage,
+  productImageSource,
+} from "@/utils/product-image";
+import styles from "./ProductGallery.module.css";
 
 type ProductImage = {
   id: string;
@@ -20,114 +25,220 @@ export default function ProductGallery({
   productName,
 }: Props) {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [zoomOpen, setZoomOpen] = useState(false);
+
+  const currentIndex = Math.min(
+    activeIndex,
+    Math.max(images.length - 1, 0)
+  );
 
   const previousImage = () => {
-    setActiveIndex((current) =>
-      current === 0 ? images.length - 1 : current - 1
+    setActiveIndex((index) =>
+      index === 0 ? images.length - 1 : index - 1
     );
   };
 
   const nextImage = () => {
-    setActiveIndex((current) =>
-      current === images.length - 1 ? 0 : current + 1
+    setActiveIndex((index) =>
+      index === images.length - 1 ? 0 : index + 1
     );
   };
 
+  useEffect(() => {
+    if (!zoomOpen) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setZoomOpen(false);
+      }
+
+      if (event.key === "ArrowRight") {
+        setActiveIndex((index) =>
+          index === images.length - 1 ? 0 : index + 1
+        );
+      }
+
+      if (event.key === "ArrowLeft") {
+        setActiveIndex((index) =>
+          index === 0 ? images.length - 1 : index - 1
+        );
+      }
+    };
+
+    document.addEventListener("keydown", onKeyDown);
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [zoomOpen, images.length]);
+
   if (images.length === 0) {
     return (
-      <div className="product-detail-gallery">
-        <div className="product-detail-main-image">
-          <div className="product-detail-no-image">
-            FOTO DE PRENDA
-          </div>
+      <div className={styles.gallery}>
+        <div className={styles.empty}>
+          FOTOGRAFÍA PRÓXIMAMENTE
         </div>
       </div>
     );
   }
 
-  const activeImage = images[activeIndex];
-  const activeSource = productImageSource(activeImage.image_url, "detail");
-  const optimized = canOptimizeProductImage(activeImage.image_url);
+  const activeImage = images[currentIndex];
+
+  const activeSource = productImageSource(
+    activeImage.image_url,
+    "detail"
+  );
+
+  const lightboxSource = productImageSource(
+    activeImage.image_url
+  );
 
   return (
-    <div className="product-detail-gallery">
-      <div className="product-detail-main-image">
+    <div className={styles.gallery}>
+      <div className={styles.stage}>
         <Image
           src={activeSource}
-          alt={`${productName} - imagen ${activeIndex + 1}`}
+          alt={`${productName} - fotografía ${currentIndex + 1}`}
           fill
-          sizes="(max-width: 900px) 92vw, (max-width: 1400px) 48vw, 680px"
-          loading="eager"
+          sizes="(max-width: 900px) 100vw, 55vw"
           unoptimized={!canOptimizeProductImage(activeSource)}
+          className={styles.mainImage}
+          priority={currentIndex === 0}
         />
-        {optimized && (
-          <a
-            href={activeImage.image_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{
-              position: "absolute",
-              top: 12,
-              right: 12,
-              padding: "7px 11px",
-              background: "#17130f",
-              color: "#fff",
-              borderRadius: 4,
-            }}
-          >
-            Ver foto original
-          </a>
-        )}
+
+        <button
+          type="button"
+          className={styles.zoomTrigger}
+          onClick={() => setZoomOpen(true)}
+          aria-label="Ampliar fotografía"
+        />
+
+        <span className={styles.zoomLabel}>
+          AMPLIAR +
+        </span>
 
         {images.length > 1 && (
           <>
             <button
               type="button"
-              className="product-gallery-arrow product-gallery-arrow-left"
+              className={`${styles.arrow} ${styles.previous}`}
               onClick={previousImage}
-              aria-label="Imagen anterior"
+              aria-label="Fotografía anterior"
             >
               ‹
             </button>
 
             <button
               type="button"
-              className="product-gallery-arrow product-gallery-arrow-right"
+              className={`${styles.arrow} ${styles.next}`}
               onClick={nextImage}
-              aria-label="Siguiente imagen"
+              aria-label="Fotografía siguiente"
             >
               ›
             </button>
           </>
         )}
 
-        <div className="product-gallery-counter">
-          {activeIndex + 1} / {images.length}
-        </div>
+        <span className={styles.counter}>
+          {currentIndex + 1} / {images.length}
+        </span>
       </div>
 
       {images.length > 1 && (
-        <div className="product-detail-thumbnails">
-          {images.map((image, index) => (
-            <button
-              type="button"
-              key={image.id}
-              className={`product-detail-thumbnail ${
-                activeIndex === index ? "active" : ""
-              }`}
-              onClick={() => setActiveIndex(index)}
-              aria-label={`Ver imagen ${index + 1}`}
-            >
-              <Image
-                src={productImageSource(image.image_url, "thumbnail")}
-                alt={`${productName} - miniatura ${index + 1}`}
-                width={88}
-                height={108}
-                loading="lazy"
-                unoptimized={!canOptimizeProductImage(productImageSource(image.image_url, "thumbnail"))}
-              />
-            </button>
-          ))}
+        <div
+          className={styles.thumbnails}
+          aria-label="Miniaturas del producto"
+        >
+          {images.map((image, index) => {
+            const thumbnail = productImageSource(
+              image.image_url,
+              "thumbnail"
+            );
+
+            return (
+              <button
+                key={image.id}
+                type="button"
+                className={`${styles.thumbnail} ${
+                  currentIndex === index
+                    ? styles.thumbnailActive
+                    : ""
+                }`}
+                onClick={() => setActiveIndex(index)}
+                aria-label={`Mostrar fotografía ${index + 1}`}
+                aria-pressed={currentIndex === index}
+              >
+                <Image
+                  src={thumbnail}
+                  alt={`${productName} miniatura ${index + 1}`}
+                  fill
+                  sizes="78px"
+                  loading="lazy"
+                  unoptimized={!canOptimizeProductImage(thumbnail)}
+                  className={styles.thumbnailImage}
+                />
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {zoomOpen && (
+        <div
+          className={styles.lightbox}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Fotografías ampliadas de ${productName}`}
+        >
+          <button
+            type="button"
+            className={styles.close}
+            onClick={() => setZoomOpen(false)}
+            autoFocus
+          >
+            CERRAR ×
+          </button>
+
+          <div className={styles.lightboxImage}>
+            <Image
+              src={lightboxSource}
+              alt={`${productName} ampliado`}
+              fill
+              sizes="100vw"
+              unoptimized={!canOptimizeProductImage(lightboxSource)}
+              priority
+            />
+          </div>
+
+          {images.length > 1 && (
+            <>
+              <button
+                type="button"
+                className={`${styles.lightboxArrow} ${styles.lightboxPrevious}`}
+                onClick={previousImage}
+                aria-label="Fotografía anterior"
+              >
+                ‹
+              </button>
+
+              <button
+                type="button"
+                className={`${styles.lightboxArrow} ${styles.lightboxNext}`}
+                onClick={nextImage}
+                aria-label="Fotografía siguiente"
+              >
+                ›
+              </button>
+            </>
+          )}
+
+          <span className={styles.lightboxCounter}>
+            {currentIndex + 1} / {images.length}
+          </span>
         </div>
       )}
     </div>

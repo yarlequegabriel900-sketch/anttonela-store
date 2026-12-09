@@ -1,10 +1,14 @@
+
 "use server";
 
 import { createClient } from "@/utils/supabase/server";
+import { requireAdmin } from "@/utils/require-admin";
+
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prepareUploadedProductPhotos } from "@/utils/prepare-uploaded-product-photos";
 import { refreshPublicCatalog } from "@/utils/refresh-pilot-catalog";
+
 
 export async function cerrarSesion() {
   const supabase = await createClient();
@@ -13,16 +17,10 @@ export async function cerrarSesion() {
 
   redirect("/admin/login");
 }
+
 export async function actualizarProducto(formData: FormData) {
-  const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect("/admin/login");
-  }
+  const { supabase, user } = await requireAdmin();
 
   const id = String(formData.get("id") || "");
   const code = String(formData.get("code") || "").trim();
@@ -150,14 +148,9 @@ stockUnits < 0
   redirect("/admin");
 }
 export async function eliminarProducto(formData: FormData) {
-  const supabase = await createClient();
-  const {
-  data: { user },
-} = await supabase.auth.getUser();
 
-if (!user) {
-  redirect("/admin/login");
-}
+  const { supabase } = await requireAdmin();
+
   const id = String(formData.get("id") || "");
 
   if (!id) {
@@ -178,14 +171,9 @@ if (!user) {
   redirect("/admin");
 }
 export async function cambiarEstadoProducto(formData: FormData) {
-  const supabase = await createClient();
-  const {
-  data: { user },
-} = await supabase.auth.getUser();
 
-if (!user) {
-  redirect("/admin/login");
-}
+  const { supabase } = await requireAdmin();
+
 
   const id = String(formData.get("id") || "");
   const estadoActual = String(formData.get("status") || "");
@@ -215,11 +203,8 @@ if (!user) {
   redirect("/admin");
 }
 export async function eliminarImagenProducto(formData: FormData) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/admin/login");
-
-  const imageId = String(formData.get("image_id") || "");
+   const { supabase } = await requireAdmin();
+const imageId = String(formData.get("image_id") || "");
   const productId = String(formData.get("product_id") || "");
   if (!imageId || !productId) throw new Error("No se encontró la imagen.");
 
@@ -274,15 +259,9 @@ export async function eliminarImagenProducto(formData: FormData) {
   }
 }
 export async function actualizarDatosPedido(formData: FormData) {
-  const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { supabase } = await requireAdmin();
 
-  if (!user) {
-    redirect("/admin/login");
-  }
 
   const id = String(formData.get("id") || "");
 
@@ -348,16 +327,9 @@ export async function actualizarDatosPedido(formData: FormData) {
 
   redirect(`/admin/pedidos/editar/${id}`);
 }
-  export async function actualizarCantidadPedido(formData: FormData) {
-  const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect("/admin/login");
-  }
+export async function actualizarCantidadPedido(formData: FormData) {
+  const { supabase } = await requireAdmin();
 
   const orderId = String(formData.get("order_id") || "");
   const itemId = String(formData.get("item_id") || "");
@@ -367,69 +339,24 @@ export async function actualizarDatosPedido(formData: FormData) {
     throw new Error("No se encontró el pedido o producto.");
   }
 
-  if (
-    !Number.isInteger(quantityUnits) ||
-    quantityUnits < 1
-  ) {
-    throw new Error("La cantidad debe ser mayor a 0.");
+  if (!Number.isInteger(quantityUnits) || quantityUnits < 3) {
+    throw new Error("La cantidad mínima es de 3 prendas.");
   }
 
-  const { data: item, error: itemError } = await supabase
-    .from("order_items")
-    .select("price_dozen")
-    .eq("id", itemId)
-    .eq("order_id", orderId)
-    .single();
-
-  if (itemError || !item) {
-    throw new Error("No se encontró el producto del pedido.");
-  }
-
-  const newSubtotal =
-    Number(item.price_dozen) * quantityUnits;
-
-  const { error: updateItemError } = await supabase
-    .from("order_items")
-    .update({
-      quantity_units: quantityUnits,
-      subtotal: newSubtotal,
-    })
-    .eq("id", itemId)
-    .eq("order_id", orderId);
-
-  if (updateItemError) {
-    throw new Error(
-      `No se pudo actualizar la cantidad: ${updateItemError.message}`
-    );
-  }
-
-  const { data: orderItems, error: itemsError } = await supabase
-    .from("order_items")
-    .select("subtotal")
-    .eq("order_id", orderId);
-
-  if (itemsError) {
-    throw new Error(
-      `No se pudo recalcular el pedido: ${itemsError.message}`
-    );
-  }
-
-  const newTotal = (orderItems || []).reduce(
-    (total, currentItem) =>
-      total + Number(currentItem.subtotal),
-    0
+  const { error } = await supabase.rpc(
+    "anttonela_editar_reserva",
+    {
+      p_order_id: orderId,
+      p_operacion: "actualizar",
+      p_item_id: itemId,
+      p_product_id: null,
+      p_cantidad: quantityUnits,
+    }
   );
 
-  const { error: orderError } = await supabase
-    .from("orders")
-    .update({
-      total: newTotal,
-    })
-    .eq("id", orderId);
-
-  if (orderError) {
+  if (error) {
     throw new Error(
-      `No se pudo actualizar el total: ${orderError.message}`
+      `No se pudo actualizar la cantidad: ${error.message}`
     );
   }
 
@@ -439,16 +366,9 @@ export async function actualizarDatosPedido(formData: FormData) {
 
   redirect(`/admin/pedidos/editar/${orderId}`);
 }
-  export async function eliminarProductoPedido(formData: FormData) {
-  const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect("/admin/login");
-  }
+export async function eliminarProductoPedido(formData: FormData) {
+  const { supabase } = await requireAdmin();
 
   const orderId = String(formData.get("order_id") || "");
   const itemId = String(formData.get("item_id") || "");
@@ -457,45 +377,20 @@ export async function actualizarDatosPedido(formData: FormData) {
     throw new Error("No se encontró el pedido o producto.");
   }
 
-  const { error: deleteError } = await supabase
-    .from("order_items")
-    .delete()
-    .eq("id", itemId)
-    .eq("order_id", orderId);
-
-  if (deleteError) {
-    throw new Error(
-      `No se pudo quitar el producto: ${deleteError.message}`
-    );
-  }
-
-  const { data: remainingItems, error: itemsError } =
-    await supabase
-      .from("order_items")
-      .select("subtotal")
-      .eq("order_id", orderId);
-
-  if (itemsError) {
-    throw new Error(
-      `No se pudo recalcular el pedido: ${itemsError.message}`
-    );
-  }
-
-  const newTotal = (remainingItems || []).reduce(
-    (total, item) => total + Number(item.subtotal),
-    0
+  const { error } = await supabase.rpc(
+    "anttonela_editar_reserva",
+    {
+      p_order_id: orderId,
+      p_operacion: "quitar",
+      p_item_id: itemId,
+      p_product_id: null,
+      p_cantidad: null,
+    }
   );
 
-  const { error: orderError } = await supabase
-    .from("orders")
-    .update({
-      total: newTotal,
-    })
-    .eq("id", orderId);
-
-  if (orderError) {
+  if (error) {
     throw new Error(
-      `No se pudo actualizar el total del pedido: ${orderError.message}`
+      `No se pudo quitar el producto: ${error.message}`
     );
   }
 
@@ -507,15 +402,7 @@ export async function actualizarDatosPedido(formData: FormData) {
 }
 
 export async function agregarProductoPedido(formData: FormData) {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect("/admin/login");
-  }
+  const { supabase } = await requireAdmin();
 
   const orderId = String(formData.get("order_id") || "");
   const productId = String(formData.get("product_id") || "");
@@ -525,67 +412,24 @@ export async function agregarProductoPedido(formData: FormData) {
     throw new Error("No se encontró el pedido o producto.");
   }
 
-  if (!Number.isInteger(quantityUnits) || quantityUnits < 1) {
-    throw new Error("La cantidad debe ser mayor a 0.");
+  if (!Number.isInteger(quantityUnits) || quantityUnits < 3) {
+    throw new Error("La cantidad mínima es de 3 prendas.");
   }
 
-  const { data: product, error: productError } = await supabase
-    .from("products")
-    .select("id, code, name, price_dozen")
-    .eq("id", productId)
-    .single();
-
-  if (productError || !product) {
-    throw new Error("No se encontró el producto.");
-  }
-
-  const subtotal =
-    Number(product.price_dozen) * quantityUnits;
-
-  const { error: insertError } = await supabase
-    .from("order_items")
-    .insert({
-      order_id: orderId,
-      product_id: product.id,
-      product_code: product.code,
-      product_name: product.name,
-      quantity_units: quantityUnits,
-      price_dozen: Number(product.price_dozen),
-      subtotal,
-    });
-
-  if (insertError) {
-    throw new Error(
-      `No se pudo agregar el producto: ${insertError.message}`
-    );
-  }
-
-  const { data: orderItems, error: itemsError } = await supabase
-    .from("order_items")
-    .select("subtotal")
-    .eq("order_id", orderId);
-
-  if (itemsError) {
-    throw new Error(
-      `No se pudo recalcular el pedido: ${itemsError.message}`
-    );
-  }
-
-  const newTotal = (orderItems || []).reduce(
-    (total, item) => total + Number(item.subtotal),
-    0
+  const { error } = await supabase.rpc(
+    "anttonela_editar_reserva",
+    {
+      p_order_id: orderId,
+      p_operacion: "agregar",
+      p_item_id: null,
+      p_product_id: productId,
+      p_cantidad: quantityUnits,
+    }
   );
 
-  const { error: orderError } = await supabase
-    .from("orders")
-    .update({
-      total: newTotal,
-    })
-    .eq("id", orderId);
-
-  if (orderError) {
+  if (error) {
     throw new Error(
-      `No se pudo actualizar el total: ${orderError.message}`
+      `No se pudo agregar el producto: ${error.message}`
     );
   }
 
@@ -595,50 +439,27 @@ export async function agregarProductoPedido(formData: FormData) {
 
   redirect(`/admin/pedidos/editar/${orderId}`);
 }
+
+
 export async function anularPedido(formData: FormData) {
-  const supabase = await createClient();
+  const { supabase } = await requireAdmin();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const orderId = String(
+    formData.get("order_id") || ""
+  ).trim();
 
-  if (!user) {
-    redirect("/admin/login");
+  if (
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderId)
+  ) {
+    throw new Error("Identificador de pedido inválido.");
   }
 
-  const orderId = String(formData.get("order_id") || "");
-
-  if (!orderId) {
-    throw new Error("No se encontró el pedido.");
-  }
-  const { data: currentOrder, error: currentOrderError } =
-  await supabase
-    .from("orders")
-    .select("status")
-    .eq("id", orderId)
-    .single();
-
-if (currentOrderError || !currentOrder) {
-  throw new Error("No se encontró el pedido.");
-}
-
-if (
-  currentOrder.status === "cancelled" ||
-  currentOrder.status === "shipped"
-) {
-  throw new Error(
-    "Este pedido ya está cerrado y no puede ser anulado."
+  const { data, error } = await supabase.rpc(
+    "admin_cancel_order",
+    {
+      p_order_id: orderId,
+    }
   );
-}
-
-  const { error } = await supabase
-    .from("orders")
-    .update({
-      status: "cancelled",
-      cancelled_at: new Date().toISOString(),
-      reserved_until: null,
-    })
-    .eq("id", orderId);
 
   if (error) {
     throw new Error(
@@ -646,92 +467,74 @@ if (
     );
   }
 
+  if (
+    !data ||
+    data.success !== true ||
+    data.status !== "cancelled"
+  ) {
+    throw new Error(
+      "Supabase no confirmó la anulación."
+    );
+  }
+
   revalidatePath("/admin/pedidos");
   revalidatePath("/admin/historial");
   revalidatePath(`/admin/pedidos/editar/${orderId}`);
   revalidatePath(`/pedido/${orderId}`);
+  revalidatePath("/mis-pedidos");
+  revalidatePath("/catalogo");
 
   redirect("/admin/historial");
 }
+
+
 export async function confirmarPedido(formData: FormData) {
-  const supabase = await createClient();
+  const { supabase } = await requireAdmin();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect("/admin/login");
-  }
-
-  const orderId = String(formData.get("order_id") || "");
-
-  if (!orderId) {
-    throw new Error("No se encontró el pedido.");
-  }
-
-  const { data: currentOrder, error: currentOrderError } =
-    await supabase
-      .from("orders")
-      .select("status")
-      .eq("id", orderId)
-      .single();
-
-  if (currentOrderError || !currentOrder) {
-    throw new Error("No se encontró el pedido.");
-  }
+  const orderId = String(
+    formData.get("order_id") || ""
+  ).trim();
 
   if (
-    currentOrder.status === "cancelled" ||
-    currentOrder.status === "shipped"
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderId)
   ) {
-    throw new Error(
-      "Este pedido ya está cerrado y no puede ser confirmado."
-    );
+    throw new Error("Identificador de pedido inválido.");
   }
 
-  if (
-  currentOrder.status === "confirmed" ||
-  currentOrder.status === "preparing"
-) {
-  throw new Error(
-    "Este pedido ya fue confirmado y no puede confirmarse nuevamente."
+  const { data, error } = await supabase.rpc(
+    "admin_confirm_order_payment",
+    {
+      p_order_id: orderId,
+    }
   );
-}
 
-  const { error } = await supabase
-    .from("orders")
-    .update({
-      status: "confirmed",
-      confirmed_at: new Date().toISOString(),
-      reserved_until: null,
-    })
-    .eq("id", orderId);
-
-  if (error) {
-    throw new Error(
-      `No se pudo confirmar el pedido: ${error.message}`
-    );
+  if (error || data?.success !== true || data.status !== "confirmed") {
+    console.error("No se pudo confirmar el pago", {
+      orderId,
+      code: error?.code,
+      message: error?.message,
+      status: data?.status,
+    });
+    revalidatePath(`/admin/pedidos/editar/${orderId}`);
+    const motivo = error?.message?.includes("RESERVA_ERP_NO_APLICADA")
+      ? "reserva-erp-pendiente"
+      : "error";
+    redirect(`/admin/pedidos/editar/${orderId}?pago=${motivo}`);
   }
 
   revalidatePath("/admin/pedidos");
+  revalidatePath("/admin/historial");
   revalidatePath(`/admin/pedidos/editar/${orderId}`);
   revalidatePath(`/pedido/${orderId}`);
+  revalidatePath("/mis-pedidos");
 
   redirect(`/admin/pedidos/editar/${orderId}`);
 }
+
 export async function prepararPedido(formData: FormData) {
-  const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect("/admin/login");
-  }
-
-  const orderId = String(formData.get("order_id") || "");
+  const { supabase } = await requireAdmin();
+ const orderId = String(formData.get("order_id") || "");
 
   if (!orderId) {
     throw new Error("No se encontró el pedido.");
@@ -759,8 +562,9 @@ export async function prepararPedido(formData: FormData) {
     .update({
       status: "preparing",
       preparing_at: new Date().toISOString(),
+      alistamiento_enviado_at: new Date().toISOString(),
     })
-    .eq("id", orderId);
+    .eq("id", orderId).eq("status", "confirmed");
 
   if (error) {
     throw new Error(
@@ -775,15 +579,7 @@ export async function prepararPedido(formData: FormData) {
   redirect(`/admin/pedidos/editar/${orderId}`);
 }
 export async function enviarPedido(formData: FormData) {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect("/admin/login");
-  }
+   const { supabase } = await requireAdmin();
 
   const orderId = String(formData.get("order_id") || "");
 
@@ -794,7 +590,7 @@ export async function enviarPedido(formData: FormData) {
   const { data: currentOrder, error: currentOrderError } =
     await supabase
       .from("orders")
-      .select("status")
+      .select("status, alistamiento_enviado_at, alistamiento_fin_at")
       .eq("id", orderId)
       .single();
 
@@ -808,13 +604,17 @@ export async function enviarPedido(formData: FormData) {
     );
   }
 
+  if (currentOrder.alistamiento_enviado_at && !currentOrder.alistamiento_fin_at) {
+    throw new Error("El área de alistamiento debe terminar el pedido antes del envío.");
+  }
+
   const { error } = await supabase
     .from("orders")
     .update({
       status: "shipped",
       shipped_at: new Date().toISOString(),
     })
-    .eq("id", orderId);
+    .eq("id", orderId).eq("status", "preparing");
 
   if (error) {
     throw new Error(
@@ -827,4 +627,42 @@ export async function enviarPedido(formData: FormData) {
   revalidatePath(`/pedido/${orderId}`);
 
   redirect("/admin/historial");
+}
+
+export async function renovarReservaPedido(formData: FormData) {
+  const { supabase } = await requireAdmin();
+
+  const orderId = String(
+    formData.get("order_id") || ""
+  ).trim();
+
+  if (
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderId)
+  ) {
+    throw new Error("Identificador de pedido inválido.");
+  }
+
+  const { data, error } = await supabase.rpc(
+    "anttonela_renovar_reserva",
+    { p_order_id: orderId }
+  );
+
+  if (error) {
+    throw new Error(
+      `No se pudo recuperar la reserva: ${error.message}`
+    );
+  }
+
+  if (!data || data.success !== true) {
+    throw new Error(
+      "Supabase no confirmó la recuperación."
+    );
+  }
+
+  revalidatePath("/admin/pedidos");
+  revalidatePath(`/admin/pedidos/editar/${orderId}`);
+  revalidatePath(`/pedido/${orderId}`);
+  revalidatePath("/catalogo");
+
+  redirect(`/admin/pedidos/editar/${orderId}`);
 }

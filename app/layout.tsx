@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
+import CookieNotice from './_legal/CookieNotice';
 import './globals.css';
-import CookieNotice from "./_legal/CookieNotice";
 
 export const metadata: Metadata = {
   title: 'PRENDAS ANTTONELA | Mayoristas',
@@ -8,5 +8,12 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="es"><body>{children}<CookieNotice /></body></html>;
+  return (
+    <html lang="es">
+      <body>
+        {children}
+        <CookieNotice />
+      </body>
+    </html>
+  );
 }

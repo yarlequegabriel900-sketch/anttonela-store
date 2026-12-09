@@ -1,18 +1,12 @@
+
+import "../admin.css";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createClient } from "@/utils/supabase/server";
+import { requireAdmin } from "@/utils/require-admin";
 import AdminSessionGuard from "../AdminSessionGuard";
 
 export default async function AdminPedidosPage() {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect("/admin/login");
-  }
+  const { supabase } = await requireAdmin();
 
   const { data: orders, error } = await supabase
     .from("orders")
@@ -26,9 +20,11 @@ export default async function AdminPedidosPage() {
       agency,
       address,
       advisor_name,
-      status,
-      total,
-      created_at,
+    status,
+total,
+created_at,
+reserved_until,
+
       order_items (
         id,
         quantity_units
@@ -143,6 +139,22 @@ export default async function AdminPedidosPage() {
                       0
                     ) || 0;
 
+const fechaReserva =
+  order.reserved_until &&
+  order.reserved_until !== "infinity"
+    ? Date.parse(order.reserved_until)
+    : null;
+
+const reservaVencida =
+  order.status === "reserved" &&
+  fechaReserva !== null &&
+  Number.isFinite(fechaReserva) &&
+  fechaReserva <= Date.now();
+
+const reservaSinVencimiento =
+  order.status === "reserved" &&
+  order.reserved_until === "infinity";
+
                   return (
                     <tr key={order.id}>
                       <td>
@@ -186,23 +198,30 @@ export default async function AdminPedidosPage() {
                       </td>
 
                       <td>
-                        <span
+       <span
   className={`admin-status ${
-    order.status === "expired" ? "expired" : "draft"
+    reservaVencida || order.status === "expired"
+      ? "expired"
+      : "draft"
   }`}
 >
-                         {order.status === "pending"
-  ? "PENDIENTE"
-  : order.status === "reserved"
-  ? "RESERVADO"
-  : order.status === "expired"
-? "VENCIDO"
-  : order.status === "confirmed"
-  ? "CONFIRMADO"
-  : order.status === "preparing"
-  ? "EN PREPARACIÓN"
-  : order.status.toUpperCase()}
-                        </span>
+  {reservaVencida
+    ? "RESERVA VENCIDA"
+    : order.status === "pending"
+    ? "PENDIENTE"
+    : reservaSinVencimiento
+    ? "RESERVADO · SIN VENCIMIENTO"
+    : order.status === "reserved"
+    ? "RESERVADO"
+    : order.status === "expired"
+    ? "VENCIDO"
+    : order.status === "confirmed"
+    ? "CONFIRMADO"
+    : order.status === "preparing"
+    ? "EN PREPARACIÓN"
+    : order.status.toUpperCase()}
+</span>
+
                       </td>
 
                       <td>
@@ -224,7 +243,7 @@ export default async function AdminPedidosPage() {
   </a>
 )}
   <Link
-    href={`/pedido/${order.id}`}
+    href={`/admin/pedidos/${order.id}`}
     className="admin-action-button"
   >
     VER

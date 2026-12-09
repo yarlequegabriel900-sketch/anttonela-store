@@ -1,6 +1,7 @@
 
 "use client";
 
+import SeguimientoPedido from "@/app/mis-pedidos/SeguimientoPedido";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createClient } from "@/utils/client";
@@ -60,40 +61,6 @@ const buttonStyle: React.CSSProperties = {
   textDecoration: "none",
   fontWeight: 700,
 };
-
-
-function estadoPedido(status: string) {
-  const estados: Record<string, string> = {
-    pending: "PENDIENTE DE PAGO",
-    reserved: "PENDIENTE DE PAGO",
-    confirmed: "PAGO CONFIRMADO",
-    preparing: "EN PREPARACIÓN",
-    shipped: "ENVIADO",
-    cancelled: "ANULADO",
-    expired: "RESERVA VENCIDA",
-  };
-
-  return estados[status] || status.toUpperCase();
-}
-
-const etapasPedido = [
-  "PENDIENTE DE PAGO",
-  "PAGO CONFIRMADO",
-  "EN PREPARACIÓN",
-  "ENVIADO",
-];
-
-function indiceEtapaPedido(status: string) {
-  const indices: Record<string, number> = {
-    pending: 0,
-    reserved: 0,
-    confirmed: 1,
-    preparing: 2,
-    shipped: 3,
-  };
-
-  return indices[status] ?? -1;
-}
 
 
 function dinero(value: number) {
@@ -182,169 +149,6 @@ function validarPedidosCuenta(value: unknown): AccountOrder[] {
     });
 }
 
-function SeguimientoPedido({ status }: { status: string }) {
-  const etapaActual = indiceEtapaPedido(status);
-
-  if (etapaActual < 0) {
-    return (
-      <div
-        role="status"
-        style={{
-          margin: "20px 0",
-          padding: 18,
-          border: "1px solid #e2cfc5",
-          background: "#faf3ed",
-          borderRadius: 10,
-        }}
-      >
-        <strong style={{ color: "#8b4428" }}>
-          {estadoPedido(status)}
-        </strong>
-        <p style={{ margin: "8px 0 0", fontSize: 13 }}>
-          {status === "cancelled"
-            ? "Este pedido fue anulado."
-            : status === "expired"
-              ? "Esta reserva anterior venció. Consulta con tu asesor."
-              : "Consulta con tu asesor el estado de este pedido."}
-        </p>
-      </div>
-    );
-  }
-
-  return (
-    <section
-      aria-label="Seguimiento del pedido"
-      style={{
-        margin: "22px 0",
-        padding: "20px 16px",
-        border: "1px solid #e9dfd5",
-        borderRadius: 12,
-        background: "#fcfaf7",
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 12,
-          flexWrap: "wrap",
-          marginBottom: 22,
-        }}
-      >
-        <span
-          style={{
-            fontSize: 11,
-            letterSpacing: 1.4,
-            color: "#927853",
-            fontWeight: 700,
-          }}
-        >
-          SEGUIMIENTO DEL PEDIDO
-        </span>
-
-        <strong style={{ fontSize: 12, color: "#30231c" }}>
-          {estadoPedido(status)}
-        </strong>
-      </div>
-
-      <div style={{ overflowX: "auto" }}>
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(4, minmax(140px, 1fr))",
-            minWidth: 560,
-          }}
-        >
-          {etapasPedido.map((etapa, index) => {
-            const completada = index < etapaActual;
-            const actual = index === etapaActual;
-            const alcanzada = index <= etapaActual;
-
-            return (
-              <div
-                key={etapa}
-                style={{ paddingRight: 8 }}
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 6,
-                  }}
-                >
-                  <span
-                    style={{
-                      width: 30,
-                      height: 30,
-                      flexShrink: 0,
-                      borderRadius: "50%",
-                      display: "grid",
-                      placeItems: "center",
-                      background: alcanzada
-                        ? "#30231c"
-                        : "#ffffff",
-                      color: alcanzada
-                        ? "#ffffff"
-                        : "#a99b8e",
-                      border: alcanzada
-                        ? "1px solid #30231c"
-                        : "1px solid #dccfc2",
-                      fontSize: 12,
-                      fontWeight: 700,
-                    }}
-                  >
-                    {completada ? "✓" : index + 1}
-                  </span>
-
-                  {index < etapasPedido.length - 1 && (
-                    <div
-                      style={{
-                        height: 2,
-                        flex: 1,
-                        background: completada
-                          ? "#a88858"
-                          : "#e5dacf",
-                      }}
-                    />
-                  )}
-                </div>
-
-                <p
-                  style={{
-                    margin: "12px 0 0",
-                    fontSize: 11,
-                    lineHeight: 1.5,
-                    fontWeight: actual ? 700 : 500,
-                    color: alcanzada
-                      ? "#30231c"
-                      : "#9b9087",
-                  }}
-                >
-                  {etapa}
-                </p>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {status === "reserved" && (
-        <p
-          style={{
-            fontSize: 12,
-            color: "#776c64",
-            margin: "18px 0 0",
-          }}
-        >
-          Tus prendas están reservadas. Coordina el pago
-          con tu asesor para confirmar la compra.
-        </p>
-      )}
-    </section>
-  );
-}
-
 function EncabezadoPedido({
   etiqueta,
   numero,
@@ -430,7 +234,10 @@ const [customerEmail, setCustomerEmail] = useState("");
 const [signingOut, setSigningOut] = useState(false);
 
   const [accountError, setAccountError] = useState("");
-
+const [recoveryNumber, setRecoveryNumber] = useState("");
+const [recoveryKey, setRecoveryKey] = useState("");
+const [recoveryLoading, setRecoveryLoading] = useState(false);
+const [recoveryMessage, setRecoveryMessage] = useState("");
   useEffect(() => {
     let active = true;
 
@@ -494,7 +301,7 @@ setCustomerEmail(user.email ?? "");
 
 
         const { data, error } = await supabase.rpc(
-          "get_my_orders"
+          "anttonela_mis_pedidos_con_fase"
         );
 
         if (!active) return;
@@ -534,6 +341,100 @@ setCustomerEmail(user.email ?? "");
       active = false;
     };
   }, []);
+
+async function recuperarPedidoInvitado() {
+  if (recoveryLoading) return;
+
+  const numero = recoveryNumber.trim().toUpperCase();
+  const clave = recoveryKey.trim();
+
+  setRecoveryMessage("");
+
+  if (!/^ANT-\d+$/.test(numero) || !uuidPattern.test(clave)) {
+    setRecoveryMessage("Ingresa un número de pedido y una clave privada válidos.");
+    return;
+  }
+
+  setRecoveryLoading(true);
+
+  try {
+    const supabase = createClient();
+
+    const { data, error } = await supabase.rpc(
+      "anttonela_recuperar_pedido",
+      {
+        p_order_number: numero,
+        p_request_key: clave,
+      }
+    );
+
+    if (error) {
+      console.error("Error al recuperar pedido:", error);
+      setRecoveryMessage("No se pudo consultar el pedido. Intenta nuevamente.");
+      return;
+    }
+
+    if (typeof data !== "string" || !uuidPattern.test(data)) {
+      setRecoveryMessage("Número de pedido o clave privada incorrectos.");
+      return;
+    }
+
+    const nuevo: SavedOrder = {
+      orderId: data,
+      orderNumber: numero,
+      requestKey: clave,
+      advisorId: "",
+    };
+
+  const {
+  data: { user: recoveryUser },
+  error: recoveryAuthError,
+} = await supabase.auth.getUser();
+
+if (
+  recoveryAuthError &&
+  recoveryAuthError.name !== "AuthSessionMissingError"
+) {
+  setRecoveryMessage(
+    "No se pudo comprobar la sesión. Intenta nuevamente."
+  );
+  return;
+}
+
+const recoveryStorageKey = recoveryUser
+  ? `anttonela_orders_v1_user_${recoveryUser.id}`
+  : "anttonela_orders_v1_guest";
+
+const anteriores = leerHistorialLocal(recoveryStorageKey);
+
+    const actualizados = [
+      nuevo,
+      ...anteriores.filter(
+        (pedido) => pedido.orderId !== data
+      ),
+    ];
+
+   localStorage.setItem(
+  recoveryStorageKey,
+  JSON.stringify(actualizados)
+);
+
+    setLocalOrders((prev) => [
+      nuevo,
+      ...prev.filter(
+        (pedido) => pedido.orderId !== data
+      ),
+    ]);
+
+    setRecoveryMessage("Pedido recuperado correctamente. Ya puedes ver su detalle.");
+    setRecoveryKey("");
+  } catch (error) {
+    console.error("Error recuperando pedido:", error);
+    setRecoveryMessage("No se pudo guardar el pedido en este dispositivo.");
+  } finally {
+    setRecoveryLoading(false);
+  }
+}
 
 async function cerrarSesionCliente() {
   if (signingOut) return;
@@ -716,7 +617,79 @@ async function cerrarSesionCliente() {
   </div>
 )}
 
-        {!signedIn && loaded && (
+{loaded && (
+  <section
+    style={{
+      marginTop: 24,
+      padding: 22,
+      border: "1px solid #e0d4c9",
+      background: "#ffffff",
+      borderRadius: 12,
+    }}
+  >
+    <h2>Recuperar mi pedido</h2>
+
+    <p style={{ color: "#776c64", lineHeight: 1.6 }}>
+      Recupera un pedido desde otro dispositivo
+      utilizando su número y clave privada.
+    </p>
+
+    <input
+      type="text"
+      placeholder="Número de pedido: ANT-0028"
+      value={recoveryNumber}
+      onChange={(e) => setRecoveryNumber(e.target.value)}
+      autoComplete="off"
+      style={{
+        width: "100%",
+        padding: 14,
+        marginBottom: 12,
+        boxSizing: "border-box",
+      }}
+    />
+
+    <input
+      type="password"
+      placeholder="Clave privada del pedido"
+      value={recoveryKey}
+      onChange={(e) => setRecoveryKey(e.target.value)}
+      autoComplete="off"
+      style={{
+        width: "100%",
+        padding: 14,
+        marginBottom: 12,
+        boxSizing: "border-box",
+      }}
+    />
+
+    <button
+      type="button"
+      onClick={() => void recuperarPedidoInvitado()}
+      disabled={recoveryLoading}
+      style={{
+        width: "100%",
+        padding: 14,
+        background: "#30231c",
+        color: "#ffffff",
+        border: 0,
+        cursor: recoveryLoading ? "wait" : "pointer",
+        fontWeight: 700,
+      }}
+    >
+      {recoveryLoading
+        ? "VERIFICANDO..."
+        : "RECUPERAR MI PEDIDO"}
+    </button>
+
+    {recoveryMessage && (
+      <p role="status" style={{ marginTop: 14 }}>
+        {recoveryMessage}
+      </p>
+    )}
+  </section>
+)}
+
+        {loaded && (
           <p style={{ marginTop: 16 }}>
             <Link href="/login">
               INICIAR SESIÓN

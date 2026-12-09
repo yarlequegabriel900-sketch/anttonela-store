@@ -1,4 +1,4 @@
-﻿name: Actualizar catálogo público
+name: Actualizar catálogo público
 
 on:
   workflow_dispatch:
@@ -36,11 +36,6 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
         run: node scripts/catalog-pilot/build.cjs . .catalogo-publico
-      - name: Verificar API de stock
-        run: |
-          test -f functions/api/stock.js
-          node --check functions/api/stock.js
-          npx --yes wrangler@4.165.0 pages functions build functions --outdir .wrangler-stock-check
       - name: Publicar en el catálogo público
         if: vars.CATALOG_PUBLIC_PUBLISH == 'true'
         env:
@@ -60,4 +55,3 @@ jobs:
             if (result?.production_branch !== "main") throw Error("La rama de producción debe ser main.");
           '
           npx --yes wrangler@4.165.0 pages deploy .catalogo-publico --project-name catalogo-anttonela --branch main
-

@@ -2,94 +2,16 @@ const search = document.querySelector("#buscar");
 const category = document.querySelector("#categoria");
 const results = document.querySelector("#resultados");
 const empty = document.querySelector("#vacio");
-const STOCK_ENDPOINT = "/api/stock";
 const requestedCodes = new Set(
   (new URLSearchParams(window.location.hash.slice(1)).get("pedido") ?? "").split(",").filter(Boolean)
 );
 const normalize = (value) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-const stockUnits = (value) => {
-  const units = Number(value);
-  return Number.isFinite(units) ? Math.max(0, Math.floor(units)) : 0;
-};
-const cards = [...document.querySelectorAll(".card")].map((element) => {
-  const status = document.createElement("p");
-  status.className = "stock-status stock-status--loading";
-  status.textContent = "Consultando disponibilidad…";
-  element.querySelector(".precio")?.insertAdjacentElement("afterend", status);
-
-  return {
-    element,
-    text: normalize(element.dataset.busqueda),
-    category: element.dataset.categoria,
-    code: (() => { const c = element.querySelector(".codigo").textContent.replace(/^Código\s+/, "").trim().toUpperCase(); return /^\d{3,4}$/.test(c) ? "A" + c.padStart(4, "0") : c; })(),
-    status,
-    contact: element.querySelector(".asesores"),
-    quoteButton: null,
-    availableUnits: 0,
-  };
-});
-
-function setStockState(card, state, availableUnits = 0) {
-  const messages = {
-    loading: "Consultando disponibilidad…",
-    available: "Disponible online",
-    soldout: "Agotado",
-    unknown: "Disponibilidad por confirmar",
-  };
-
-  card.element.dataset.stockState = state;
-  card.availableUnits = state === "available" ? stockUnits(availableUnits) : 0;
-  card.element.classList.toggle("card--agotado", state === "soldout");
-  card.status.className = `stock-status stock-status--${state}`;
-  card.status.textContent = messages[state];
-
-  // Solo se puede consultar o añadir a la cotización si la columna T confirma stock.
-  if (card.contact) card.contact.hidden = state !== "available";
-  if (card.quoteButton) card.quoteButton.hidden = state !== "available";
-
-  // Si la hoja cambia mientras el carrito está abierto, se valida de nuevo antes de enviar.
-  if (quote.has(card.code)) {
-    quote.get(card.code).availableUnits = card.availableUnits;
-    updateQuote();
-  }
-}
-
-async function loadStock() {
-  const codes = [...new Set(cards.map(card => card.code).filter(code => /^A\d{4}$/.test(code)))];
-  cards.forEach((card) => setStockState(card, "loading"));
-
-  if (codes.length === 0) {
-    cards.forEach((card) => setStockState(card, "unknown"));
-    return;
-  }
-
-  try {
-    const query = new URLSearchParams({ codes: codes.join(",") });
-    const response = await fetch(`${STOCK_ENDPOINT}?${query}`, {
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-      credentials: "same-origin",
-    });
-    if (!response.ok) throw new Error("Stock unavailable");
-
-    const payload = await response.json();
-    if (!payload || typeof payload.items !== "object" || payload.items === null) {
-      throw new Error("Unexpected stock response");
-    }
-
-    for (const card of cards) {
-      const item = payload.items[card.code];
-      if (item?.found === true && Number.isFinite(Number(item.units))) {
-        const units = stockUnits(item.units);
-        setStockState(card, units > 0 ? "available" : "soldout", units);
-      } else {
-        setStockState(card, "unknown");
-      }
-    }
-  } catch {
-    cards.forEach((card) => setStockState(card, "unknown"));
-  }
-}
+const cards = [...document.querySelectorAll(".card")].map((element) => ({
+  element,
+  text: normalize(element.dataset.busqueda),
+  category: element.dataset.categoria,
+  code: element.querySelector(".codigo").textContent.replace(/^Código\s+/, ""),
+}));
 
 function filterCatalog() {
   const query = normalize(search.value.trim());
@@ -162,7 +84,7 @@ function openGallery(card) {
 }
 
 document.querySelector(".productos").addEventListener("click", (event) => {
-  if (event.target.closest("details, a, .agregar-cotizacion, .ver-detalles")) return;
+  if (event.target.closest("details, a, .agregar-cotizacion")) return;
   const card = event.target.closest(".card");
   if (card) openGallery(card);
 });
@@ -174,6 +96,7 @@ const quoteAdvisors = document.querySelector("#cotizacion-asesores");
 const quoteStatus = document.querySelector("#cotizacion-estado");
 const quoteAmounts = document.querySelector("#cotizacion-importes");
 const minimumPerCode = 3;
+const maximumPerCode = 12;
 const minimumCombined = 12;
 const quote = new Map();
 const sellers = cards[0]?.element.querySelectorAll(".opciones-asesor a") ?? [];
@@ -188,25 +111,16 @@ function unitPrice({ price, quantity }) {
   return price + (quantity < minimumCombined ? 50n : 0n);
 }
 
-function maximumForQuoteItem(item) {
-  return stockUnits(item.availableUnits);
-}
-
 function updateQuote() {
   const items = [...quote.values()];
   const total = items.reduce((sum, item) => sum + (item.quantity ?? 0), 0);
   const combined = items.length > 1;
-  const stockExceeded = items.find(({ quantity, availableUnits }) =>
-    Number.isSafeInteger(quantity) && quantity > stockUnits(availableUnits)
+  const invalid = items.some(({ quantity }) =>
+    !Number.isSafeInteger(quantity) || quantity < 1 ||
+    (combined && (quantity < minimumPerCode || quantity > maximumPerCode))
   );
-  const invalid = items.some((item) => {
-    const { quantity } = item;
-    return !Number.isSafeInteger(quantity) || quantity < 1 ||
-      quantity > maximumForQuoteItem(item) ||
-      (combined ? quantity < minimumPerCode : quantity < minimumCombined);
-  });
   const missing = items.length ? Math.max(0, minimumCombined - total) : 0;
-  const canSend = items.length > 0 && !invalid && missing === 0 && !stockExceeded && items.every(item => item.availableUnits > 0);
+  const canSend = items.length > 0 && !invalid && missing === 0;
   const priced = items.filter(({ price }) => price !== null);
   const amount = invalid ? 0n : priced.reduce(
     (sum, item) => sum + unitPrice(item) * BigInt(item.quantity),
@@ -232,10 +146,8 @@ function updateQuote() {
   document.querySelector("#cotizacion-vacia").hidden = quote.size > 0;
   document.querySelector("#cotizacion-envio").hidden = !canSend;
   quoteStatus.hidden = items.length === 0;
-  quoteStatus.textContent = stockExceeded
-    ? `Solo hay ${stockUnits(stockExceeded.availableUnits)} ${stockUnits(stockExceeded.availableUnits) === 1 ? "unidad disponible" : "unidades disponibles"} de ${stockExceeded.code}.`
-    : invalid
-    ? combined ? "Cada código debe tener al menos 3 unidades." : "Pedido de un solo código: mínimo 12 unidades."
+  quoteStatus.textContent = invalid
+    ? combined ? "Elige entre 3 y 12 unidades por código." : "Indica una cantidad de al menos una unidad."
     : missing > 0
       ? `Total: ${total} de 12 prendas. ${missing === 1 ? "Falta 1 prenda" : `Faltan ${missing} prendas`} para enviar.`
       : `Total: ${total} prendas.`;
@@ -256,7 +168,7 @@ function updateQuote() {
     }
     return;
   }
-  const gallery = new URL("https://catalogo-anttonela.pages.dev/");
+  const gallery = new URL(window.location.pathname, window.location.origin);
   gallery.hash = new URLSearchParams({ pedido: items.map(({ code }) => code).join(",") }).toString();
   const message = [
     "Hola, me interesa cotizar este pedido mayorista de Prendas Anttonela:",
@@ -290,12 +202,11 @@ function renderQuote() {
     product.textContent = `${item.code} · ${item.name}`;
     const label = document.createElement("label");
     const combined = quote.size > 1;
-    const maximum = maximumForQuoteItem(item);
-    label.textContent = combined ? `Unidades (mín. 3 · máx. ${maximum})` : `Unidades (mín. 12 · máx. ${maximum})`;
+    label.textContent = combined ? "Unidades (3–12)" : "Unidades (mín. 12)";
     const units = document.createElement("input");
     units.type = "number";
     units.min = String(combined ? minimumPerCode : minimumCombined);
-    units.max = String(maximum);
+    if (combined) units.max = String(maximumPerCode);
     units.step = "1";
     units.value = item.quantity == null ? "" : String(item.quantity);
     units.setAttribute("aria-label", `Unidades de ${item.code}`);
@@ -323,28 +234,19 @@ function renderQuote() {
   updateQuote();
 }
 
-for (const card of cards) {
-  const { element } = card;
+for (const { element } of cards) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "agregar-cotizacion";
   button.textContent = "Añadir a mi cotización";
-  const code = card.code;
+  const code = element.querySelector(".codigo").textContent.replace(/^Código\s+/, "");
   const name = element.querySelector("h2").textContent;
   const publishedPrice = element.querySelector(".precio").textContent.match(/^S\/\s*(\d+)\.(\d{2})\b/);
   const price = publishedPrice ? BigInt(publishedPrice[1] + publishedPrice[2]) : null;
   const sellerLinks = element.querySelectorAll(".opciones-asesor a");
   button.addEventListener("click", () => {
     if (!quote.has(code)) {
-      quote.set(code, {
-        code,
-        name,
-        sellerLinks,
-        price,
-        quantity: quote.size === 0 ? minimumCombined : minimumPerCode,
-        availableUnits: card.availableUnits,
-        button,
-      });
+      quote.set(code, { code, name, sellerLinks, price, quantity: minimumPerCode, button });
       button.textContent = "En mi cotización";
       updateQuote();
       return;
@@ -353,66 +255,7 @@ for (const card of cards) {
     quoteDialog.showModal();
   });
   element.querySelector(".datos").append(button);
-  card.quoteButton = button;
 }
-
-// Verificar existencias reales otra vez antes de abrir WhatsApp.
-// Si la consulta falla, el envio se cancela y el usuario conserva su cotizacion.
-let verifyingQuote = false;
-quoteAdvisors.addEventListener("click", async (event) => {
-  const link = event.target.closest("a");
-  if (!link || !quoteAdvisors.contains(link)) return;
-  event.preventDefault();
-  if (verifyingQuote || !link.href || quote.size === 0) return;
-  verifyingQuote = true;
-  quoteStatus.hidden = false;
-  quoteStatus.textContent = "Verificando disponibilidad actual...";
-  const advisorIndex = quoteLinks.indexOf(link);
-  try {
-    const codes = [...quote.keys()];
-    const query = new URLSearchParams({ codes: codes.join(",") });
-    const response = await fetch(`${STOCK_ENDPOINT}?${query}`, {
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-      credentials: "same-origin",
-    });
-    if (!response.ok) throw new Error("No se pudo consultar el inventario.");
-    const payload = await response.json();
-    if (!payload?.items || typeof payload.items !== "object") throw new Error("Respuesta invalida.");
-    for (const card of cards) {
-      if (!quote.has(card.code)) continue;
-      const item = payload.items[card.code];
-      if (item?.found === true && Number.isFinite(Number(item.units))) {
-        const units = stockUnits(item.units);
-        setStockState(card, units > 0 ? "available" : "soldout", units);
-      } else {
-        setStockState(card, "unknown");
-      }
-    }
-    updateQuote();
-    const invalidItem = [...quote.values()].find(item =>
-      !Number.isSafeInteger(item.quantity) || item.quantity > stockUnits(item.availableUnits) ||
-      item.availableUnits <= 0 || item.quantity < (quote.size > 1 ? minimumPerCode : minimumCombined)
-    );
-    const total = [...quote.values()].reduce((sum, item) => sum + (item.quantity || 0), 0);
-    if (invalidItem || total < minimumCombined) {
-      if (invalidItem?.availableUnits === 0) quoteStatus.textContent = `El codigo ${invalidItem.code} esta agotado o sin stock confirmado.`;
-      return;
-    }
-    const validLink = quoteLinks[advisorIndex];
-    if (validLink?.hasAttribute("href")) {
-      window.location.assign(validLink.href);
-    }
-  } catch {
-    for (const card of cards) {
-      if (quote.has(card.code)) setStockState(card, "unknown");
-    }
-    quoteStatus.hidden = false;
-    quoteStatus.textContent = "No se pudo verificar el stock. Intenta nuevamente.";
-  } finally {
-    verifyingQuote = false;
-  }
-});
 
 quoteButton.addEventListener("click", () => {
   renderQuote();
@@ -427,83 +270,3 @@ galleryDialog.addEventListener("keydown", (event) => {
     showPhoto(galleryIndex + (event.key === "ArrowLeft" ? -1 : 1));
   }
 });
-
-// Se ejecuta al final para que también controle los botones del carrito.
-const detallesDialog = document.createElement("dialog");
-detallesDialog.id = "detalles-prenda";
-detallesDialog.setAttribute("aria-labelledby", "detalle-nombre");
-detallesDialog.innerHTML = `
-  <div class="detalle-cabecera">
-    <strong>PRENDAS ANTTONELA · DETALLES</strong>
-    <form method="dialog"><button type="submit">Cerrar</button></form>
-  </div>
-  <img id="detalle-foto" alt="" hidden>
-  <div id="detalle-miniaturas"></div>
-  <p id="detalle-codigo" class="codigo"></p>
-  <h2 id="detalle-nombre"></h2>
-  <p id="detalle-precio" class="precio"></p>
-  <div class="detalle-datos">
-    <p><strong>Tela / composición</strong><span id="detalle-tela"></span></p>
-    <p><strong>Disponibilidad</strong><span id="detalle-stock"></span></p>
-  </div>
-  <p class="detalle-etiqueta">DESCRIPCIÓN</p>
-  <p id="detalle-descripcion"></p>
-`;
-document.body.append(detallesDialog);
-
-for (const card of cards) {
-  const verDetalles = document.createElement("button");
-  verDetalles.type = "button";
-  verDetalles.className = "ver-detalles";
-  verDetalles.textContent = "Ver detalles";
-
-  verDetalles.addEventListener("click", () => {
-    const element = card.element;
-    const ponerTexto = (id, value) => {
-      document.getElementById(id).textContent = value;
-    };
-
-    ponerTexto("detalle-codigo", "Código " + card.code);
-    ponerTexto("detalle-nombre", element.querySelector("h2").textContent);
-    ponerTexto("detalle-precio", element.querySelector(".precio").textContent);
-    ponerTexto("detalle-tela", element.dataset.tela?.trim() || "No especificada");
-    ponerTexto("detalle-descripcion", element.dataset.descripcion?.trim() || "Sin descripción");
-
-    const state = element.dataset.stockState;
-    ponerTexto("detalle-stock",
-      state === "available" ? `${card.availableUnits} unidades` :
-      state === "soldout" ? "Agotado" : "Disponibilidad por confirmar"
-    );
-
-    const fotos = (element.dataset.fotos || "").split(/\s+/).filter(Boolean);
-    const fotoPrincipal = document.getElementById("detalle-foto");
-    const miniaturas = document.getElementById("detalle-miniaturas");
-    miniaturas.replaceChildren();
-
-    fotoPrincipal.hidden = !fotos.length;
-    if (fotos.length) {
-      fotoPrincipal.src = "./fotos/" + fotos[0];
-      fotoPrincipal.alt = element.querySelector("h2").textContent;
-    } else {
-      fotoPrincipal.removeAttribute("src");
-    }
-
-    for (const foto of fotos) {
-      const miniatura = document.createElement("button");
-      miniatura.type = "button";
-      const imagen = document.createElement("img");
-      imagen.src = "./fotos/" + foto;
-      imagen.alt = "Ver otra fotografía";
-      miniatura.append(imagen);
-      miniatura.addEventListener("click", () => {
-        fotoPrincipal.src = imagen.src;
-      });
-      miniaturas.append(miniatura);
-    }
-
-    detallesDialog.showModal();
-  });
-
-  card.element.querySelector(".datos").append(verDetalles);
-}
-loadStock();

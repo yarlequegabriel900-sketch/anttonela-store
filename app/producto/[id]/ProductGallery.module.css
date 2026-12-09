@@ -1,0 +1,227 @@
+
+.gallery {
+  width: 100%;
+  min-width: 0;
+}
+
+.stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  background: #eee8e1;
+  overflow: hidden;
+}
+
+.mainImage {
+  object-fit: contain;
+}
+
+.zoomTrigger {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  transform: translateY(-50%);
+  width: 43px;
+  height: 43px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #d9cfc3;
+  background: rgba(255, 252, 248, .94);
+  color: #30241e;
+  font-size: 25px;
+  cursor: pointer;
+  transition: background .2s ease;
+}
+
+.arrow:hover {
+  background: #ffffff;
+}
+
+.previous {
+  left: 15px;
+}
+
+.next {
+  right: 15px;
+}
+
+.counter {
+  position: absolute;
+  z-index: 2;
+  right: 15px;
+  bottom: 15px;
+  padding: 9px 13px;
+  background: rgba(40, 30, 25, .9);
+  color: white;
+  font-size: 11px;
+  letter-spacing: .08em;
+}
+
+.zoomLabel {
+  position: absolute;
+  z-index: 2;
+  top: 15px;
+  right: 15px;
+  padding: 10px 14px;
+  background: rgba(255, 252, 248, .94);
+  color: #30241e;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .1em;
+  pointer-events: none;
+}
+
+.thumbnails {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 15px 2px 8px;
+  scrollbar-width: thin;
+}
+
+.thumbnail {
+  position: relative;
+  flex: 0 0 78px;
+  width: 78px;
+  height: 98px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid transparent;
+  background: #eee8e1;
+  cursor: pointer;
+}
+
+.thumbnailActive {
+  border-color: #34251c;
+  outline: 1px solid #34251c;
+  outline-offset: 2px;
+}
+
+.thumbnailImage {
+  object-fit: contain;
+}
+
+.empty {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 5;
+  background: #eee8e1;
+  color: #77695c;
+  font-size: 12px;
+  letter-spacing: .12em;
+}
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 70px;
+  background: rgba(18, 15, 13, .96);
+}
+
+.lightboxImage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.lightboxImage img {
+  object-fit: contain;
+}
+
+.close {
+  position: absolute;
+  top: 16px;
+  right: 20px;
+  z-index: 3;
+  border: 1px solid #ffffff55;
+  background: #ffffff;
+  color: #211812;
+  padding: 11px 17px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.lightboxCounter {
+  position: absolute;
+  left: 24px;
+  bottom: 20px;
+  color: white;
+  font-size: 12px;
+  letter-spacing: .1em;
+}
+
+.lightboxArrow {
+  position: absolute;
+  top: 50%;
+  z-index: 3;
+  transform: translateY(-50%);
+  width: 43px;
+  height: 43px;
+  border: 1px solid #ffffff55;
+  background: rgba(255, 255, 255, .94);
+  color: #211812;
+  font-size: 25px;
+  cursor: pointer;
+}
+
+.lightboxPrevious {
+  left: 15px;
+}
+
+.lightboxNext {
+  right: 15px;
+}
+
+.gallery button:focus-visible,
+.lightbox button:focus-visible {
+  outline: 3px solid #c9a47b;
+  outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .stage {
+    aspect-ratio: 3 / 4;
+  }
+
+  .thumbnail {
+    flex-basis: 65px;
+    width: 65px;
+    height: 82px;
+  }
+
+  .lightbox {
+    padding: 65px 12px;
+  }
+
+  .lightboxArrow {
+    width: 35px;
+    height: 40px;
+  }
+
+  .lightboxPrevious {
+    left: 3px;
+  }
+
+  .lightboxNext {
+    right: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrow {
+    transition: none;
+  }
+}

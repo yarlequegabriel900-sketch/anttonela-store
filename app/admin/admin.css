@@ -2570,3 +2570,35 @@
   border-color: rgba(239, 119, 119, 0.45);
   background: rgba(239, 119, 119, 0.1);
 }
+.admin-status.expired {
+  background: rgba(220, 53, 69, 0.12);
+  color: #ff7777;
+  border: 1px solid rgba(220, 53, 69, 0.35);
+}
+.admin-history-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  padding: 20px 24px;
+}
+
+.admin-history-search label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.875rem;
+}
+
+.admin-history-search input {
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid #5d4b35;
+  border-radius: 6px;
+  color: inherit;
+  background: #201a14;
+  color-scheme: dark;
+}
+
+.admin-history-table {
+  overflow-x: auto;
+}

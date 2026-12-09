@@ -1218,6 +1218,72 @@ if (completedQuote) {
           </strong>
         </div>
 
+<div
+  style={{
+    padding: 22,
+    marginBottom: 24,
+    border: "1px solid #dac9b6",
+    borderRadius: 12,
+    background: "#ffffff",
+    textAlign: "center",
+  }}
+>
+  <h2 style={{ fontSize: 21, marginBottom: 10 }}>
+    Tu clave de recuperación
+  </h2>
+
+  <p style={{ fontSize: 13, lineHeight: 1.6 }}>
+    Guarda esta clave para recuperar tu pedido
+    desde otro celular o computadora.
+  </p>
+
+  <code
+    style={{
+      display: "block",
+      padding: 14,
+      margin: "14px 0",
+      background: "#f2ece5",
+      overflowWrap: "anywhere",
+      fontSize: 14,
+      userSelect: "all",
+    }}
+  >
+    {completedQuote.requestKey}
+  </code>
+
+  <button
+    type="button"
+    onClick={async () => {
+      const texto =
+        `Pedido: ${completedQuote.orderNumber}\n` +
+        `Clave privada: ${completedQuote.requestKey}`;
+
+      try {
+        await navigator.clipboard.writeText(texto);
+        alert("Número y clave copiados correctamente.");
+      } catch {
+        window.prompt("Copia estos datos:", texto);
+      }
+    }}
+    style={{
+      width: "100%",
+      padding: 15,
+      background: "#30231c",
+      color: "#ffffff",
+      border: "none",
+      borderRadius: 8,
+      fontWeight: 700,
+      cursor: "pointer",
+    }}
+  >
+    COPIAR NÚMERO Y CLAVE
+  </button>
+
+  <p style={{ fontSize: 12, marginTop: 12 }}>
+    Esta clave es privada. No la compartas con desconocidos.
+  </p>
+</div>
+
 {completedQuote.advisorPhone && (
   <a
     href={`https://wa.me/${completedQuote.advisorPhone}?text=${encodeURIComponent(
