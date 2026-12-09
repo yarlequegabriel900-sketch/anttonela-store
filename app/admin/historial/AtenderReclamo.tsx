@@ -15,7 +15,13 @@ export default function AtenderReclamo({
   reason: string;
 }) {
   const [resolution, setResolution] = useState("");
-  const phone = String(customerPhone || "").replace(/\D/g, "");
+  const digits = String(customerPhone || "").replace(/\D/g, "");
+  const phone =
+    digits.length === 9
+      ? `51${digits}`
+      : digits.length === 11 && digits.startsWith("51")
+        ? digits
+        : "";
   const whatsappMessage =
     `Hola, te contactamos por tu reclamo del pedido ${orderNumber}.\n\n` +
     `Tu reclamo: ${reason}\n\n` +

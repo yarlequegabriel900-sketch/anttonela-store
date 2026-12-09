@@ -74,7 +74,7 @@ export default async function HistorialPedidosPage({
 
   let ordersQuery = supabase
     .from("orders")
-    .select("id, order_number, customer_name, customer_phone, advisor_name, status, total, created_at, order_items(quantity_units)");
+    .select("id, order_number, customer_name, customer_phone, customers(phone), advisor_name, status, total, created_at, order_items(quantity_units)");
 
   if (estado) ordersQuery = ordersQuery.eq("status", estado);
   if (numero) ordersQuery = ordersQuery.eq("order_number", orderNumber);
@@ -314,7 +314,7 @@ const claimsByOrder = new Map(
     <AtenderReclamo
       orderId={order.id}
       orderNumber={order.order_number}
-      customerPhone={order.customer_phone}
+      customerPhone={order.customer_phone || order.customers?.[0]?.phone || null}
       reason={activeClaim.reason}
     />
   </div>
