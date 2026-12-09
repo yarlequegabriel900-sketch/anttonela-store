@@ -18,8 +18,8 @@ export default function PrivacyPage() {
   return (
     <LegalPage title={title} description={description}>
       <aside className={styles.notice}>
-        Versión para revisión. Quedan por confirmar los bancos de datos, los plazos
-        de conservación y las transferencias internacionales.
+        Versión para revisión. Quedan por confirmar los bancos de datos y las
+        transferencias internacionales.
       </aside>
 
       <section>
@@ -107,18 +107,26 @@ export default function PrivacyPage() {
           Los pedidos enviados y anulados quedan en el historial de la tienda y en las hojas de gestión.
         </p>
         <p>
-          El plazo propuesto para el historial operativo es de hasta 24 meses desde la entrega
-          confirmada o la anulación. Comprende el número de pedido, productos, cantidades, importe
+          El plazo de conservación del historial operativo de cada pedido es de hasta 24 meses
+          desde que tu asesor registra el envío con la guía de la agencia de transporte. Si el
+          pedido se anula, el plazo se cuenta desde la anulación. El historial comprende el número de pedido, productos, cantidades, importe
           y fechas necesarios para atender consultas, cambios y reclamos. Si hay un reclamo abierto,
           se conservarán los datos necesarios para atenderlo hasta su cierre. Los comprobantes y
           sustentos tributarios se conservan durante los plazos legales que les correspondan.
         </p>
         <p>
           El DNI completo se utiliza para gestionar el despacho, el recojo y las incidencias
-          que requieran identificar al destinatario. La propuesta prevé revisar su necesidad a
-          los 90 días de la entrega confirmada y retirarlo de las copias operativas cuando su uso
-          haya dejado de ser necesario. Estos plazos están pendientes de implementación en la
-          tienda y en las hojas de gestión.
+          que requieran identificar al destinatario. A los 90 días del registro del envío,
+          revisaremos si todavía necesitamos tu DNI completo para ese pedido. Si hace falta para
+          un recojo o reclamo pendiente, lo conservaremos hasta resolverlo. Cuando deje de ser
+          necesario, lo retiraremos de las copias operativas de ese pedido.
+        </p>
+        <p>
+          Si tu pedido se anula antes del despacho, retiraremos el DNI completo de sus copias
+          operativas al cerrar la anulación. Si hay una devolución o un reclamo que requiere
+          ese dato, lo retiraremos cuando se resuelva. Esta medida se aplica a cada pedido por
+          separado. La aplicación de estas reglas en la base de datos de la tienda y en las
+          hojas de gestión está pendiente.
         </p>
         <p>
           Los datos de cuenta y de pedidos se utilizan para prestar el servicio, atender consultas
