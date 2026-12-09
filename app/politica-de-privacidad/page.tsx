@@ -115,7 +115,7 @@ export default function PrivacyPage() {
           Los pedidos enviados y anulados quedan en el historial de la tienda y en las hojas de gestión.
         </p>
         <p>
-          El plazo de conservación del historial operativo de cada pedido es de hasta 24 meses
+          El plazo de conservación del historial operativo de cada pedido es de hasta 12 meses
           desde que tu asesor registra el envío con la guía de la agencia de transporte. Si el
           pedido se anula, el plazo se cuenta desde la anulación. El historial comprende el número de pedido, productos, cantidades, importe
           y fechas necesarios para atender consultas, cambios y reclamos. Si hay un reclamo abierto,

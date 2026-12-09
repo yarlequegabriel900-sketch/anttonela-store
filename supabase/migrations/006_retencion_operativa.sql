@@ -54,7 +54,7 @@ begin
     );
   get diagnostics v_dni_cleared = row_count;
 
-  -- A los 24 meses se desvincula la identidad del cliente y se invalida la clave
+  -- A los 12 meses se desvincula la identidad del cliente y se invalida la clave
   -- privada del pedido. Se conservan los importes y las líneas para el registro
   -- comercial/tributario; no se conservan datos de contacto del cliente.
   update public.orders o
@@ -75,7 +75,7 @@ begin
         when o.status = 'cancelled' then o.cancelled_at
         else o.shipped_at
       end
-    ) <= now() - interval '24 months'
+    ) <= now() - interval '12 months'
     and (o.shipped_at is not null or o.cancelled_at is not null)
     and not exists (
       select 1
