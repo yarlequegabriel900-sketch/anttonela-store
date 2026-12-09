@@ -2,7 +2,10 @@ import Link from "next/link";
 import { requireAdmin } from "@/utils/require-admin";
 import AdminSessionGuard from "../AdminSessionGuard";
 import "../admin.css";
-
+import {
+  registrarReclamo,
+  resolverReclamo,
+} from "../actions";
 const historyPath = "/admin/historial";
 const pageSize = 25;
 const openStatuses = ["pending", "reserved", "confirmed", "preparing"];
@@ -105,6 +108,28 @@ export default async function HistorialPedidosPage({
 
   const historyOrders = (orders || []).slice(0, pageSize);
   const hasNextPage = (orders?.length ?? 0) > pageSize;
+
+const orderIds = historyOrders.map((order) => order.id);
+
+const { data: openClaims, error: claimsError } =
+  orderIds.length > 0
+    ? await supabase
+        .from("order_privacy_claims")
+        .select("order_id, reason, opened_at")
+        .in("order_id", orderIds)
+        .is("resolved_at", null)
+    : { data: [], error: null };
+
+if (claimsError) {
+  throw new Error("No se pudieron consultar los reclamos.");
+}
+
+const claimsByOrder = new Map(
+  (openClaims || []).map((claim) => [
+    claim.order_id,
+    claim,
+  ])
+);
 
   return (
     <main className="admin-page">
@@ -218,6 +243,7 @@ export default async function HistorialPedidosPage({
 
             <tbody>
               {historyOrders.map((order) => {
+                const activeClaim = claimsByOrder.get(order.id);
                 const units = (order.order_items || []).reduce(
                   (total, item) =>
                     total + Number(item.quantity_units),
@@ -276,6 +302,56 @@ export default async function HistorialPedidosPage({
                       >
                         VER
                       </Link>
+
+{activeClaim ? (
+  <div style={{ marginTop: 10 }}>
+    <strong style={{ color: "#a33b32" }}>
+      RECLAMO ABIERTO
+    </strong>
+
+    <p style={{ fontSize: 12 }}>
+      {activeClaim.reason}
+    </p>
+
+    <form action={resolverReclamo}>
+      <input
+        type="hidden"
+        name="order_id"
+        value={order.id}
+      />
+      <button type="submit" className="admin-action-button">
+        RESOLVER RECLAMO
+      </button>
+    </form>
+  </div>
+) : (
+  <form action={registrarReclamo} style={{ marginTop: 10 }}>
+    <input
+      type="hidden"
+      name="order_id"
+      value={order.id}
+    />
+    <input
+      type="text"
+      name="reason"
+      placeholder="Motivo del reclamo"
+      minLength={3}
+      maxLength={300}
+      required
+      aria-label={`Motivo del reclamo ${order.order_number}`}
+      style={{
+        width: "100%",
+        // padding: 8,
+        marginBottom: 6,
+        boxSizing: "border-box",
+      }}
+    />
+    <button type="submit" className="admin-action-button">
+      REGISTRAR RECLAMO
+    </button>
+  </form>
+)}
+
                     </td>
                   </tr>
                 );
@@ -302,4 +378,4 @@ export default async function HistorialPedidosPage({
       </section>
     </main>
   );
-}
+ }

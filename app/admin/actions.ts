@@ -666,3 +666,74 @@ export async function renovarReservaPedido(formData: FormData) {
 
   redirect(`/admin/pedidos/editar/${orderId}`);
 }
+
+export async function registrarReclamo(formData: FormData) {
+  const { supabase } = await requireAdmin();
+
+  const orderId = String(formData.get("order_id") || "").trim();
+  const reason = String(formData.get("reason") || "").trim();
+
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  if (!uuid.test(orderId)) {
+    throw new Error("Identificador de pedido inválido.");
+  }
+
+  if (reason.length < 3 || reason.length > 300) {
+    throw new Error("El motivo debe tener entre 3 y 300 caracteres.");
+  }
+
+  const { data: order, error: orderError } = await supabase
+    .from("orders")
+    .select("id")
+    .eq("id", orderId)
+    .maybeSingle();
+
+  if (orderError || !order) {
+    throw new Error("No se encontró el pedido.");
+  }
+
+  const { error } = await supabase
+    .from("order_privacy_claims")
+    .insert({
+      order_id: orderId,
+      reason,
+    });
+
+  if (error) {
+    throw new Error(
+      "No se pudo registrar el reclamo. Comprueba que no exista otro abierto."
+    );
+  }
+
+  revalidatePath("/admin/historial");
+}
+
+export async function resolverReclamo(formData: FormData) {
+  const { supabase } = await requireAdmin();
+
+  const orderId = String(formData.get("order_id") || "").trim();
+
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  if (!uuid.test(orderId)) {
+    throw new Error("Identificador de pedido inválido.");
+  }
+
+  const { data, error } = await supabase
+    .from("order_privacy_claims")
+    .update({
+      resolved_at: new Date().toISOString(),
+    })
+    .eq("order_id", orderId)
+    .is("resolved_at", null)
+    .select("id");
+
+  if (error || !data || data.length !== 1) {
+    throw new Error(
+      "No se pudo resolver el reclamo o ya estaba cerrado."
+    );
+  }
+
+  revalidatePath("/admin/historial");
+}
