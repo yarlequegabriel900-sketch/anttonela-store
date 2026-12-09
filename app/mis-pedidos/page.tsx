@@ -2,6 +2,7 @@
 "use client";
 
 import SeguimientoPedido from "@/app/mis-pedidos/SeguimientoPedido";
+import ReclamoPedido from "@/app/mis-pedidos/ReclamoPedido";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createClient } from "@/utils/client";
@@ -848,6 +849,14 @@ async function cerrarSesionCliente() {
                     >
                       VER DETALLE DEL PEDIDO
                     </Link>
+                  )}
+
+                  {local && (
+                    <ReclamoPedido
+                      orderId={order.order_id}
+                      requestKey={local.requestKey}
+                      status={order.status}
+                    />
                   )}
 
 

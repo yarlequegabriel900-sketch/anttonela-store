@@ -1,0 +1,86 @@
+"use client";
+
+import { useState } from "react";
+import { createClient } from "@/utils/client";
+
+export default function ReclamoPedido({
+  orderId,
+  requestKey,
+  status,
+}: {
+  orderId: string;
+  requestKey: string;
+  status: string;
+}) {
+  const [reason, setReason] = useState("");
+  const [message, setMessage] = useState("");
+  const [sending, setSending] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+
+  if (status !== "shipped") return null;
+
+  async function submitClaim(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSending(true);
+    setMessage("");
+
+    const supabase = createClient();
+    const { error } = await supabase.rpc("anttonela_presentar_reclamo", {
+      p_order_id: orderId,
+      p_request_key: requestKey,
+      p_reason: reason,
+      p_category: null,
+    });
+
+    setSending(false);
+    if (error) {
+      setMessage(
+        error.message.includes("ya tiene un reclamo")
+          ? "Este pedido ya tiene un reclamo registrado. Contacta a tu asesor para consultar su estado."
+          : "No se pudo registrar el reclamo. Verifica que el pedido esté enviado e inténtalo nuevamente."
+      );
+      return;
+    }
+
+    setSubmitted(true);
+    setMessage("Reclamo enviado. Tu asesor lo revisará desde el historial del pedido.");
+  }
+
+  return (
+    <section style={{ marginTop: 18, borderTop: "1px solid #e9dfd3", paddingTop: 14 }}>
+      <h3 style={{ margin: "0 0 8px", fontSize: 15 }}>¿Tienes un inconveniente?</h3>
+      {submitted ? (
+        <p role="status">{message}</p>
+      ) : (
+        <form onSubmit={submitClaim}>
+          <label htmlFor={`claim-${orderId}`}>Cuéntanos qué ocurrió</label>
+          <textarea
+            id={`claim-${orderId}`}
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+            minLength={3}
+            maxLength={2000}
+            required
+            rows={3}
+            style={{ display: "block", width: "100%", margin: "8px 0", boxSizing: "border-box" }}
+          />
+          <button
+            type="submit"
+            disabled={sending}
+            style={{
+              border: "1px solid #a88858",
+              background: "#30231c",
+              color: "#fff",
+              padding: "12px 18px",
+              fontWeight: 700,
+              cursor: sending ? "wait" : "pointer",
+            }}
+          >
+            {sending ? "ENVIANDO…" : "ENVIAR RECLAMO"}
+          </button>
+          {message && <p role="alert">{message}</p>}
+        </form>
+      )}
+    </section>
+  );
+}

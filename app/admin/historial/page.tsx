@@ -2,10 +2,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/utils/require-admin";
 import AdminSessionGuard from "../AdminSessionGuard";
 import "../admin.css";
-import {
-  registrarReclamo,
-  resolverReclamo,
-} from "../actions";
+import { resolverReclamo } from "../actions";
 const historyPath = "/admin/historial";
 const pageSize = 25;
 const openStatuses = ["pending", "reserved", "confirmed", "preparing"];
@@ -325,31 +322,9 @@ const claimsByOrder = new Map(
     </form>
   </div>
 ) : (
-  <form action={registrarReclamo} style={{ marginTop: 10 }}>
-    <input
-      type="hidden"
-      name="order_id"
-      value={order.id}
-    />
-    <input
-      type="text"
-      name="reason"
-      placeholder="Motivo del reclamo"
-      minLength={3}
-      maxLength={300}
-      required
-      aria-label={`Motivo del reclamo ${order.order_number}`}
-      style={{
-        width: "100%",
-        // padding: 8,
-        marginBottom: 6,
-        boxSizing: "border-box",
-      }}
-    />
-    <button type="submit" className="admin-action-button">
-      REGISTRAR RECLAMO
-    </button>
-  </form>
+  <span style={{ color: "#8b8178", fontSize: 12 }}>
+    Sin reclamo abierto del cliente
+  </span>
 )}
 
                     </td>
