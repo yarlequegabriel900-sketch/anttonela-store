@@ -102,9 +102,23 @@ export default function PrivacyPage() {
       <section>
         <h2>Conservación y acceso</h2>
         <p>
-          Los pedidos enviados y anulados permanecen en el historial del panel
-          administrativo. El DNI registrado al cotizar se conserva en los datos
-          del pedido y puede consultarse desde el detalle administrativo.
+          La ficha impresa acompaña tu paquete. Puedes usar el número de pedido que figura en ella
+          para consultar una compra o comunicar una incidencia a tu asesor.
+          Los pedidos enviados y anulados quedan en el historial de la tienda y en las hojas de gestión.
+        </p>
+        <p>
+          El plazo propuesto para el historial operativo es de hasta 24 meses desde la entrega
+          confirmada o la anulación. Comprende el número de pedido, productos, cantidades, importe
+          y fechas necesarios para atender consultas, cambios y reclamos. Si hay un reclamo abierto,
+          se conservarán los datos necesarios para atenderlo hasta su cierre. Los comprobantes y
+          sustentos tributarios se conservan durante los plazos legales que les correspondan.
+        </p>
+        <p>
+          El DNI completo se utiliza para gestionar el despacho, el recojo y las incidencias
+          que requieran identificar al destinatario. La propuesta prevé revisar su necesidad a
+          los 90 días de la entrega confirmada y retirarlo de las copias operativas cuando su uso
+          haya dejado de ser necesario. Estos plazos están pendientes de implementación en la
+          tienda y en las hojas de gestión.
         </p>
         <p>
           Los datos de cuenta y de pedidos se utilizan para prestar el servicio, atender consultas
