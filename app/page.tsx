@@ -1,3 +1,4 @@
+import { LegalLinks } from "./_legal/LegalPage";
 import Link from "next/link";
 
 
@@ -96,6 +97,7 @@ export default function Home() {
     atención y el envío directamente por WhatsApp.
   </p>
 </section>
+<footer><LegalLinks /></footer>
 </main>
 );
 }
