@@ -74,7 +74,8 @@ export default async function HistorialPedidosPage({
 
   let ordersQuery = supabase
     .from("orders")
-    .select("id, order_number, customer_id, customer_name, customer_phone, advisor_name, status, total, created_at, order_items(quantity_units)");
+    .select("id, order_number, customer_id, customer_name, customer_phone, advisor_name, status, total, created_at, order_items(quantity_units)")
+    .neq("customer_name", "Cliente anonimizado");
 
   if (estado) ordersQuery = ordersQuery.eq("status", estado);
   if (numero) ordersQuery = ordersQuery.eq("order_number", orderNumber);
