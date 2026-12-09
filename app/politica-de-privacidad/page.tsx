@@ -78,6 +78,14 @@ export default function PrivacyPage() {
           WhatsApp aplica su propia política de privacidad. Comparte el enlace privado solo con quien deba atender tu pedido.
         </p>
         <p>
+          Para presentar un reclamo, autorizas que el asesor use el número de
+          celular registrado en ese pedido para contactarte por llamada o WhatsApp,
+          aclarar la incidencia y comunicarte la solución. Usaremos ese número
+          únicamente para gestionar el reclamo y su seguimiento, no para publicidad.
+          Si eliges WhatsApp, podrás revisar el mensaje antes de enviarlo y WhatsApp
+          tratará tus datos conforme a su propia política de privacidad.
+        </p>
+        <p>
           Usamos Brevo SAS, empresa francesa, para enviar los correos de autenticación de tu cuenta.
           Brevo trata tu dirección de correo electrónico y el contenido del mensaje para entregarlo.
           Según nos informó Brevo para nuestra cuenta, sus bases de datos se alojan en la Unión Europea,

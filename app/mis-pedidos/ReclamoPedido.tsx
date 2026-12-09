@@ -11,6 +11,7 @@ export default function ReclamoPedido({
   status: string;
 }) {
   const [reason, setReason] = useState("");
+  const [contactConsent, setContactConsent] = useState(false);
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -57,6 +58,7 @@ export default function ReclamoPedido({
       p_order_id: orderId,
       p_reason: reason,
       p_category: null,
+      p_contact_consent: contactConsent,
     });
 
     setSending(false);
@@ -93,6 +95,28 @@ export default function ReclamoPedido({
             rows={3}
             style={{ display: "block", width: "100%", margin: "8px 0", boxSizing: "border-box" }}
           />
+          <label
+            style={{
+              display: "flex",
+              gap: 8,
+              alignItems: "flex-start",
+              margin: "10px 0 14px",
+              fontSize: 13,
+            }}
+          >
+            <input
+              type="checkbox"
+              checked={contactConsent}
+              onChange={(event) => setContactConsent(event.target.checked)}
+              required
+              style={{ marginTop: 3 }}
+            />
+            <span>
+              Autorizo que el asesor use el celular que registré en este pedido
+              para contactarme por llamada o WhatsApp y gestionar este reclamo.
+              Este permiso no incluye publicidad.
+            </span>
+          </label>
           <button
             type="submit"
             disabled={sending}
