@@ -1,7 +1,6 @@
 import { LegalLinks } from "@/app/_legal/LegalPage";
 import legalStyles from "@/app/_legal/legal.module.css";
 
-import Image from "next/image";
 import Link from "next/link";
 import styles from "./page.module.css";
 
@@ -69,32 +68,101 @@ export default function Home() {
         </Link>
       </header>
 
-      <section className={styles.storefront} id="colecciones" aria-labelledby="hero-title">
-        <div className={styles.storefrontIntro}>
-          <p className={styles.storefrontLocation}>Gamarra · Envíos a todo el Perú</p>
-          <h1 id="hero-title">Moda mayorista para tu tienda</h1>
-          <p>Elige tus modelos y cotiza con un asesor.</p>
-          <ul className={styles.storefrontMinimums}>
-            <li><strong>3 unidades</strong> por modelo</li>
-            <li><strong>12 unidades</strong> por pedido</li>
-          </ul>
-          <Link href="/catalogo" className={styles.storefrontButton}>Ver catálogo mayorista →</Link>
+      <section className={styles.hero} aria-labelledby="hero-title">
+        <div className={styles.heroContent}>
+          <div className={styles.heroText}>
+            <span className={styles.kicker}>COLECCIÓN ANTTONELA / 2026</span>
+
+            <h1 id="hero-title">
+              Moda que
+              <br />
+              impulsa
+              <br />
+              <em>tu negocio.</em>
+            </h1>
+
+            <p>
+              Descubre prendas seleccionadas para tu tienda.
+              Diseños actuales, variedad y atención mayorista
+              desde Gamarra para todo el Perú.
+            </p>
+
+            <Link href="/catalogo" className={styles.darkButton}>
+              DESCUBRIR COLECCIÓN
+              <span aria-hidden="true">↗</span>
+            </Link>
+
+            <span className={styles.heroFootnote}>
+              PRENDAS ANTTONELA — MODA PARA EMPRENDER
+            </span>
+          </div>
+
+          <div className={styles.heroArt} aria-label="Presentación editorial Anttonela">
+            <div className={styles.artCircle} />
+            <div className={styles.artPanel}>
+              <span className={styles.artTop}>ANTTONELA / EST. EN GAMARRA</span>
+              <div className={styles.artHeadline}>
+                <span>STYLE</span>
+                <em>FOR</em>
+                <span>EVERYONE.</span>
+              </div>
+              <span className={styles.artBottom}>THE WHOLESALE EDITION</span>
+            </div>
+            <span className={styles.artIndex}>EDITORIAL Nº 01</span>
+          </div>
         </div>
-        <nav className={styles.storefrontCollections} aria-label="Comprar por colección">
-          {collections.map((item, index) => (
-            <Link key={item.name} href={item.href} className={styles.storefrontTile}>
-              <Image
-                src={"/colecciones/" + item.className + ".webp"}
-                alt=""
-                fill
-                priority={index < 2}
-                sizes="(max-width: 760px) 45vw, 25vw"
-              />
-              <span>{item.name} <span aria-hidden="true">↗</span></span>
+
+        <div className={styles.heroBottom}>
+          <span>DISEÑO · VARIEDAD · ESTILO</span>
+          <a href="#colecciones">EXPLORAR CATEGORÍAS ↓</a>
+        </div>
+      </section>
+
+      <section className={styles.collections} id="colecciones">
+        <div className={styles.sectionHeading}>
+          <div>
+            <p className={styles.kicker}>EXPLORA ANTTONELA</p>
+            <h2>Nuestras colecciones</h2>
+          </div>
+          <Link href="/catalogo" className={styles.textLink}>
+            VER TODO EL CATÁLOGO ↗
+          </Link>
+        </div>
+
+        <div className={styles.collectionGrid}>
+
+{collections.map((item) => (
+  <Link
+    key={item.name}
+    href={item.href}
+    className={`${styles.collectionCard} ${styles[item.className]}`}
+  >
+
+              <div className={styles.collectionCardTop}>
+                <span>ANTTONELA / {item.number}</span>
+                <span aria-hidden="true">↗</span>
+              </div>
+              <div className={styles.collectionCardBottom}>
+                <span>{item.description}</span>
+                <h3>{item.name}</h3>
+              </div>
             </Link>
           ))}
-        </nav>
+        </div>
       </section>
+
+      <section className={styles.statement}>
+        <span className={styles.kicker}>NUESTRA FILOSOFÍA</span>
+        <p>
+          Más que prendas.
+          <br />
+          <em>Oportunidades para crecer.</em>
+        </p>
+        <span>
+          MODA MAYORISTA CON IDENTIDAD PROPIA.
+        </span>
+      </section>
+
       <section className={styles.wholesale} id="como-comprar">
         <div className={styles.sectionHeading}>
           <div>
