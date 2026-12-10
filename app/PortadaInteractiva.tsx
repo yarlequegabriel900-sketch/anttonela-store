@@ -19,18 +19,18 @@ export default function PortadaInteractiva() {
   return (
     <div className={styles.heroArt + " " + styles.portadaVideo}>
       <video ref={video} aria-label="Video de las colecciones de Prendas Anttonela"
-        poster="/colecciones/portada.webp" muted playsInline loop preload="metadata"
+        poster="/colecciones/campana-portada.webp" muted playsInline loop preload="metadata"
         onPlay={() => setReproduciendo(true)} onPause={() => setReproduciendo(false)}>
         <source src="/colecciones/campana-celular.mp4" media="(max-width: 640px)" type="video/mp4" />
         <source src="/colecciones/campana-escritorio.mp4" type="video/mp4" />
       </video>
-      <button className={styles.portadaPausa} type="button" onClick={() => {
+      <button className={styles.portadaPausa} type="button" aria-label={reproduciendo ? "Pausar video" : "Reproducir video"} onClick={() => {
         const reproductor = video.current;
         if (!reproductor) return;
         if (reproductor.paused) void reproductor.play().catch(() => {});
         else reproductor.pause();
       }}>
-        {reproduciendo ? "Pausar" : "Reproducir"}
+        <span aria-hidden="true">{reproduciendo ? "❚❚" : "▶"}</span>
       </button>
     </div>
   );
