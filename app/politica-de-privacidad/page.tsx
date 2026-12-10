@@ -18,8 +18,8 @@ export default function PrivacyPage() {
   return (
     <LegalPage title={title} description={description}>
       <aside className={styles.notice}>
-        Versión para revisión. Quedan por confirmar los bancos de datos y las
-        transferencias internacionales.
+        El banco de datos personales de clientes está inscrito en el Registro Nacional
+        de Protección de Datos Personales con el código PN-2026-765.
       </aside>
 
       <section>
