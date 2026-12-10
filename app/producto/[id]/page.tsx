@@ -1,4 +1,5 @@
 
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
@@ -48,17 +49,9 @@ export default async function ProductoPage({ params }: Props) {
     notFound();
   }
 
-  const { data: availableStockData, error: availableStockError } =
-    await supabase.rpc("get_available_stock", {
-      p_product_id: product.id,
-    });
-
-const stockERP = await consultarStockERP([product.code]);
-
-const availableStock = stockERP.get(
-  normalizarCodigoERP(product.code)
-);
-
+  const stock = consultarStockERP([product.code]).then(items =>
+    items.get(normalizarCodigoERP(product.code))
+  );
   const images = [...(product.product_images || [])].sort(
     (a, b) => a.sort_order - b.sort_order
   );
@@ -144,17 +137,9 @@ const availableStock = stockERP.get(
               <span className={styles.detailLabel}>
                 DISPONIBILIDAD
               </span>
-              <strong className={styles.detailValue}>
-                
-{availableStock === undefined
-  ? "Por confirmar"
-  : availableStock === 0
-    ? "Agotado"
-    : availableStock < 3
-      ? "No disponible para mayorista"
-      : `${availableStock} unidades`}
-
-              </strong>
+              <Suspense fallback={<strong className={styles.detailValue}>Consultando stock…</strong>}>
+                <Disponibilidad stock={stock} />
+              </Suspense>
             </div>
           </div>
 
@@ -169,39 +154,9 @@ const availableStock = stockERP.get(
           </div>
 
         
-<div className={styles.cartArea}>
-  {availableStock !== undefined && availableStock >= 3 ? (
-    <AddToCart
-      productId={product.id}
-      productCode={product.code}
-      productName={product.name}
-      priceDozen={Number(product.price_dozen)}
-      stockUnits={availableStock}
-      availableStock={availableStock}
-      imageUrl={images[0]?.image_url || null}
-    />
-  ) : (
-    <div
-      style={{
-        background: "#241b15",
-        color: "#ffffff",
-        padding: "18px",
-        textAlign: "center",
-        fontSize: 13,
-        fontWeight: 600,
-        letterSpacing: 2,
-      }}
-    >
-      {availableStock === undefined
-        ? "DISPONIBILIDAD POR CONFIRMAR"
-        : availableStock === 0
-          ? "PRODUCTO AGOTADO"
-          : "NO DISPONIBLE PARA MAYORISTA"}
-    </div>
-  )}
-</div>
-
-
+          <Suspense fallback={<p className={styles.cartArea}>Comprobando disponibilidad para cotizar…</p>}>
+            <CompraProducto stock={stock} producto={product} imagen={images[0]?.image_url ?? null} />
+          </Suspense>
           <p className={styles.note}>
             PRENDAS ANTTONELA · Atención mayorista y coordinación
             de pedidos mediante nuestros canales comerciales.
@@ -217,4 +172,30 @@ const availableStock = stockERP.get(
       </footer>
     </main>
   );
+}
+
+async function Disponibilidad({ stock }: { stock: Promise<number | undefined> }) {
+  const cantidad = await stock;
+  return <strong className={styles.detailValue}>
+    {cantidad === undefined ? "Por confirmar" : cantidad === 0 ? "Agotado" :
+      cantidad < 3 ? "No disponible para mayorista" : cantidad + " unidades"}
+  </strong>;
+}
+
+async function CompraProducto({ stock, producto, imagen }: {
+  stock: Promise<number | undefined>;
+  producto: { id: string; code: string; name: string; price_dozen: string | number };
+  imagen: string | null;
+}) {
+  const cantidad = await stock;
+  return <div className={styles.cartArea}>
+    {cantidad !== undefined && cantidad >= 3 ? (
+      <AddToCart productId={producto.id} productCode={producto.code}
+        productName={producto.name} priceDozen={Number(producto.price_dozen)}
+        stockUnits={cantidad} availableStock={cantidad} imageUrl={imagen} />
+    ) : (
+      <p>{cantidad === undefined ? "Disponibilidad por confirmar" :
+        cantidad === 0 ? "Producto agotado" : "No disponible para mayorista"}</p>
+    )}
+  </div>;
 }

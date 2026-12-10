@@ -283,7 +283,6 @@ const categoriaSeleccionada = categories.find(
     <Link
       key={producto.id}
       href={`/producto/${producto.id}`}
-      prefetch={false}
       className={styles.productCard}
       aria-label={`Ver ${producto.name}, código ${producto.code}`}
     >
