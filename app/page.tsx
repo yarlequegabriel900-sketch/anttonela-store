@@ -4,6 +4,7 @@ import legalStyles from "@/app/_legal/legal.module.css";
 import Link from "next/link";
 import { Suspense } from "react";
 import NovedadesInicio from "./NovedadesInicio";
+import PortadaInteractiva from "./PortadaInteractiva";
 import styles from "./page.module.css";
 
 
@@ -93,7 +94,7 @@ export default function Home() {
             </span>
           </div>
 
-          <div className={styles.heroArt} aria-hidden="true" />
+          <PortadaInteractiva />
         </div>
 
         <div className={styles.heroBottom}>

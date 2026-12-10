@@ -879,3 +879,35 @@
   .novedadesFotos { grid-auto-columns: 62%; gap: 10px; }
   .novedadesCabecera { margin-bottom: 14px; }
 }
+
+.refinedHero .portadaInteractiva {
+  z-index: 0;
+  overflow: hidden;
+  background: #baa08d;
+}
+.portadaEscena {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 420ms ease;
+  background: linear-gradient(115deg, #9f7f6d, #e7cdb7);
+}
+.portadaEscena[data-visible="true"] { opacity: 1; z-index: 1; }
+.portadaEscena img { object-fit: contain; object-position: 86% center; }
+.portadaEscena[data-colectiva="true"] img { object-fit: cover; object-position: center 38%; }
+.portadaMandos {
+  position: absolute; z-index: 2; right: 16px; bottom: 16px;
+  display: flex; gap: 6px; align-items: center;
+  color: #fff6eb; background: #2b1e19; padding: 4px 8px; border-radius: 6px;
+}
+.portadaMandos button {
+  color: inherit; background: transparent; border: 1px solid transparent;
+  min-width: 44px; min-height: 44px; padding: 0 6px; cursor: pointer;
+}
+.portadaMandos button:focus-visible { outline: 2px solid currentColor; }
+@media (max-width: 640px) {
+  .portadaEscena img { object-position: center; }
+  .portadaEscena[data-colectiva="true"] img { object-position: 64% 34%; }
+  .portadaMandos { right: 8px; bottom: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .portadaEscena { transition: none; } }
