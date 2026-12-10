@@ -2,7 +2,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type PointerEvent } from "react";
 import {
   canOptimizeProductImage,
   productImageSource,
@@ -26,6 +26,16 @@ export default function ProductGallery({
 }: Props) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [zoomOpen, setZoomOpen] = useState(false);
+
+  function moverZoom(event: PointerEvent<HTMLButtonElement>) {
+    if (event.pointerType !== "mouse") return;
+    const zona = event.currentTarget;
+    const { left, top, width, height } = zona.getBoundingClientRect();
+    if (!width || !height) return;
+    const x = Math.max(0, Math.min(100, 100 * (event.clientX - left) / width));
+    const y = Math.max(0, Math.min(100, 100 * (event.clientY - top) / height));
+    zona.parentElement?.style.setProperty("--zoom-origen", x + "% " + y + "%");
+  }
 
   const currentIndex = Math.min(
     activeIndex,
@@ -113,6 +123,8 @@ export default function ProductGallery({
         <button
           type="button"
           className={styles.zoomTrigger}
+          onPointerEnter={moverZoom}
+          onPointerMove={moverZoom}
           onClick={() => setZoomOpen(true)}
           aria-label="Ampliar fotografía"
         />

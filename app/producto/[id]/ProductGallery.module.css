@@ -16,6 +16,13 @@
   object-fit: contain;
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .stage:has(.zoomTrigger:hover) .mainImage {
+    transform: scale(1.8);
+    transform-origin: var(--zoom-origen, 50% 50%);
+  }
+}
+
 .zoomTrigger {
   position: absolute;
   inset: 0;
