@@ -384,3 +384,7 @@
   font-size: 16px;
 }
 .productCard { scroll-margin-top: 14px; }
+
+.catalogIntro .categoryFilters { margin-top: 16px; }
+.catalogIntro .categoryLink { border: 1px solid #cbb7a6; border-radius: 999px; }
+.catalogIntro .categoryLink[aria-current="page"] { background: #241b15; color: #fffaf3; }

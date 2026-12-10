@@ -324,3 +324,23 @@
     scroll-behavior: auto !important;
   }
 }
+
+.productLoading {
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: clamp(20px, 6vw, 90px);
+  padding: clamp(16px, 6vw, 90px);
+  background: #f5f0e9;
+}
+.loadingPhoto, .loadingDetails span {
+  background: #e9dfd3;
+  border: 1px solid #decec0;
+  border-radius: 4px;
+}
+.loadingPhoto { aspect-ratio: 4 / 5; }
+.loadingDetails { display: grid; align-content: start; gap: 20px; padding-top: 24px; }
+.loadingDetails span { height: 20px; width: 65%; }
+.loadingDetails span:first-child { height: 42px; width: 88%; }
+.loadingDetails span:last-child { width: 45%; }
+@media (max-width: 760px) { .productLoading { grid-template-columns: 1fr; align-content: start; } }

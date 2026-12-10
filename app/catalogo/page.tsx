@@ -193,12 +193,7 @@ const categoriaSeleccionada = categories.find(
             <button type="submit" className={styles.searchButton}>Buscar</button>
           </div>
           <div className={styles.catalogSelectors}>
-            <label>
-              Filtrar
-              <select name="categoria" defaultValue={categoriaSeleccionada?.slug ?? ""}>
-                {categorias.map(item => <option key={item.valor} value={item.valor}>{item.nombre}</option>)}
-              </select>
-            </label>
+            {categoriaSeleccionada && <input type="hidden" name="categoria" value={categoriaSeleccionada.slug} />}
             <label>
               Ordenar
               <select name="orden" defaultValue={orden}>
@@ -210,6 +205,19 @@ const categoriaSeleccionada = categories.find(
             </label>
           </div>
         </form>
+        <nav className={styles.categoryFilters} aria-label="Filtrar por colección">
+          {categorias.map(item => {
+            const query = new URLSearchParams();
+            if (busqueda) query.set("q", busqueda);
+            if (orden !== "novedades") query.set("orden", orden);
+            if (item.valor) query.set("categoria", item.valor);
+            const activa = item.valor === (categoriaSeleccionada?.slug ?? "");
+            return <Link key={item.valor} href={query.size ? "/catalogo?" + query : "/catalogo"}
+              className={styles.categoryLink} aria-current={activa ? "page" : undefined}>
+              {item.nombre}
+            </Link>;
+          })}
+        </nav>
       </section>
 
       <section className={styles.catalogResults}>
