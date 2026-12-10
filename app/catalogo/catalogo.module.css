@@ -366,19 +366,3 @@
     gap: 8px;
   }
 }
-
-.datosCompra {
-  display: grid;
-  align-content: start;
-  gap: 5px;
-  padding: 12px;
-  color: #241b15;
-  font-size: .82rem;
-  overflow-wrap: anywhere;
-}
-.datosCompra h2 { font-size: .98rem; line-height: 1.25; margin: 0; }
-.datosCompra strong { font-size: 1.05rem; }
-.codigoCompra { color: #695346; }
-.stockCompra { font-weight: 700; color: #345842; }
-.paginacion { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; margin-top: 24px; }
-.paginacion a { color: #241b15; padding: 12px; }
