@@ -194,7 +194,7 @@ export default function ImageUploader({ existentes }: {
 
     if (!image) return;
 
-    URL.revokeObjectURL(image.url);
+    if (image.file) URL.revokeObjectURL(image.url);
 
     syncImages(
       imagesRef.current.filter(
@@ -237,6 +237,9 @@ export default function ImageUploader({ existentes }: {
     <div className="admin-image-uploader">
       {existentes && <input type="hidden" name="image_order"
         value={JSON.stringify(previews.map(imagen => imagen.file ? "nueva" : imagen.id))} />}
+      {existentes?.filter(original => !previews.some(imagen => imagen.id === original.id)).map(imagen => (
+        <input key={imagen.id} type="hidden" name="removed_image_id" value={imagen.id} />
+      ))}
       <div style={{ marginBottom: 16 }}>
         <label
           htmlFor="anttonela-images"
@@ -392,10 +395,10 @@ export default function ImageUploader({ existentes }: {
                   </button>
 
                   <button
-                    type={image.file ? "button" : "submit"}
-                    form={image.file ? undefined : "eliminar-imagen-" + image.id}
+                    type="button"
                     disabled={busy}
-                    onClick={image.file ? () => removeImage(image.id) : undefined}
+                    onClick={() => removeImage(image.id)}
+                    aria-label={`Quitar imagen ${index + 1}`}
                     title="Eliminar imagen"
                     style={{ color: "#d9534f" }}
                   >

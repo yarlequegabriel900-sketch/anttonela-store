@@ -3,7 +3,6 @@ import { requireAdmin } from "@/utils/require-admin";
 import { notFound } from "next/navigation";
 import {
   actualizarProducto,
-  eliminarImagenProducto,
 } from "../../actions";
 import "../../admin.css";
 import { consultarStockERP, normalizarCodigoERP } from "@/utils/erp-stock";
@@ -207,24 +206,7 @@ if (categoriesError) {
           </div>
         </form>
 
-{product.product_images?.map((image) => (
-  <form
-    key={`eliminar-${image.id}`}
-    id={`eliminar-imagen-${image.id}`}
-    action={eliminarImagenProducto}
-  >
-    <input
-      type="hidden"
-      name="image_id"
-      value={image.id}
-    />
-    <input
-      type="hidden"
-      name="product_id"
-      value={product.id}
-    />
-  </form>
-))}
+
 
       </section>
     </div>

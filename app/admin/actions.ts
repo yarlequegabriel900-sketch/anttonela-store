@@ -63,9 +63,11 @@ if (categoryError || !category) {
     .from("product_images").select("id, sort_order").eq("product_id", id);
   if (errorFotos) throw new Error("No se pudieron consultar las fotos del producto.");
   const publicadas = orden.filter(clave => clave !== "nueva");
-  if (publicadas.length !== existentes.length ||
-      new Set(publicadas).size !== publicadas.length ||
-      existentes.some(foto => !publicadas.includes(foto.id)) ||
+  const retiradas = formData.getAll("removed_image_id").map(String);
+  const originales = new Set([...publicadas, ...retiradas]);
+  if (originales.size !== existentes.length ||
+      originales.size !== publicadas.length + retiradas.length ||
+      existentes.some(foto => !originales.has(foto.id)) ||
       orden.length - publicadas.length !== images.length) {
     throw new Error("La galería cambió. Recarga el producto antes de guardar.");
   }
@@ -111,6 +113,14 @@ if (categoryError || !category) {
     if (imageError) {
       await bucket.remove([filePath]);
       throw new Error("No se pudo guardar la imagen: " + imageError.message);
+    }
+  }
+
+  if (retiradas.length) {
+    const { data, error } = await supabase.from("product_images").delete()
+      .eq("product_id", id).in("id", retiradas).select("id");
+    if (error || data?.length !== retiradas.length) {
+      throw new Error("No se pudieron retirar todas las fotos seleccionadas.");
     }
   }
 
