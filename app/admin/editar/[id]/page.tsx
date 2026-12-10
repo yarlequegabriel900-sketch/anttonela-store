@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { requireAdmin } from "@/utils/require-admin";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import {
   actualizarProducto,
   eliminarImagenProducto,
 } from "../../actions";
 import "../../admin.css";
+import { consultarStockERP, normalizarCodigoERP } from "@/utils/erp-stock";
 import ImageUploader from "../../nuevo/ImageUploader";
 
 type Props = {
@@ -55,6 +56,8 @@ if (categoriesError) {
     `No se pudieron cargar las categorías: ${categoriesError.message}`
   );
 }
+
+  const stockERP = (await consultarStockERP([product.code])).get(normalizarCodigoERP(product.code));
 
   return (
   <main className="admin-new-product admin-edit-product">
@@ -164,60 +167,15 @@ if (categoriesError) {
   </label>
 </div>
 
-<div className="admin-edit-images">
-  <div className="admin-edit-images-heading">
-    <span>IMÁGENES DEL PRODUCTO</span>
-    <p>Imágenes actualmente publicadas para este producto.</p>
-  </div>
-
-  {product.product_images && product.product_images.length > 0 ? (
-    <div className="admin-edit-images-grid">
-      {product.product_images
-        .sort((a, b) => a.sort_order - b.sort_order)
-        .map((image, index) => (
-          <div className="admin-edit-image-card" key={image.id}>
-            <img
-              src={image.image_url}
-              alt={`${product.name} - imagen ${index + 1}`}
-            />
-
-           {index === 0 && (
-  <span className="admin-edit-image-main">
-    IMAGEN PRINCIPAL
-  </span>
-)}
-
-
-<button
-  type="submit"
-  form={`eliminar-imagen-${image.id}`}
-  className="admin-edit-image-delete"
-  title="Eliminar imagen"
->
-  🗑 ELIMINAR
-</button>
-
+          <div className="admin-edit-images">
+            <div className="admin-edit-images-heading">
+              <span>IMÁGENES DEL PRODUCTO</span>
+              <p>Ordena las fotos publicadas y nuevas juntas. La primera será la portada al guardar.</p>
+            </div>
+            <ImageUploader existentes={[...(product.product_images ?? [])]
+              .sort((a, b) => a.sort_order - b.sort_order)
+              .map(imagen => ({ id: imagen.id, url: imagen.image_url }))} />
           </div>
-        ))}
-    </div>
-  ) : (
-    <div className="admin-edit-images-empty">
-      Este producto todavía no tiene imágenes.
-    </div>
-  )}
-
-  <div className="admin-edit-add-images">
-    <div className="admin-edit-add-images-title">
-      <span>AGREGAR NUEVAS IMÁGENES</span>
-      <p>
-        Las imágenes seleccionadas se agregarán a las imágenes actuales del producto.
-      </p>
-    </div>
-
-    <ImageUploader />
-  </div>
-</div>
-
           <div className="admin-form-grid">
             <label>
               <span>Precio unitario</span>
@@ -231,17 +189,11 @@ if (categoriesError) {
               />
             </label>
 
-     <label>
-  <span>STOCK EN UNIDADES</span>
-  <input
-    type="number"
-    name="stock_units"
-    step="1"
-    min="0"
-    defaultValue={product.stock_units}
-    required
-  />
-</label>
+            <label>
+              <span>STOCK ERP EN UNIDADES</span>
+              <input readOnly value={stockERP ?? "No se pudo consultar"} />
+              <small>El stock se gestiona en el ERP.</small>
+            </label>
           </div>
 
           <div className="admin-form-actions">

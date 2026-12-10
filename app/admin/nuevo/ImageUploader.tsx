@@ -10,7 +10,7 @@ import {
 
 type PreviewImage = {
   id: string;
-  file: File;
+  file?: File;
   url: string;
 };
 
@@ -74,15 +74,17 @@ async function preparePhoto(file: File): Promise<File> {
   }
 }
 
-export default function ImageUploader() {
+export default function ImageUploader({ existentes }: {
+  existentes?: { id: string; url: string }[];
+} = {}) {
   const [previews, setPreviews] =
-    useState<PreviewImage[]>([]);
+    useState<PreviewImage[]>(existentes ?? []);
 
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
   const inputRef = useRef<HTMLInputElement>(null);
-  const imagesRef = useRef<PreviewImage[]>([]);
+  const imagesRef = useRef<PreviewImage[]>(existentes ?? []);
   const dragIndex = useRef<number | null>(null);
   const busyRef = useRef(false);
 
@@ -97,7 +99,7 @@ export default function ImageUploader() {
     const transfer = new DataTransfer();
 
     images.forEach((image) => {
-      transfer.items.add(image.file);
+      if (image.file) transfer.items.add(image.file);
     });
 
     input.files = transfer.files;
@@ -128,7 +130,7 @@ export default function ImageUploader() {
 
     try {
       const existingBytes = imagesRef.current.reduce(
-        (total, image) => total + image.file.size,
+        (total, image) => total + (image.file?.size ?? 0),
         0
       );
 
@@ -226,13 +228,15 @@ export default function ImageUploader() {
   useEffect(() => {
     return () => {
       imagesRef.current.forEach((image) => {
-        URL.revokeObjectURL(image.url);
+        if (image.file) URL.revokeObjectURL(image.url);
       });
     };
   }, []);
 
   return (
     <div className="admin-image-uploader">
+      {existentes && <input type="hidden" name="image_order"
+        value={JSON.stringify(previews.map(imagen => imagen.file ? "nueva" : imagen.id))} />}
       <div style={{ marginBottom: 16 }}>
         <label
           htmlFor="anttonela-images"
@@ -388,9 +392,10 @@ export default function ImageUploader() {
                   </button>
 
                   <button
-                    type="button"
+                    type={image.file ? "button" : "submit"}
+                    form={image.file ? undefined : "eliminar-imagen-" + image.id}
                     disabled={busy}
-                    onClick={() => removeImage(image.id)}
+                    onClick={image.file ? () => removeImage(image.id) : undefined}
                     title="Eliminar imagen"
                     style={{ color: "#d9534f" }}
                   >

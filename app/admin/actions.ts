@@ -45,22 +45,30 @@ if (categoryError || !category) {
   throw new Error("La categoría seleccionada no es válida.");
 }
   const priceDozen = Number(formData.get("price_dozen"));
- const stockUnits = Number(formData.get("stock_units"));
 
   if (!id || !code || !name) {
     throw new Error("Faltan datos obligatorios del producto.");
   }
-
-  if (
-   !Number.isFinite(stockUnits) ||
-priceDozen < 0 ||
-stockUnits < 0
-  ) {
-    throw new Error("Precio o stock inválido.");
+  if (!Number.isFinite(priceDozen) || priceDozen < 0) {
+    throw new Error("Precio inválido.");
   }
 
   const images = await prepareUploadedProductPhotos(formData);
+  const orden: unknown = JSON.parse(String(formData.get("image_order") ?? "null"));
+  if (!Array.isArray(orden) || orden.some(clave => typeof clave !== "string")) {
+    throw new Error("El orden de las imágenes no es válido.");
+  }
 
+  const { data: existentes, error: errorFotos } = await supabase
+    .from("product_images").select("id, sort_order").eq("product_id", id);
+  if (errorFotos) throw new Error("No se pudieron consultar las fotos del producto.");
+  const publicadas = orden.filter(clave => clave !== "nueva");
+  if (publicadas.length !== existentes.length ||
+      new Set(publicadas).size !== publicadas.length ||
+      existentes.some(foto => !publicadas.includes(foto.id)) ||
+      orden.length - publicadas.length !== images.length) {
+    throw new Error("La galería cambió. Recarga el producto antes de guardar.");
+  }
   // ACTUALIZAR DATOS DEL PRODUCTO
   const { error } = await supabase
     .from("products")
@@ -70,7 +78,6 @@ stockUnits < 0
   fabric,
   description,
   price_dozen: priceDozen,
-  stock_units: stockUnits,
   status,
   category_id: categoryId,
 })
@@ -80,65 +87,34 @@ stockUnits < 0
     throw new Error(`No se pudo actualizar el producto: ${error.message}`);
   }
 
-  // SI HAY NUEVAS IMÁGENES, BUSCAR EL ÚLTIMO ORDEN ACTUAL
-  if (images.length > 0) {
-    const { data: existingImages, error: existingImagesError } =
-      await supabase
-        .from("product_images")
-        .select("sort_order")
-        .eq("product_id", id)
-        .order("sort_order", { ascending: false })
-        .limit(1);
-
-    if (existingImagesError) {
-      throw new Error(
-        `No se pudieron consultar las imágenes actuales: ${existingImagesError.message}`
-      );
+  let nueva = 0;
+  for (let posicion = 0; posicion < orden.length; posicion++) {
+    const clave = orden[posicion];
+    if (clave !== "nueva") {
+      if (existentes.find(foto => foto.id === clave)?.sort_order === posicion) continue;
+      const { error } = await supabase.from("product_images")
+        .update({ sort_order: posicion }).eq("product_id", id).eq("id", clave);
+      if (error) throw new Error("No se pudo guardar el orden de las imágenes.");
+      continue;
     }
 
-    const nextSortOrder =
-      existingImages && existingImages.length > 0
-        ? existingImages[0].sort_order + 1
-        : 0;
-
-    // SUBIR NUEVAS IMÁGENES
-    for (let index = 0; index < images.length; index++) {
-      const filePath = `${id}/${crypto.randomUUID()}.webp`;
-
-      const { error: uploadError } = await supabase.storage
-        .from("product-images")
-        .upload(filePath, images[index], {
-          contentType: "image/webp",
-          cacheControl: "2592000",
-          upsert: false,
-        });
-
-      if (uploadError) {
-        throw new Error(
-          `Error al subir imagen: ${uploadError.message}`
-        );
-      }
-
-      const { data: publicUrlData } = supabase.storage
-        .from("product-images")
-        .getPublicUrl(filePath);
-
-      const { error: imageError } = await supabase
-        .from("product_images")
-        .insert({
-          product_id: id,
-          image_url: publicUrlData.publicUrl,
-          sort_order: nextSortOrder + index,
-        });
-
-      if (imageError) {
-        throw new Error(
-          `Error al guardar imagen: ${imageError.message}`
-        );
-      }
+    const filePath = id + "/" + crypto.randomUUID() + ".webp";
+    const bucket = supabase.storage.from("product-images");
+    const { error: uploadError } = await bucket.upload(filePath, images[nueva++], {
+      contentType: "image/webp", cacheControl: "2592000", upsert: false,
+    });
+    if (uploadError) throw new Error("No se pudo subir la imagen: " + uploadError.message);
+    const { data } = bucket.getPublicUrl(filePath);
+    const { error: imageError } = await supabase.from("product_images").insert({
+      product_id: id, image_url: data.publicUrl, sort_order: posicion,
+    });
+    if (imageError) {
+      await bucket.remove([filePath]);
+      throw new Error("No se pudo guardar la imagen: " + imageError.message);
     }
   }
 
+  revalidatePath("/producto/" + id);
   revalidatePath("/");
   revalidatePath("/catalogo");
   revalidatePath("/admin");
