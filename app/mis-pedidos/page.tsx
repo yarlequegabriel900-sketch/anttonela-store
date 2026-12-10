@@ -3,6 +3,7 @@
 
 import SeguimientoPedido from "@/app/mis-pedidos/SeguimientoPedido";
 import ReclamoPedido from "@/app/mis-pedidos/ReclamoPedido";
+import VolverACotizar from "@/app/mis-pedidos/VolverACotizar";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createClient } from "@/utils/client";
@@ -849,6 +850,10 @@ async function cerrarSesionCliente() {
                     >
                       VER DETALLE DEL PEDIDO
                     </Link>
+                  )}
+
+                  {signedIn && order.status === "shipped" && order.items.length > 0 && (
+                    <VolverACotizar items={order.items} />
                   )}
 
                   {signedIn && (
