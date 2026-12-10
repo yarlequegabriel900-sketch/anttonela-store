@@ -14,6 +14,7 @@ import styles from "./catalogo.module.css";
 type SearchParams = Promise<{
   q?: string;
   categoria?: string;
+  orden?: string;
 }>;
 
 function normalizar(texto: string) {
@@ -72,6 +73,8 @@ export default async function CatalogoPage({
   const busqueda = (params.q ?? "").trim().slice(0, 100);
   const termino = normalizar(busqueda);
   const categoria = params.categoria ?? "";
+  const orden = ["precio-menor", "precio-mayor", "nombre"].includes(params.orden ?? "") ? params.orden! : "novedades";
+  const regreso = new URLSearchParams({ q: busqueda, categoria, orden });
 
   const [categoriesResult, productsResult] = await Promise.allSettled([
     getCatalogCategories(),
@@ -118,6 +121,11 @@ const categoriaSeleccionada = categories.find(
     return coincideBusqueda && coincideCategoria;
   });
 
+  if (orden === "nombre") filtrados.sort((a, b) => a.name.localeCompare(b.name, "es-PE"));
+  if (orden === "precio-menor" || orden === "precio-mayor") {
+    const sentido = orden === "precio-menor" ? 1 : -1;
+    filtrados.sort((a, b) => sentido * (Number(a.price_dozen) - Number(b.price_dozen)));
+  }
   return (
     <main
       style={{
@@ -178,38 +186,29 @@ const categoriaSeleccionada = categories.find(
           Precios unitarios para compras mayoristas.
         </p>
 
-       <form
-  action="/catalogo"
-  method="GET"
-  className={styles.searchForm}
->
-        
-<input
-  type="search"
-  name="q"
-  defaultValue={busqueda}
-  placeholder="Buscar código, prenda o tela..."
-  aria-label="Buscar prendas"
-  className={styles.searchInput}
-/>
-
-
-          {categoria && (
-            <input
-              type="hidden"
-              name="categoria"
-              value={categoria}
-            />
-          )}
-
-       
-<button
-  type="submit"
-  className={styles.searchButton}
->
-  Buscar
-</button>
-
+        <form action="/catalogo" method="GET" className={styles.catalogControls}>
+          <div className={styles.catalogSearch}>
+            <input type="search" name="q" defaultValue={busqueda} maxLength={100}
+              placeholder="Código, prenda o tela" aria-label="Buscar prendas" className={styles.searchInput} />
+            <button type="submit" className={styles.searchButton}>Buscar</button>
+          </div>
+          <div className={styles.catalogSelectors}>
+            <label>
+              Filtrar
+              <select name="categoria" defaultValue={categoriaSeleccionada?.slug ?? ""}>
+                {categorias.map(item => <option key={item.valor} value={item.valor}>{item.nombre}</option>)}
+              </select>
+            </label>
+            <label>
+              Ordenar
+              <select name="orden" defaultValue={orden}>
+                <option value="novedades">Más recientes</option>
+                <option value="precio-menor">Menor precio</option>
+                <option value="precio-mayor">Mayor precio</option>
+                <option value="nombre">Nombre A–Z</option>
+              </select>
+            </label>
+          </div>
         </form>
       </section>
 
@@ -219,44 +218,6 @@ const categoriaSeleccionada = categories.find(
             No se pudieron cargar las categorías.
           </p>
         )}
-
-        <div
-          className={styles.categoryFilters}
-        >
-          {categorias.map((item) => {
-            const query = new URLSearchParams();
-
-            if (busqueda) query.set("q", busqueda);
-            if (item.valor) query.set("categoria", item.valor);
-
-            const url = query.toString()
-              ? `/catalogo?${query.toString()}`
-              : "/catalogo";
-
-            return (
-              <Link
-                key={item.valor || "todas"}
-                href={url}
-                className={styles.categoryLink}
-                style={{
-                borderRadius: 30,
-                  textDecoration: "none",
-                  background:
-                    categoria === item.valor
-                      ? "#241b15"
-                      : "#ffffff",
-                  color:
-                    categoria === item.valor
-                      ? "#ffffff"
-                      : "#241b15",
-                  border: "1px solid #ddcfbd",
-                }}
-              >
-                {item.nombre}
-              </Link>
-            );
-          })}
-        </div>
 
         <p style={{ marginBottom: 24 }}>
           {error
@@ -282,7 +243,8 @@ const categoriaSeleccionada = categories.find(
   return (
     <Link
       key={producto.id}
-      href={`/producto/${producto.id}`}
+      id={`prenda-${producto.id}`}
+      href={`/producto/${producto.id}?${regreso.toString()}`}
       className={styles.productCard}
       aria-label={`Ver ${producto.name}, código ${producto.code}`}
     >

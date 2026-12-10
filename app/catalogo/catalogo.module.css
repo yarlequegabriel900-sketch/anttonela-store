@@ -366,3 +366,21 @@
     gap: 8px;
   }
 }
+
+.catalogControls { display: grid; gap: 12px; max-width: 680px; }
+.catalogSearch { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.catalogSearch input { width: 100%; min-width: 0; font-size: 16px; }
+.catalogSelectors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.catalogSelectors label { display: grid; gap: 4px; color: #493327; font-weight: 600; }
+.catalogSelectors select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid #cbb7a6;
+  border-radius: 6px;
+  background: #fffaf3;
+  color: #241b15;
+  font-size: 16px;
+}
+.productCard { scroll-margin-top: 14px; }

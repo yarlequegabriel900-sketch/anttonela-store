@@ -15,14 +15,21 @@ import {
   normalizarCodigoERP,
 } from "@/utils/erp-stock";
 type Props = {
+  searchParams: Promise<{ q?: string; categoria?: string; orden?: string }>;
   params: Promise<{
     id: string;
   }>;
 };
 
-export default async function ProductoPage({ params }: Props) {
+export default async function ProductoPage({ params, searchParams }: Props) {
   const { id } = await params;
 
+  const filtros = await searchParams;
+  const regreso = new URLSearchParams();
+  for (const [clave, valor] of Object.entries(filtros)) {
+    if (["q", "categoria", "orden"].includes(clave) && typeof valor === "string") regreso.set(clave, valor);
+  }
+  const catalogoHref = regreso.size ? "/catalogo?" + regreso.toString() + "#prenda-" + encodeURIComponent(id) : "/catalogo";
   const supabase = await createClient();
 
   const { data: product, error } = await supabase
@@ -81,7 +88,7 @@ export default async function ProductoPage({ params }: Props) {
       <div className={styles.breadcrumb}>
         <Link href="/">INICIO</Link>
         <span>/</span>
-        <Link href="/catalogo">CATÁLOGO</Link>
+        <Link href={catalogoHref}>VOLVER AL CATÁLOGO</Link>
         <span>/</span>
         <span>{product.code}</span>
       </div>
@@ -166,7 +173,7 @@ export default async function ProductoPage({ params }: Props) {
 
       <footer className={styles.footer}>
         <span>PRENDAS ANTTONELA — MODA PARA EMPRENDER</span>
-        <Link href="/catalogo">
+        <Link href={catalogoHref}>
           SEGUIR EXPLORANDO ↗
         </Link>
       </footer>
