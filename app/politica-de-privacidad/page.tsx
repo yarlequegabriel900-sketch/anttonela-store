@@ -124,17 +124,19 @@ export default function PrivacyPage() {
         </p>
         <p>
           El DNI completo se utiliza para gestionar el despacho, el recojo y las incidencias
-          que requieran identificar al destinatario. A los 90 días del registro del envío,
-          revisaremos si todavía necesitamos tu DNI completo para ese pedido. Si hace falta para
-          un recojo o reclamo pendiente, lo conservaremos hasta resolverlo. Cuando deje de ser
-          necesario, lo retiraremos de las copias operativas de ese pedido.
+          que requieran identificar al destinatario. La tienda revisa cada día los pedidos
+          enviados y retira el DNI de sus copias operativas en Supabase y SALIDAS WEB cuando
+          han transcurrido 90 días desde el registro del envío. Para los pedidos anulados antes
+          del despacho, la revisión diaria aplica desde el cierre de la anulación.
+          Si hay un reclamo abierto o una devolución registrada como pendiente, se conserva
+          el DNI hasta que se resuelva.
         </p>
         <p>
-          Si tu pedido se anula antes del despacho, retiraremos el DNI completo de sus copias
-          operativas al cerrar la anulación. Si hay una devolución o un reclamo que requiere
-          ese dato, lo retiraremos cuando se resuelva. Esta medida se aplica a cada pedido por
-          separado. La aplicación de estas reglas en la base de datos de la tienda y en las
-          hojas de gestión está pendiente.
+          Al cumplirse los 12 meses, se retiran los datos de identificación y contacto
+          del historial operativo del pedido en Supabase y SALIDAS WEB. Se conservan las
+          líneas de productos, cantidades e importes necesarios para el registro comercial.
+          Si hay un reclamo abierto o una devolución registrada como pendiente, se conservan
+          los datos necesarios hasta que se resuelva.
         </p>
         <p>
           Los datos de cuenta y de pedidos se utilizan para prestar el servicio, atender consultas
