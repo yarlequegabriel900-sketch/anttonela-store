@@ -19,3 +19,16 @@
   .tarjeta:not(:hover):not(:focus-within) :is(.anterior, .siguiente, .contador) { opacity: 0; }
 }
 .tarjeta :is(a, button):focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .tarjeta:hover, .tarjeta:focus-within { z-index: 2; }
+  .tarjeta:hover .foto, .tarjeta:focus-within .foto {
+    transform: scale(1.045);
+    box-shadow: 0 8px 22px rgb(57 39 31 / 20%);
+  }
+  .foto { transition: transform 180ms ease, box-shadow 180ms ease; background: #eee4da; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .foto { transition: none; }
+  .tarjeta:hover .foto, .tarjeta:focus-within .foto { transform: none; }
+}
