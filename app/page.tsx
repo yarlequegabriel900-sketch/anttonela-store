@@ -68,48 +68,30 @@ export default function Home() {
         </Link>
       </header>
 
-      <section className={styles.hero} aria-labelledby="hero-title">
+      <section className={styles.hero + " " + styles.refinedHero} aria-labelledby="hero-title">
         <div className={styles.heroContent}>
           <div className={styles.heroText}>
             <span className={styles.kicker}>COLECCIÓN ANTTONELA / 2026</span>
 
             <h1 id="hero-title">
-              Moda que
-              <br />
-              impulsa
-              <br />
-              <em>tu negocio.</em>
+              Moda que impulsa <em>tu negocio.</em>
             </h1>
 
             <p>
-              Descubre prendas seleccionadas para tu tienda.
-              Diseños actuales, variedad y atención mayorista
-              desde Gamarra para todo el Perú.
+              Moda mayorista desde Gamarra. Elige tus prendas y cotiza con un asesor.
             </p>
 
             <Link href="/catalogo" className={styles.darkButton}>
-              DESCUBRIR COLECCIÓN
+              Ver catálogo mayorista
               <span aria-hidden="true">↗</span>
             </Link>
 
             <span className={styles.heroFootnote}>
-              PRENDAS ANTTONELA — MODA PARA EMPRENDER
+              Mínimo 3 unidades por modelo · 12 por pedido
             </span>
           </div>
 
-          <div className={styles.heroArt} aria-label="Presentación editorial Anttonela">
-            <div className={styles.artCircle} />
-            <div className={styles.artPanel}>
-              <span className={styles.artTop}>ANTTONELA / EST. EN GAMARRA</span>
-              <div className={styles.artHeadline}>
-                <span>STYLE</span>
-                <em>FOR</em>
-                <span>EVERYONE.</span>
-              </div>
-              <span className={styles.artBottom}>THE WHOLESALE EDITION</span>
-            </div>
-            <span className={styles.artIndex}>EDITORIAL Nº 01</span>
-          </div>
+          <div className={styles.heroArt} aria-hidden="true" />
         </div>
 
         <div className={styles.heroBottom}>
