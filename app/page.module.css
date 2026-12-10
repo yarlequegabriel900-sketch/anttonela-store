@@ -928,3 +928,37 @@
 @media (max-width: 640px) {
   .refinedHero .portadaVideo video { width: 100%; aspect-ratio: 4 / 3; }
 }
+
+.refinedHero .heroContent:has(.portadaVideo) {
+  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+  align-items: center;
+  min-height: 0;
+  gap: clamp(16px, 3vw, 48px);
+  background: #2b1e19;
+}
+.refinedHero .portadaVideo {
+  position: relative;
+  inset: auto;
+  min-width: 0;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  background: #b49985;
+  display: block;
+}
+.refinedHero .portadaVideo video { width: 100%; height: 100%; aspect-ratio: auto; }
+.portadaPausa {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 1px solid #f4e7d7;
+  border-radius: 4px;
+  background: #2b1e19;
+  color: #fff6eb;
+  cursor: pointer;
+}
+@media (max-width: 640px) {
+  .refinedHero .heroContent:has(.portadaVideo) { grid-template-columns: 1fr; gap: 0; }
+  .refinedHero .portadaVideo { aspect-ratio: 1 / 1; }
+}
