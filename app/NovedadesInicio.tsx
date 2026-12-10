@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { canOptimizeProductImage, productImageSource } from "@/utils/product-image";
 import styles from "./page.module.css";
+import ControlesNovedades from "./ControlesNovedades";
 
 const consultarNovedades = unstable_cache(async () => {
   const db = createClient(
@@ -36,9 +37,12 @@ export default async function NovedadesInicio() {
     <section className={styles.novedadesInicio} aria-labelledby="novedades-titulo">
       <div className={styles.novedadesCabecera}>
         <h2 id="novedades-titulo">Recién llegados</h2>
-        <Link className={styles.textLink} href="/catalogo?orden=novedades">Ver catálogo ↗</Link>
+        <div className={styles.novedadesAcciones}>
+          <Link className={styles.textLink} href="/catalogo?orden=novedades">Ver catálogo ↗</Link>
+          <ControlesNovedades />
+        </div>
       </div>
-      <ul className={styles.novedadesFotos}>
+      <ul id="novedades-fotos" className={styles.novedadesFotos}>
         {novedades.map(prenda => (
           <li key={prenda.id}>
             <Link id={"novedad-" + prenda.id} href={"/producto/" + prenda.id + "?origen=inicio"}
