@@ -3,7 +3,7 @@ import legalStyles from "@/app/_legal/legal.module.css";
 
 import { createClient } from "@supabase/supabase-js";
 import { unstable_cache } from "next/cache";
-import Image from "next/image";
+import TarjetaFotos from "@/app/TarjetaFotos";
 import Link from "next/link";
 import { canOptimizeProductImage, productImageSource } from "@/utils/product-image";
 import styles from "./catalogo.module.css";
@@ -55,12 +55,12 @@ const getCatalogProducts = unstable_cache(
       .eq("status", "published")
       .order("created_at", { ascending: false })
       .order("sort_order", { referencedTable: "product_images" })
-      .limit(1, { referencedTable: "product_images" })
+      .limit(4, { referencedTable: "product_images" })
       .throwOnError();
 
     return data;
   },
-  ["public-catalog-products"],
+  ["public-catalog-products-fotos"],
   { revalidate: 60 }
 );
 
@@ -241,41 +241,17 @@ const categoriaSeleccionada = categories.find(
 ) : (
   <div className={styles.productGrid}>
 
-{filtrados.map((producto) => {
-  const original = producto.product_images?.[0]?.image_url;
-
-  const imagen = original
-    ? productImageSource(original)
-    : undefined;
-
-  return (
-    <Link
-      key={producto.id}
-      id={`prenda-${producto.id}`}
-      href={`/producto/${producto.id}?${regreso.toString()}`}
-      className={styles.productCard}
-      aria-label={`Ver ${producto.name}, código ${producto.code}`}
-    >
-      <div className={styles.imageFrame}>
-        {imagen ? (
-          <Image
-            src={imagen}
-            alt={producto.name}
-            fill
-            sizes="(max-width: 760px) 50vw, (max-width: 1100px) 33vw, 25vw"
-            loading="lazy"
-            unoptimized={!canOptimizeProductImage(imagen)}
-            className={styles.productImage}
-          />
-        ) : (
-          <div className={styles.imageFallback}>
-            Imagen próximamente
-          </div>
-        )}
-      </div>
-    </Link>
-  );
-})}
+{filtrados.map(producto => (
+  <TarjetaFotos key={producto.id} id={`prenda-${producto.id}`}
+    href={`/producto/${producto.id}?${regreso.toString()}`}
+    nombre={producto.name}
+    fotos={(producto.product_images ?? []).flatMap(foto => {
+      if (!foto.image_url) return [];
+      const src = productImageSource(foto.image_url);
+      return [{ src, optimizar: canOptimizeProductImage(src) }];
+    })}
+    sizes="(max-width: 760px) 50vw, (max-width: 1100px) 33vw, 25vw" />
+))}
 
 
           </div>

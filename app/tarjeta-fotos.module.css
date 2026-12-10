@@ -1,0 +1,21 @@
+.tarjeta { position: relative; min-width: 0; aspect-ratio: 4 / 5; background: #eee4da; scroll-margin-top: 14px; }
+.foto { position: absolute; inset: 0; display: grid; place-items: center; }
+.foto img { object-fit: contain; }
+.sinFoto { color: #594437; padding: 12px; text-align: center; }
+.anterior, .siguiente {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  display: grid; place-items: center; width: 44px; height: 44px;
+  border-radius: 50%; border: 1px solid #d4bfae; background: #fff7ee;
+  color: #39271f; font-size: 24px; line-height: 1; cursor: pointer;
+}
+.anterior { left: 6px; }
+.siguiente { right: 6px; }
+.contador {
+  position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+  padding: 3px 8px; border-radius: 999px; background: #fff7ee; color: #39271f;
+  font-size: 12px; pointer-events: none;
+}
+@media (hover: hover) {
+  .tarjeta:not(:hover):not(:focus-within) :is(.anterior, .siguiente, .contador) { opacity: 0; }
+}
+.tarjeta :is(a, button):focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
