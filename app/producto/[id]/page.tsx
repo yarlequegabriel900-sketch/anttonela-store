@@ -15,7 +15,7 @@ import {
   normalizarCodigoERP,
 } from "@/utils/erp-stock";
 type Props = {
-  searchParams: Promise<{ q?: string; categoria?: string; orden?: string }>;
+  searchParams: Promise<{ q?: string; categoria?: string; orden?: string; origen?: string }>;
   params: Promise<{
     id: string;
   }>;
@@ -88,7 +88,9 @@ export default async function ProductoPage({ params, searchParams }: Props) {
       <div className={styles.breadcrumb}>
         <Link href="/">INICIO</Link>
         <span>/</span>
-        <Link href={catalogoHref}>VOLVER AL CATÁLOGO</Link>
+        {filtros.origen === "inicio" ? (
+          <Link href={"/#novedad-" + encodeURIComponent(id)}>VOLVER A RECIÉN LLEGADOS</Link>
+        ) : <Link href={catalogoHref}>VOLVER AL CATÁLOGO</Link>}
         <span>/</span>
         <span>{product.code}</span>
       </div>

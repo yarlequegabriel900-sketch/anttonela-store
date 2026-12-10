@@ -2,6 +2,8 @@ import { LegalLinks } from "@/app/_legal/LegalPage";
 import legalStyles from "@/app/_legal/legal.module.css";
 
 import Link from "next/link";
+import { Suspense } from "react";
+import NovedadesInicio from "./NovedadesInicio";
 import styles from "./page.module.css";
 
 
@@ -132,6 +134,8 @@ export default function Home() {
           ))}
         </div>
       </section>
+
+      <Suspense fallback={null}><NovedadesInicio /></Suspense>
 
       <section className={styles.statement}>
         <span className={styles.kicker}>NUESTRA FILOSOFÍA</span>

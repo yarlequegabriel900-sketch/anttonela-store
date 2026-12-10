@@ -845,3 +845,16 @@
   .refinedHero .heroText { width: 100%; max-width: none; }
   .refinedHero .heroText h1 { font-size: clamp(32px, 8.5vw, 46px); }
 }
+
+.novedadesInicio { padding: clamp(24px, 5vw, 72px) 5%; background: #f7efe6; color: #291c16; }
+.novedadesCabecera { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.novedadesCabecera h2 { font-family: Georgia, serif; font-weight: 400; font-size: clamp(30px, 4vw, 52px); margin: 0; }
+.novedadesFotos { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; list-style: none; padding: 0; margin: 0; }
+.novedadesFotos a { display: block; position: relative; aspect-ratio: 4 / 5; background: #e9dfd3; scroll-margin-top: 12px; }
+.novedadesFotos img { object-fit: contain; }
+.novedadesFotos a:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+@media (max-width: 1000px) {
+  .novedadesFotos { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 30%; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 8px; }
+  .novedadesFotos li { scroll-snap-align: start; }
+}
+@media (max-width: 640px) { .novedadesFotos { grid-auto-columns: 72%; } }
