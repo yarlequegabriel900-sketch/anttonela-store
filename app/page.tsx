@@ -1,6 +1,7 @@
 import { LegalLinks } from "@/app/_legal/LegalPage";
 import legalStyles from "@/app/_legal/legal.module.css";
 
+import Image from "next/image";
 import Link from "next/link";
 import styles from "./page.module.css";
 
@@ -88,30 +89,19 @@ export default function Home() {
             </p>
 
             <Link href="/catalogo" className={styles.darkButton}>
-              DESCUBRIR COLECCIÓN
+              VER CATÁLOGO MAYORISTA
               <span aria-hidden="true">↗</span>
             </Link>
 
             <span className={styles.heroFootnote}>
-              PRENDAS ANTTONELA — MODA PARA EMPRENDER
+              Desde 3 unidades por modelo · 12 unidades por pedido
             </span>
           </div>
 
-          <div className={styles.heroArt} aria-label="Presentación editorial Anttonela">
-            <div className={styles.artCircle} />
-            <div className={styles.artPanel}>
-              <span className={styles.artTop}>ANTTONELA / EST. EN GAMARRA</span>
-              <div className={styles.artHeadline}>
-                <span>STYLE</span>
-                <em>FOR</em>
-                <span>EVERYONE.</span>
-              </div>
-              <span className={styles.artBottom}>THE WHOLESALE EDITION</span>
-            </div>
-            <span className={styles.artIndex}>EDITORIAL Nº 01</span>
+          <div className={styles.featuredPhoto}>
+            <Image src="/colecciones/portada.webp" alt="Prendas de la colección mayorista Anttonela" fill priority sizes="(max-width: 760px) 100vw, 50vw" />
           </div>
         </div>
-
         <div className={styles.heroBottom}>
           <span>DISEÑO · VARIEDAD · ESTILO</span>
           <a href="#colecciones">EXPLORAR CATEGORÍAS ↓</a>

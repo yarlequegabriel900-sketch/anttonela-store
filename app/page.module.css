@@ -795,3 +795,15 @@
     line-height: 1;
   }
 }
+
+.featuredPhoto {
+  position: relative;
+  min-width: 0;
+  min-height: 340px;
+  overflow: hidden;
+  border-radius: 8px;
+}
+.featuredPhoto img { object-fit: cover; }
+@media (max-width: 760px) {
+  .featuredPhoto { min-height: 0; aspect-ratio: 4 / 3; }
+}

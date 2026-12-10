@@ -6,6 +6,8 @@ import { unstable_cache } from "next/cache";
 import Image from "next/image";
 import Link from "next/link";
 import { canOptimizeProductImage, productImageSource } from "@/utils/product-image";
+import { consultarStockERP, normalizarCodigoERP } from "@/utils/erp-stock";
+import { MINIMO_POR_CODIGO, MINIMO_POR_PEDIDO, precioUnitarioMayorista } from "@/utils/pricing";
 import styles from "./catalogo.module.css";
 
 
@@ -13,6 +15,7 @@ import styles from "./catalogo.module.css";
 
 type SearchParams = Promise<{
   q?: string;
+  pagina?: string;
   categoria?: string;
 }>;
 
@@ -118,6 +121,18 @@ const categoriaSeleccionada = categories.find(
     return coincideBusqueda && coincideCategoria;
   });
 
+  const porPagina = 24;
+  const paginas = Math.max(1, Math.ceil(filtrados.length / porPagina));
+  const pagina = Math.min(paginas, Math.max(1, Number.parseInt(params.pagina ?? "", 10) || 1));
+  const visibles = filtrados.slice((pagina - 1) * porPagina, pagina * porPagina);
+  const stock = visibles.length ? await consultarStockERP(visibles.map(p => p.code)) : new Map<string, number>();
+
+  function urlPagina(numero: number) {
+    const query = new URLSearchParams({ pagina: String(numero) });
+    if (busqueda) query.set("q", busqueda);
+    if (categoria) query.set("categoria", categoria);
+    return "/catalogo?" + query.toString();
+  }
   return (
     <main
       style={{
@@ -175,7 +190,7 @@ const categoriaSeleccionada = categories.find(
 
         <p>
           Encuentra prendas por código, nombre o tela.
-          Precios unitarios para compras mayoristas.
+          Mínimo {MINIMO_POR_CODIGO} unidades por modelo y {MINIMO_POR_PEDIDO} unidades por pedido.
         </p>
 
        <form
@@ -272,7 +287,9 @@ const categoriaSeleccionada = categories.find(
 ) : (
   <div className={styles.productGrid}>
 
-{filtrados.map((producto) => {
+{visibles.map((producto) => {
+  const unidades = stock.get(normalizarCodigoERP(producto.code));
+  const precio = Number(producto.price_dozen);
   const original = producto.product_images?.[0]?.image_url;
 
   const imagen = original
@@ -304,12 +321,34 @@ const categoriaSeleccionada = categories.find(
           </div>
         )}
       </div>
+      <div className={styles.datosCompra}>
+        <span className={styles.codigoCompra}>{producto.code}</span>
+        <h2>{producto.name}</h2>
+        {precio > 0 ? (
+          <>
+            <strong>S/ {precio.toFixed(2)} / un.</strong>
+            <span>Desde 12 del mismo modelo</span>
+            <span>S/ {precioUnitarioMayorista(precio, MINIMO_POR_CODIGO).toFixed(2)} / un. de 3 a 11</span>
+          </>
+        ) : <span>Consulta el precio</span>}
+        <span className={styles.stockCompra}>
+          {unidades === undefined ? "Stock por confirmar" : unidades === 0 ? "Agotado" :
+            unidades < MINIMO_POR_CODIGO ? "Stock menor al mínimo" : unidades + " unidades disponibles"}
+        </span>
+      </div>
     </Link>
   );
 })}
 
 
           </div>
+        )}
+        {paginas > 1 && (
+          <nav className={styles.paginacion} aria-label="Páginas del catálogo">
+            {pagina > 1 && <Link href={urlPagina(pagina - 1)} prefetch={false}>Anterior</Link>}
+            <span>Página {pagina} de {paginas}</span>
+            {pagina < paginas && <Link href={urlPagina(pagina + 1)} prefetch={false}>Siguiente</Link>}
+          </nav>
         )}
       </section>
       <footer className={legalStyles.footer}><LegalLinks /></footer>
