@@ -911,3 +911,20 @@
   .portadaMandos { right: 8px; bottom: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { .portadaEscena { transition: none; } }
+
+.refinedHero .portadaVideo {
+  z-index: 0;
+  display: flex;
+  justify-content: flex-end;
+  background: linear-gradient(110deg, #674d40, #c5a68f);
+}
+.portadaVideo video {
+  display: block;
+  width: 56%;
+  height: 100%;
+  object-fit: contain;
+  background: #b49985;
+}
+@media (max-width: 640px) {
+  .refinedHero .portadaVideo video { width: 100%; aspect-ratio: 4 / 3; }
+}
