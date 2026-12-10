@@ -2,7 +2,7 @@
 
 import Image, { getImageProps } from "next/image";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useRef, useState, type PointerEvent } from "react";
 import styles from "./tarjeta-fotos.module.css";
 
 type Foto = { src: string; optimizar: boolean };
@@ -43,8 +43,19 @@ export default function TarjetaFotos({ id, href, nombre, fotos, sizes }: {
     if (fotos.length > 1) void preparar((objetivo.current + 1) % fotos.length).catch(() => {});
   }
 
-  async function cambiar(paso: number) {
-    const destino = (objetivo.current + paso + fotos.length) % fotos.length;
+  function mostrarVistaAlterna(event: PointerEvent<HTMLDivElement>) {
+    if (event.pointerType === "mouse" && fotos.length > 1) void mostrarFoto(1);
+  }
+
+  function volverAPortada(event: PointerEvent<HTMLDivElement>) {
+    if (event.pointerType !== "mouse") return;
+    solicitud.current++;
+    objetivo.current = 0;
+    setIndice(0);
+    setCargando(false);
+  }
+
+  async function mostrarFoto(destino: number) {
     objetivo.current = destino;
     const turno = ++solicitud.current;
     setCargando(true);
@@ -61,8 +72,13 @@ export default function TarjetaFotos({ id, href, nombre, fotos, sizes }: {
     }
   }
 
+  function cambiar(paso: number) {
+    return mostrarFoto((objetivo.current + paso + fotos.length) % fotos.length);
+  }
+
   return (
-    <div id={id} className={styles.tarjeta} onPointerEnter={anticipar} onFocus={anticipar}>
+    <div id={id} className={styles.tarjeta} onPointerEnter={mostrarVistaAlterna}
+      onPointerLeave={volverAPortada} onFocus={anticipar}>
       <Link href={href} className={styles.foto} aria-label={"Ver " + nombre}>
         {foto ? (
           <Image src={foto.src} alt={nombre} fill sizes={sizes}
