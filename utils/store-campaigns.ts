@@ -52,6 +52,7 @@ export type CampaignSlide = {
   href: string;
   label: string;
   poster: string;
+  photos?: string[];
   video?: string;
 };
 
@@ -64,7 +65,7 @@ export async function getCampaignSlides(campaigns: Campaign[]): Promise<Campaign
     .eq("status", "published")
     .in("id", ids)
     .order("sort_order", { referencedTable: "product_images" })
-    .limit(1, { referencedTable: "product_images" });
+    .limit(3, { referencedTable: "product_images" });
 
   if (error) console.error("No se pudieron consultar las prendas de campaña", error.code);
   const products = new Map((data ?? []).map((product) => [product.id, product]));
@@ -82,15 +83,19 @@ export async function getCampaignSlides(campaigns: Campaign[]): Promise<Campaign
     };
     const featured = campaign.product_ids.flatMap((id) => {
       const product = products.get(id);
-      const image = product?.product_images[0]?.image_url;
-      if (!product || !image) return [];
+      if (!product) return [];
+      const photos = [...new Set(product.product_images.flatMap(({ image_url }) =>
+        image_url ? [productImageSource(image_url, "detail")] : []
+      ))];
+      if (!photos.length) return [];
       return [{
         id: campaign.slug + "/" + id,
         title: product.name,
         notice: "Modelo " + product.code,
         href: "/producto/" + encodeURIComponent(id) + query,
         label: "Ver prenda",
-        poster: productImageSource(image, "detail"),
+        poster: photos[0],
+        photos,
       }];
     });
     return [cover, ...featured];

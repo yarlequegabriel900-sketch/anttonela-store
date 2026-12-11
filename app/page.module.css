@@ -1117,7 +1117,7 @@
 .campaignSlide {
   grid-area: 1 / 1;
   display: grid;
-  grid-template-columns: minmax(0, 34fr) minmax(0, 66fr);
+  grid-template-columns: minmax(0, 28fr) minmax(0, 72fr);
   min-height: clamp(320px, 26vw, 465px);
   background: #30221c;
   min-width: 0;
@@ -1157,24 +1157,24 @@
   background-repeat: no-repeat;
   isolation: isolate;
 }
-@media (min-width: 641px) {
-  .campaignMedia::before,
-  .campaignMedia::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background-image: inherit;
-    background-position: center;
-    background-repeat: no-repeat;
-    pointer-events: none;
-  }
-  .campaignMedia::before {
-    background-color: #8a6a58;
-    background-size: cover;
-    filter: blur(42px) brightness(.65) saturate(.8);
-    transform: scale(1.18);
-  }
-  .campaignMedia::after { background-size: contain; }
+.campaignPhotos {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  background: #e7d5c4;
+}
+.campaignPhotos > div {
+  background: center / contain no-repeat;
+}
+.campaignPhotos[data-multiple="true"] > div {
+  background-size: cover;
+  background-position: center 28%;
+}
+@media (max-width: 640px) {
+  .campaignPhotos > div:not(:first-child) { display: none; }
+  .campaignPhotos[data-multiple="true"] > div { background-size: contain; background-position: center; }
 }
 .campaignMedia .videoUnico {
   position: absolute;
@@ -1213,7 +1213,7 @@
   .campaignSlide { grid-template-columns: minmax(0, 1fr); min-height: 0; }
   .campaignSlide .campaignNotice { gap: 10px; }
   .campaignMedia { aspect-ratio: 4 / 3; }
-  .campaignMedia .videoUnico video { object-fit: contain; background: rgb(42 29 20 / 26%); }
+  .campaignMedia .videoUnico video { object-fit: contain; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .campaignSlide[data-state="enter"] { animation: campaignEnter 1.3s cubic-bezier(.65,.04,.30,1) both; }

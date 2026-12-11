@@ -95,7 +95,14 @@ export default function CampaignCarousel({ slides }: { slides: CampaignSlide[] }
                 </Link>
               </div>
               <div className={styles.refinedHero + " " + styles.campaignMedia}
-                style={nearby ? { backgroundImage: "url(" + JSON.stringify(slide.poster) + ")" } : undefined}>
+                style={nearby && !slide.photos ? { backgroundImage: "url(" + JSON.stringify(slide.poster) + ")" } : undefined}>
+                {nearby && slide.photos && (
+                  <div className={styles.campaignPhotos} data-multiple={slide.photos.length > 1}>
+                    {slide.photos.map(photo => (
+                      <div key={photo} style={{ backgroundImage: "url(" + JSON.stringify(photo) + ")" }} />
+                    ))}
+                  </div>
+                )}
                 {active && mobile && slide.video && <PortadaInteractiva campaignVideo={slide.video} poster={slide.poster} />}
               </div>
             </div>
