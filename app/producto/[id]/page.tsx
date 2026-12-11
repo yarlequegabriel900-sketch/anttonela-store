@@ -107,10 +107,6 @@ export default async function ProductoPage({ params, searchParams }: Props) {
         </div>
 
         <div className={styles.infoArea}>
-          <p className={styles.eyebrow}>
-            THE ANTTONELA COLLECTION
-          </p>
-
           <span className={styles.productCode}>
             REFERENCIA {product.code}
           </span>
@@ -121,7 +117,7 @@ export default async function ProductoPage({ params, searchParams }: Props) {
 
           <div className={styles.divider} />
 
-          <div>
+          <div className={styles.priceBlock}>
             <span className={styles.priceLabel}>
               Precio por prenda desde 12 del mismo modelo
             </span>
@@ -134,6 +130,10 @@ export default async function ProductoPage({ params, searchParams }: Props) {
               Al llevar de {MINIMO_POR_CODIGO} a 11 del mismo modelo, se suman S/ 0.50 por prenda.
             </span>
           </div>
+
+          <Suspense fallback={<p className={styles.cartArea}>Comprobando disponibilidad para cotizar…</p>}>
+            <CompraProducto stock={stock} producto={product} imagen={images[0]?.image_url ?? null} />
+          </Suspense>
 
           <div className={styles.details}>
             <div className={styles.detail}>
@@ -164,15 +164,6 @@ export default async function ProductoPage({ params, searchParams }: Props) {
                 "Consulta los detalles de esta prenda con nuestro equipo de ventas."}
             </p>
           </div>
-
-        
-          <Suspense fallback={<p className={styles.cartArea}>Comprobando disponibilidad para cotizar…</p>}>
-            <CompraProducto stock={stock} producto={product} imagen={images[0]?.image_url ?? null} />
-          </Suspense>
-          <p className={styles.note}>
-            PRENDAS ANTTONELA · Atención mayorista y coordinación
-            de pedidos mediante nuestros canales comerciales.
-          </p>
         </div>
       </section>
 

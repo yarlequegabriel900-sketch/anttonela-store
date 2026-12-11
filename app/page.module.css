@@ -1261,8 +1261,8 @@
   grid-column: 1 / -1;
   grid-row: 1;
   align-self: end;
-  justify-self: center;
-  padding: 12px;
+  justify-self: start;
+  padding: clamp(12px, 2.5vw, 40px);
   background: transparent;
   z-index: 1;
 }
@@ -1287,4 +1287,8 @@
     90% { transform: translateX(calc(100% + 10vw)); visibility: visible; }
     100% { transform: translateX(0); visibility: visible; }
   }
+}
+
+@media (max-width: 640px) {
+  .campaignSlide[data-cover="true"] .campaignNotice { justify-self: center; padding: 12px; }
 }

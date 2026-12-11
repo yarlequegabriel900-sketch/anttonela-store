@@ -200,7 +200,7 @@
 
 @media (max-width: 600px) {
   .stage {
-    aspect-ratio: 3 / 4;
+    aspect-ratio: 4 / 5;
   }
 
   .thumbnail {
@@ -231,4 +231,9 @@
   .arrow {
     transition: none;
   }
+}
+
+@media (max-width: 600px) {
+  .thumbnails { gap: 8px; padding: 10px 5%; background: #faf8f5; }
+  .arrow { width: 44px; height: 44px; border-radius: 50%; }
 }

@@ -344,3 +344,14 @@
 .loadingDetails span:first-child { height: 42px; width: 88%; }
 .loadingDetails span:last-child { width: 45%; }
 @media (max-width: 760px) { .productLoading { grid-template-columns: 1fr; align-content: start; } }
+
+@media (max-width: 600px) {
+  .breadcrumb { padding-block: 13px; }
+  .layout { gap: 18px; padding-bottom: 40px; }
+  .productName { font-size: clamp(31px, 8vw, 44px); margin-bottom: 14px; }
+  .productCode { margin-bottom: 8px; }
+  .divider { margin: 14px 0; }
+  .priceBlock { padding-bottom: 12px; }
+  .cartArea { padding-block: 16px; }
+  .description { margin: 20px 0 0; }
+}

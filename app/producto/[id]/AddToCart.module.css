@@ -147,6 +147,8 @@
 }
 
 @media (max-width: 600px) {
+  .panel { gap: 12px; }
+  .purchaseRow { gap: 12px; }
   .subtotalAmount {
     font-size: 24px;
   }
@@ -156,7 +158,9 @@
   }
 
   .addButton {
-    padding: 18px;
+    padding: 14px 16px;
+    min-height: 54px;
+    border-radius: 6px;
   }
 }
 
