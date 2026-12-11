@@ -1290,12 +1290,13 @@
 }
 
 @media (max-width: 640px) {
-  .campaignHeadline :is(h1, p) { padding-block: 8px; }
-  .campaignHeadline p { font-size: 13px; }
+  .campaignHeadline :is(h1, p) { padding-block: 10px; }
+  .campaignHeadline h1 { font-size: clamp(20px, 5.2vw, 27px); }
+  .campaignHeadline p { font-size: 14px; }
   .campaignHeadline[data-rotate="true"] :is(h1, p) { animation-duration: 6s !important; }
   .campaignSlide {
     grid-template-columns: minmax(0, 34fr) minmax(0, 66fr);
-    min-height: clamp(160px, 44vw, 282px);
+    min-height: clamp(220px, 60vw, 350px);
   }
   .campaignSlide:is([data-state="enter"], [data-state="exit"]) { animation-duration: 1.3s !important; }
   .campaignSlide .campaignNotice { gap: 8px; padding: 10px; }
