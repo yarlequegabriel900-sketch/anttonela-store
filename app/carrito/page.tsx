@@ -1,5 +1,6 @@
 "use client";
 
+import WholesalePriceNotice from "../WholesalePriceNotice";
 import Image from "next/image";
 import Link from "next/link";
 import QuantityInput from "../QuantityInput";
@@ -1290,6 +1291,7 @@ if (completedQuote) {
 
   return (
     <main className={`cart-page ${styles.fashionCart}`}>
+      <WholesalePriceNotice />
       <header className="cart-header">
         <Link href="/catalogo">
           ← SEGUIR COMPRANDO

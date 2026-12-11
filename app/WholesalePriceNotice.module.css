@@ -1,0 +1,14 @@
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 24px;
+  margin: 0;
+  padding: 10px 16px;
+  background: #f4e8da;
+  color: #35241b;
+  border-bottom: 1px solid #dfc9b5;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: center;
+}

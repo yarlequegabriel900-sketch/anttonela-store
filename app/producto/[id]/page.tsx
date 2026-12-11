@@ -1,4 +1,5 @@
 
+import WholesalePriceNotice from "../../WholesalePriceNotice";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -69,6 +70,7 @@ export default async function ProductoPage({ params, searchParams }: Props) {
         PRENDAS ANTTONELA · MODA MAYORISTA · GAMARRA
       </div>
 
+      <WholesalePriceNotice />
       <header className={styles.topbar}>
         <Link href="/" className={styles.brand}>
           <span>PRENDAS</span>

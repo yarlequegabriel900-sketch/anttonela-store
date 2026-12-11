@@ -1,3 +1,4 @@
+import WholesalePriceNotice from "../WholesalePriceNotice";
 import { LegalLinks } from "@/app/_legal/LegalPage";
 import legalStyles from "@/app/_legal/legal.module.css";
 
@@ -148,6 +149,7 @@ const categoriaSeleccionada = categories.find(
         PRENDAS ANTTONELA · VENTA MAYORISTA
       </div>
 
+      <WholesalePriceNotice />
       <header
         style={{
           background: "#fffaf3",

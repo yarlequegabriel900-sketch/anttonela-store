@@ -1,3 +1,4 @@
+import WholesalePriceNotice from "./WholesalePriceNotice";
 import { LegalLinks } from "@/app/_legal/LegalPage";
 import legalStyles from "@/app/_legal/legal.module.css";
 
@@ -47,6 +48,7 @@ export default function Home() {
         MODA MAYORISTA · GAMARRA · ENVÍOS A TODO EL PERÚ
       </div>
 
+      <WholesalePriceNotice />
       <header className={styles.header}>
         <Link href="/" className={styles.brand} aria-label="Prendas Anttonela, inicio">
           <span>PRENDAS</span>
