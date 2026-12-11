@@ -1015,7 +1015,7 @@
   .header .navigation { grid-row: 3; gap: 2px 14px; padding-top: 4px; }
 }
 @media (max-width: 480px) {
-  .headerTools a:first-child { display: none; }
+  .headerTools .ordersLink { display: none; }
   .headerIdentity { flex-wrap: wrap; }
 }
 
@@ -1341,4 +1341,65 @@
     0% { visibility: visible; }
     50%, 100% { visibility: hidden; }
   }
+}
+
+.accountTrigger {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #35241b;
+  cursor: pointer;
+}
+.headerTools a.accountTrigger { display: inline-grid; }
+.accountTrigger:hover { background: #efe4d7; }
+.accountIcon { position: relative; width: 21px; height: 22px; }
+.accountIcon::before, .accountIcon::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  border: 1.6px solid currentColor;
+  transform: translateX(-50%);
+}
+.accountIcon::before { top: 1px; width: 8px; height: 8px; border-radius: 50%; }
+.accountIcon::after { bottom: 1px; width: 17px; height: 8px; border-radius: 10px 10px 3px 3px; }
+.accountPopover {
+  box-sizing: border-box;
+  position: fixed;
+  inset: clamp(58px, 12vh, 112px) max(12px, 5vw) auto auto;
+  width: min(220px, calc(100vw - 24px));
+  margin: 0;
+  padding: 6px;
+  border: 1px solid #d8c7b7;
+  border-radius: 10px;
+  background: #fffaf3;
+  color: #35241b;
+  box-shadow: 0 12px 32px #35241b26;
+}
+@supports (top: anchor(bottom)) {
+  .accountPopover { inset: calc(anchor(bottom) + 5px) anchor(right) auto auto; }
+}
+.headerTools .accountPopover :is(a, button) {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.headerTools .accountPopover :is(a, button):hover { background: #efe4d7; }
+.accountPopover p { padding: 8px 10px; font-size: 13px; }
+
+@media (max-width: 480px) {
+  .headerTools { gap: 4px; }
 }

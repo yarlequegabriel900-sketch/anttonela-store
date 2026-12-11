@@ -1,6 +1,7 @@
 import Form from "next/form";
 import Link from "next/link";
 import StoreMenu from "./StoreMenu";
+import StoreAccount from "./StoreAccount";
 import { categoryLinks } from "./store-collections";
 import styles from "./page.module.css";
 
@@ -40,7 +41,8 @@ export default function StoreHeader({ catalog, query, activeCategory, campaign, 
         </Form>
 
         <div className={styles.headerTools}>
-          <Link href="/mis-pedidos">Mis pedidos</Link>
+          <Link href="/mis-pedidos" className={styles.ordersLink}>Mis pedidos</Link>
+          <StoreAccount />
           <Link href="/carrito">Mi carrito</Link>
         </div>
 
