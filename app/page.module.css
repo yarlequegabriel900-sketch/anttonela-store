@@ -1257,6 +1257,8 @@
   grid-row: 1;
   align-self: end;
   justify-self: start;
+  flex-direction: row;
+  flex-wrap: wrap;
   padding: clamp(12px, 2.5vw, 40px);
   background: transparent;
   z-index: 1;
@@ -1317,17 +1319,6 @@
     margin-right: 48px;
   }
   .campaignMedia .videoUnico video { background: #30221c; }
-  .campaignVideoToggle {
-    min-height: 44px;
-    padding: 0 10px;
-    border: 1px solid #b39985;
-    border-radius: 6px;
-    background: #30221c;
-    color: #fff6eb;
-    font: inherit;
-    font-size: 12px;
-    cursor: pointer;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) and (min-width: 641px) {
@@ -1402,4 +1393,36 @@
 
 @media (max-width: 480px) {
   .headerTools { gap: 4px; }
+}
+
+.campaignVideoToggle,
+.campaignVideoClose {
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 1px solid #b39985;
+  border-radius: 6px;
+  background: #30221c;
+  color: #fff6eb;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.campaignVideoDialog {
+  box-sizing: border-box;
+  width: min(880px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 12px;
+  border: 1px solid #725a4c;
+  border-radius: 10px;
+  background: #211712;
+  color: #fff6eb;
+}
+.campaignVideoDialog::backdrop { background: #180f0bd9; }
+.campaignVideoClose { display: block; margin: 0 0 8px auto; }
+.campaignVideoDialog video {
+  display: block;
+  width: 100%;
+  max-height: min(68dvh, 620px);
+  background: #130e0b;
 }

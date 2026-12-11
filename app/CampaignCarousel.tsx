@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type TouchEvent } from "react";
 import type { CampaignSlide } from "@/utils/store-campaigns";
-import PortadaInteractiva from "./PortadaInteractiva";
 import styles from "./page.module.css";
 
 export default function CampaignCarousel({ slides }: { slides: CampaignSlide[] }) {
@@ -11,23 +10,19 @@ export default function CampaignCarousel({ slides }: { slides: CampaignSlide[] }
   const [paused, setPaused] = useState(false);
   const [focused, setFocused] = useState(false);
   const [canRotate, setCanRotate] = useState(false);
-  const [mobile, setMobile] = useState(false);
   const [showVideo, setShowVideo] = useState(false);
+  const videoDialog = useRef<HTMLDialogElement>(null);
+  const player = useRef<HTMLVideoElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const count = slides.length;
   const campaignId = slides[index].id.split("/")[0];
   const campaign = slides.find(({ id }) => id === campaignId) ?? slides[0];
 
   useEffect(() => {
-    const screen = window.matchMedia("(max-width: 640px)");
-    const updateScreen = () => setMobile(screen.matches);
-    updateScreen();
-    screen.addEventListener("change", updateScreen);
     const update = () => setCanRotate(!document.hidden);
     update();
     document.addEventListener("visibilitychange", update);
     return () => {
-      screen.removeEventListener("change", updateScreen);
       document.removeEventListener("visibilitychange", update);
     };
   }, []);
@@ -35,14 +30,32 @@ export default function CampaignCarousel({ slides }: { slides: CampaignSlide[] }
   useEffect(() => {
     if (count < 2 || !canRotate || paused || focused || showVideo) return;
     const timer = window.setTimeout(() => {
-      setShowVideo(false);
       setSlide({ index: (index + 1) % count, previous: index, direction: 1 });
     }, 4000);
     return () => window.clearTimeout(timer);
   }, [count, index, canRotate, paused, focused, showVideo]);
 
-  function move(step: number) {
+  function openVideo(url?: string) {
+    const dialog = videoDialog.current;
+    const video = player.current;
+    if (!url || !dialog || !video) return;
+
+    video.src = url;
+    dialog.showModal();
+    setShowVideo(true);
+    void video.play().catch(() => {
+      // The native play button remains available if autoplay is blocked.
+    });
+  }
+
+  function closeVideo() {
+    player.current?.pause();
+    player.current?.removeAttribute("src");
+    player.current?.load();
     setShowVideo(false);
+  }
+
+  function move(step: number) {
     setSlide(current => ({
       index: (current.index + step + count) % count,
       previous: current.index,
@@ -64,7 +77,7 @@ export default function CampaignCarousel({ slides }: { slides: CampaignSlide[] }
   return (
     <section className={styles.campaignCarousel} aria-label="Campañas y prendas destacadas">
       <div key={campaign.id} className={styles.campaignHeadline}
-        data-rotate={Boolean(campaign.notice)} data-paused={paused}>
+        data-rotate={Boolean(campaign.notice)} data-paused={paused || showVideo}>
         <h1>{campaign.title}</h1>
         {campaign.notice && <p>{campaign.notice}</p>}
       </div>
@@ -93,10 +106,10 @@ export default function CampaignCarousel({ slides }: { slides: CampaignSlide[] }
                 <Link href={slide.href} prefetch={false}>
                   {slide.label} ↗
                 </Link>
-                {active && mobile && slide.video && (
+                {slide.video && (
                   <button type="button" className={styles.campaignVideoToggle}
-                    onClick={() => setShowVideo(!showVideo)}>
-                    {showVideo ? "Ver fotos" : "Ver video"}
+                    aria-haspopup="dialog" onClick={() => openVideo(slide.video)}>
+                    Ver video
                   </button>
                 )}
               </div>
@@ -109,7 +122,6 @@ export default function CampaignCarousel({ slides }: { slides: CampaignSlide[] }
                     ))}
                   </div>
                 )}
-                {active && mobile && showVideo && slide.video && <PortadaInteractiva campaignVideo={slide.video} poster={slide.poster} />}
               </div>
             </div>
           );
@@ -125,6 +137,14 @@ export default function CampaignCarousel({ slides }: { slides: CampaignSlide[] }
           <button type="button" onClick={() => setPaused(!paused)}>{paused ? "Reanudar" : "Pausar"}</button>
         </div>
       )}
+      <dialog ref={videoDialog} className={styles.campaignVideoDialog}
+        aria-label="Video de la campaña" onClose={closeVideo}>
+        <button type="button" className={styles.campaignVideoClose}
+          onClick={() => videoDialog.current?.close()}>
+          Cerrar video
+        </button>
+        <video ref={player} controls playsInline aria-label="Video de la campaña" />
+      </dialog>
     </section>
   );
 }
