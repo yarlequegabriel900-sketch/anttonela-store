@@ -77,7 +77,8 @@ export default function CampaignEditor({ campaign, products }: {
     startTransition(() => submit(form));
   }}>
     {campaign && <input type="hidden" name="original" value={campaign.slug} />}
-    <div className="campaign-fields">
+    <fieldset><legend>Información y fechas</legend>
+    <div className="campaign-fields campaign-identity">
       <label>Nombre<input name="title" defaultValue={campaign?.title} required maxLength={80} /></label>
       <label>Identificador en el enlace<input name="slug" defaultValue={campaign?.slug} required
         pattern="[a-z0-9]+(-[a-z0-9]+)*" maxLength={60} readOnly={!!campaign} placeholder="verano-anttonela" /></label>
@@ -85,10 +86,13 @@ export default function CampaignEditor({ campaign, products }: {
       <label>Fin, hora de Lima<input name="ends_at" type="datetime-local" defaultValue={dateInput(campaign?.ends_at)} required /></label>
     </div>
     <label>Aviso público<textarea name="notice" defaultValue={campaign?.notice} maxLength={160} rows={2} /></label>
+    </fieldset>
+    <fieldset><legend>Video y portada</legend>
     <div className="campaign-fields">
       <MediaField name="video" label="Video de la campaña" initial={campaign?.desktop_video ?? "/colecciones/campana-escritorio.mp4"} video />
       <MediaField name="poster" label="Imagen de portada" initial={campaign?.poster ?? "/colecciones/campana-portada.webp"} />
     </div>
+    </fieldset>
     <fieldset>
       <legend>Prendas de la campaña ({selected.length})</legend>
       <input type="search" placeholder="Busca por código o nombre" aria-label="Buscar prendas para la campaña"
@@ -112,10 +116,12 @@ export default function CampaignEditor({ campaign, products }: {
         )}
       </div>
     </fieldset>
+    <div className="campaign-save">
     <label className="campaign-check"><input type="checkbox" name="enabled" defaultChecked={campaign?.enabled} />
       Activar en las fechas indicadas
     </label>
     {message && <p role="alert">{message}</p>}
     <button type="submit" disabled={pending}>{pending ? "Guardando…" : "Guardar campaña"}</button>
+    </div>
   </form>;
 }

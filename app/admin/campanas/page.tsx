@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireAdmin } from "@/utils/require-admin";
 import type { Campaign } from "@/utils/store-campaigns";
 import CampaignEditor from "./CampaignEditor";
-import "./campanas.css";
+import AdminWorkspace from "../AdminWorkspace";
 
 const dateLabel = new Intl.DateTimeFormat("es-PE", {
   timeZone: "America/Lima", dateStyle: "short", timeStyle: "short",
@@ -26,19 +26,17 @@ export default async function CampaignsAdmin({ searchParams }: {
     : null;
   const now = Date.now();
 
-  return <main className="campaign-admin">
-    <Link href="/admin">← Volver a Admin</Link>
-    <h1>Mis campañas</h1>
-    <nav aria-label="Administrar campañas">
+  return <AdminWorkspace current="/admin/campanas" title={editing ? campaign ? "Editar campaña" : "Nueva campaña" : "Mis campañas"}>
+    <nav className="business-toolbar" aria-label="Administrar campañas">
       <Link href="/admin/campanas" aria-current={!editing ? "page" : undefined}>Mis campañas</Link>
-      <Link href="/admin/campanas?vista=nueva" aria-current={params.vista === "nueva" ? "page" : undefined}>Nueva campaña</Link>
+      <Link href="/admin/campanas?vista=nueva" className="business-primary" aria-current={params.vista === "nueva" ? "page" : undefined}>+ Nueva campaña</Link>
     </nav>
     {params.guardado === "1" && <p role="status">Campaña guardada.</p>}
     {result.error || products?.error ? (
       <p role="alert">No se pudo cargar el panel de campañas. Intenta nuevamente.</p>
     ) : editing && products ? (
       <>
-        <h2>{campaign ? "Editar " + campaign.title : "Nueva campaña"}</h2>
+        {campaign && <h2>{campaign.title}</h2>}
         <p>Las fechas se programan en hora de Lima. Si dos campañas coinciden, se muestra la que empezó más recientemente.</p>
         <CampaignEditor key={campaign?.slug ?? "new"} campaign={campaign} products={products.data ?? []} />
       </>
@@ -52,7 +50,7 @@ export default async function CampaignsAdmin({ searchParams }: {
           return <li key={item.slug}>
             <div>
               <h2>{item.title}</h2>
-              <p>{status} · {item.product_ids.length} prendas</p>
+              <p><span className="campaign-status" data-active={status === "Vigente"}>{status}</span> · {item.product_ids.length} prendas</p>
               <p>{dateLabel.format(new Date(item.starts_at))} – {dateLabel.format(new Date(item.ends_at))}</p>
             </div>
             <Link href={`/admin/campanas?editar=${item.slug}`} aria-label={"Editar " + item.title}>Editar</Link>
@@ -60,5 +58,5 @@ export default async function CampaignsAdmin({ searchParams }: {
         })}
       </ul>
     )}
-  </main>;
+  </AdminWorkspace>;
 }
