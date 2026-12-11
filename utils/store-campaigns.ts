@@ -24,9 +24,8 @@ export function storefrontClient() {
 export async function getActiveCampaigns(slug?: string): Promise<Campaign[]> {
   if (slug !== undefined && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) return [];
 
-  const now = new Date().toISOString();
-  let query = storefrontClient().from("store_campaigns").select("*")
-    .eq("enabled", true).lte("starts_at", now).gt("ends_at", now);
+  // The anonymous client only sees campaigns currently visible under the database policy.
+  let query = storefrontClient().from("store_campaigns").select("*");
   if (slug !== undefined) query = query.eq("slug", slug);
 
   const { data, error } = await query
