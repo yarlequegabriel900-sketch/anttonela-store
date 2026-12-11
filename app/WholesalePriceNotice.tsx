@@ -1,35 +1,45 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useId, useRef } from "react";
 import styles from "./WholesalePriceNotice.module.css";
 
-// Dismissal lasts while navigating the store and resets on a full reload.
-let dismissed = false;
+// The acknowledgement resets on a full page reload.
+let acknowledged = false;
 
 export default function WholesalePriceNotice() {
-  const [visible, setVisible] = useState(() => !dismissed);
-  if (!visible) return null;
+  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+
+  useEffect(() => {
+    const notice = dialog.current;
+    if (!notice || acknowledged) return;
+
+    notice.showModal();
+    return () => notice.close();
+  }, []);
 
   return (
-    <aside className={styles.notice} aria-label="Precios por cantidad">
-      <div className={styles.heading}>
-        <p className={styles.title}>Precios por cantidad</p>
-        <button
-          className={styles.close}
-          type="button"
-          aria-label="Cerrar aviso de precios"
-          onClick={() => {
-            dismissed = true;
-            setVisible(false);
-          }}
-        >
-          ×
-        </button>
-      </div>
+    <dialog
+      ref={dialog}
+      className={styles.notice}
+      aria-labelledby={titleId}
+      onCancel={(event) => event.preventDefault()}
+    >
+      <h2 id={titleId} className={styles.title}>Precios por cantidad</h2>
       <div className={styles.tiers}>
         <p><strong>Desde 12 del mismo modelo</strong><span>Precio publicado por prenda</span></p>
         <p><strong>De 3 a 11 del mismo modelo</strong><span>S/ 0.50 más por prenda</span></p>
       </div>
-    </aside>
+      <button
+        className={styles.accept}
+        type="button"
+        onClick={() => {
+          acknowledged = true;
+          dialog.current?.close();
+        }}
+      >
+        Aceptar
+      </button>
+    </dialog>
   );
 }
