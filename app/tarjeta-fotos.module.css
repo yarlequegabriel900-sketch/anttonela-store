@@ -20,17 +20,11 @@
 }
 .tarjeta :is(a, button):focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 
-@media (hover: hover) and (pointer: fine) {
-  .tarjeta:hover, .tarjeta:focus-within { z-index: 2; }
-  .tarjeta:hover .foto, .tarjeta:focus-within .foto {
-    transform: scale(1.045);
-    box-shadow: 0 8px 22px rgb(57 39 31 / 20%);
-  }
-  .foto { transition: transform 180ms ease, box-shadow 180ms ease; background: #eee4da; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .foto { transition: none; }
-  .tarjeta:hover .foto, .tarjeta:focus-within .foto { transform: none; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .foto { overflow: hidden; }
+  .foto img { transform: scale(1.035); transition: transform 420ms cubic-bezier(.22,.61,.36,1); }
+  .tarjeta:is(:hover, :focus-within) .foto img { transform: scale(1); }
+  :is(.anterior, .siguiente, .contador) { transition: opacity 200ms ease; }
 }
 
 @media (max-width: 760px) {

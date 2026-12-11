@@ -25,7 +25,7 @@ export default function StoreMenu({ categories }: {
           <button type="button" onClick={close} aria-label="Cerrar menú">×</button>
         </div>
         {selected ? (
-          <nav aria-label={selected.name}>
+          <nav key={selected.href} className={styles.menuContents} aria-label={selected.name}>
             <button type="button" className={styles.menuBack} onClick={() => setSelected(null)}>← Volver a categorías</button>
             {selected.image && (
               <Image className={styles.menuImage} src={selected.image} alt=""
@@ -35,7 +35,7 @@ export default function StoreMenu({ categories }: {
               Ver colección de {selected.name}
             </Link>
           </nav>
-        ) : <nav aria-label="Colecciones y servicios">
+        ) : <nav key="categories" className={styles.menuContents} aria-label="Colecciones y servicios">
           <ul>
             <li><Link href="/catalogo" onClick={close}>Todo el catálogo</Link></li>
             {categories.map(category => (

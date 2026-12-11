@@ -164,17 +164,8 @@
   font-size: 9px;
   letter-spacing: .13em;
 }
-.heroBottom {
-  padding: 22px 5%;
-  display: flex;
-  justify-content: space-between;
-  gap: 20px;
-  font-size: 10px;
-  letter-spacing: .13em;
-  border-bottom: 1px solid #dfd5c9;
-}
 
-.collections { padding: 100px 5%; }
+.collections { padding: clamp(30px, 5vw, 72px) 5%; }
 .sectionHeading {
   display: flex;
   justify-content: space-between;
@@ -201,17 +192,23 @@
   gap: 16px;
 }
 .collectionCard {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   min-height: 370px;
   padding: 22px;
   display: flex;
-  flex-direction: column;
+  align-items: flex-end;
   justify-content: space-between;
-  transition: transform .25s, filter .25s;
+  color: #fff !important;
 }
-.collectionCard:hover {
-  transform: translateY(-5px);
-  filter: brightness(.97);
+.collectionPhoto {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
 }
+.collectionArrow { font-size: 22px; line-height: 1; }
+
 .dama {
   background:
     linear-gradient(180deg, transparent 40%, rgba(0,0,0,.65)),
@@ -238,18 +235,6 @@
     linear-gradient(180deg, transparent 40%, rgba(0,0,0,.65)),
     url("/colecciones/nino.webp") center / cover;
   color: white !important;
-}
-
-.collectionCardTop {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: 10px;
-  letter-spacing: .1em;
-}
-.collectionCardTop span:last-child { font-size: 20px; }
-.collectionCardBottom > span {
-  font-size: 12px;
 }
 .collectionCard h3 {
   margin-top: 12px;
@@ -351,12 +336,10 @@
   .heroArt { min-height: 390px; padding: 8%; }
   .artPanel { min-height: 320px; width: min(85%, 330px); }
   .artHeadline { font-size: 48px; }
-  .heroBottom { font-size: 9px; }
   .collections, .wholesale { padding: 65px 5%; }
   .collectionGrid { gap: 10px; }
   .collectionCard { min-height: 245px; padding: 15px; }
   .collectionCard h3 { font-size: 37px; }
-  .collectionCardTop { font-size: 8px; }
   .statement { padding: 80px 6%; }
   .steps { grid-template-columns: 1fr; gap: 5px; }
   .footer { flex-direction: column; align-items: flex-start; }
@@ -680,17 +663,6 @@
     background-position: center;
   }
 
-  .collectionCardTop {
-    font-size: 8px;
-    line-height: 1.4;
-    overflow-wrap: anywhere;
-  }
-
-  .collectionCardBottom > span {
-    font-size: 11px;
-    line-height: 1.4;
-  }
-
   .collectionCard h3 {
     font-size: clamp(28px, 8vw, 37px);
     line-height: 1.05;
@@ -741,47 +713,6 @@
 /* ANTTONELA — LEGIBILIDAD DE COLECCIONES MÓVILES */
 
 @media (max-width: 640px) {
-  .collectionCard {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    justify-content: space-between;
-  }
-
-  .collectionCard::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: linear-gradient(
-      to bottom,
-      rgba(20, 14, 11, 0.15) 0%,
-      transparent 35%,
-      rgba(20, 14, 11, 0.10) 50%,
-      rgba(20, 14, 11, 0.78) 100%
-    );
-  }
-
-  .collectionCardTop {
-    position: relative;
-    z-index: 1;
-    font-size: 8px;
-  }
-
-  .collectionCardBottom {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .collectionCardBottom > span {
-    display: block;
-    font-size: 10px;
-    line-height: 1.35;
-  }
-
   .collectionCard h3 {
     margin: 0;
     font-size: clamp(28px, 8vw, 37px);
@@ -1108,3 +1039,49 @@
 .menuImage { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: contain; background: #eadacd; }
 .menuPanel nav .menuView { margin-top: 14px; padding: 12px; background: #35241b; color: #fff8ee; }
 .menuPanel nav .menuView:hover { background: #523b2e; }
+
+.collections .sectionHeading { margin-bottom: clamp(16px, 3vw, 30px); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .menuPanel {
+    opacity: 0;
+    transform: translateX(-18px);
+    transition: opacity 250ms ease, transform 300ms ease, display 300ms allow-discrete, overlay 300ms allow-discrete;
+  }
+  .menuPanel[open] { opacity: 1; transform: none; }
+  .menuPanel::backdrop {
+    opacity: 0;
+    transition: opacity 250ms ease, display 300ms allow-discrete, overlay 300ms allow-discrete;
+  }
+  .menuPanel[open]::backdrop { opacity: 1; }
+  @starting-style {
+    .menuPanel[open] { opacity: 0; transform: translateX(-18px); }
+    .menuPanel[open]::backdrop { opacity: 0; }
+  }
+
+  .menuContents { animation: menuEnter 260ms ease-out both; }
+  @keyframes menuEnter {
+    from { opacity: 0; transform: translateX(8px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .collectionPhoto {
+      transform: scale(1.06);
+      transition: transform 520ms cubic-bezier(.22,.61,.36,1);
+    }
+    .collectionCard:is(:hover, :focus-visible) .collectionPhoto { transform: scale(1); }
+  }
+
+  @supports (animation-timeline: view()) {
+    .collectionGrid {
+      animation: collectionEnter linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 30%;
+    }
+    @keyframes collectionEnter {
+      from { transform: translateY(12px); }
+      to { transform: none; }
+    }
+  }
+}

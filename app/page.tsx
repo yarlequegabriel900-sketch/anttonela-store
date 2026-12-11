@@ -15,30 +15,22 @@ import styles from "./page.module.css";
 
 const collections = [
   {
-    number: "01",
     name: "Dama",
-    description: "Estilo para cada ocasión",
     className: "dama",
     href: "/catalogo?categoria=dama",
   },
   {
-    number: "02",
     name: "Varón",
-    description: "Esenciales contemporáneos",
     className: "varon",
     href: "/catalogo?categoria=varon",
   },
   {
-    number: "03",
     name: "Niña",
-    description: "Comodidad y tendencia",
     className: "nina",
     href: "/catalogo?categoria=nina",
   },
   {
-    number: "04",
     name: "Niño",
-    description: "Diseños para todos los días",
     className: "nino",
     href: "/catalogo?categoria=nino",
   },
@@ -117,40 +109,22 @@ export default async function Home() {
           <PortadaInteractiva key={campaign?.slug} campaignVideo={campaign?.desktop_video} poster={campaign?.poster} />
         </div>
 
-        <div className={styles.heroBottom}>
-          <span>DISEÑO · VARIEDAD · ESTILO</span>
-          <a href="#colecciones">EXPLORAR CATEGORÍAS ↓</a>
-        </div>
       </section>
 
       <section className={styles.collections} id="colecciones">
         <div className={styles.sectionHeading}>
-          <div>
-            <p className={styles.kicker}>EXPLORA ANTTONELA</p>
-            <h2>Nuestras colecciones</h2>
-          </div>
+          <h2>Nuestras colecciones</h2>
           <Link href="/catalogo" className={styles.textLink}>
             VER TODO EL CATÁLOGO ↗
           </Link>
         </div>
 
         <div className={styles.collectionGrid}>
-
-{collections.map((item) => (
-  <Link
-    key={item.name}
-    href={item.href}
-    className={`${styles.collectionCard} ${styles[item.className]}`}
-  >
-
-              <div className={styles.collectionCardTop}>
-                <span>ANTTONELA / {item.number}</span>
-                <span aria-hidden="true">↗</span>
-              </div>
-              <div className={styles.collectionCardBottom}>
-                <span>{item.description}</span>
-                <h3>{item.name}</h3>
-              </div>
+          {collections.map(item => (
+            <Link key={item.name} href={item.href} className={styles.collectionCard}>
+              <span aria-hidden="true" className={`${styles.collectionPhoto} ${styles[item.className]}`} />
+              <h3>{item.name}</h3>
+              <span aria-hidden="true" className={styles.collectionArrow}>↗</span>
             </Link>
           ))}
         </div>
