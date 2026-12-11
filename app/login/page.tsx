@@ -168,7 +168,7 @@ export default function LoginClientesPage() {
         </p>
 
         <p style={{ textAlign: "center", marginTop: 22 }}>
-          <Link href="/catalogo">Continuar como invitado</Link>
+          <Link href="/">Continuar como invitado</Link>
         </p>
       </section>
     </main>
