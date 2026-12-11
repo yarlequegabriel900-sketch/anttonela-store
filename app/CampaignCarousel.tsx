@@ -20,29 +20,26 @@ export default function CampaignCarousel({ slides }: { slides: CampaignSlide[] }
 
   useEffect(() => {
     const screen = window.matchMedia("(max-width: 640px)");
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const updateScreen = () => setMobile(screen.matches);
     updateScreen();
     screen.addEventListener("change", updateScreen);
-    const update = () => setCanRotate(!motion.matches && !document.hidden);
+    const update = () => setCanRotate(!document.hidden);
     update();
-    motion.addEventListener("change", update);
     document.addEventListener("visibilitychange", update);
     return () => {
       screen.removeEventListener("change", updateScreen);
-      motion.removeEventListener("change", update);
       document.removeEventListener("visibilitychange", update);
     };
   }, []);
 
   useEffect(() => {
-    if (count < 2 || !canRotate || paused || focused) return;
+    if (count < 2 || !canRotate || paused || focused || showVideo) return;
     const timer = window.setTimeout(() => {
       setShowVideo(false);
       setSlide({ index: (index + 1) % count, previous: index, direction: 1 });
     }, 4000);
     return () => window.clearTimeout(timer);
-  }, [count, index, canRotate, paused, focused]);
+  }, [count, index, canRotate, paused, focused, showVideo]);
 
   function move(step: number) {
     setShowVideo(false);
@@ -125,7 +122,7 @@ export default function CampaignCarousel({ slides }: { slides: CampaignSlide[] }
           <span aria-live={paused || focused ? "polite" : "off"}>{index + 1} / {count}</span>
           <button type="button" aria-label="Portada siguiente" onClick={() => move(1)}>→</button>
           </>}
-          {canRotate && <button type="button" onClick={() => setPaused(!paused)}>{paused ? "Reanudar" : "Pausar"}</button>}
+          <button type="button" onClick={() => setPaused(!paused)}>{paused ? "Reanudar" : "Pausar"}</button>
         </div>
       )}
     </section>

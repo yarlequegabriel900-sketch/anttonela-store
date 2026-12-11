@@ -1336,3 +1336,17 @@
     cursor: pointer;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .campaignHeadline[data-rotate="true"] :is(h1, p) {
+    grid-area: 1 / 1;
+    animation: campaignMessageSwap 6s step-end infinite;
+    animation-duration: 6s !important;
+  }
+  .campaignHeadline[data-rotate="true"] p { animation-delay: -3s; }
+  .campaignHeadline[data-paused="true"] :is(h1, p) { animation-play-state: paused; }
+  @keyframes campaignMessageSwap {
+    0% { visibility: visible; }
+    50%, 100% { visibility: hidden; }
+  }
+}
