@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import styles from "./cookie-notice.module.css";
 
-const preferenceKey = "anttonela_cookie_preference_v1";
+import { cartMetricKey, preferenceChanged, preferenceKey } from "@/utils/store-metric-preference";
 const openPreferencesEvent = "anttonela:open-cookie-preferences";
 
 export function CookiePreferencesButton() {
@@ -41,6 +41,8 @@ export default function CookieNotice() {
   function savePreference(preference: "accepted" | "rejected") {
     try {
       window.localStorage.setItem(preferenceKey, preference);
+      if (preference === "rejected") window.sessionStorage.removeItem(cartMetricKey);
+      window.dispatchEvent(new Event(preferenceChanged));
     } catch {
       // Close the notice even when the browser blocks storage.
     }
@@ -61,7 +63,8 @@ export default function CookieNotice() {
       <h2 id="cookie-notice-title">Preferencias de cookies</h2>
       <p>
         Usamos cookies y almacenamiento del navegador para mantener tu sesión,
-        tu carrito y tus pedidos guardados. Actualmente no usamos cookies opcionales.
+        tu carrito y tus pedidos guardados. Si aceptas la medición opcional, contamos
+        cuántos carritos se abren y llegan a una cotización.
       </p>
       <Link href="/politica-de-cookies">Ver Política de Cookies</Link>
       <div className={styles.actions}>

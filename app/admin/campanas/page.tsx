@@ -5,44 +5,60 @@ import type { Campaign } from "@/utils/store-campaigns";
 import CampaignEditor from "./CampaignEditor";
 import "./campanas.css";
 
+const dateLabel = new Intl.DateTimeFormat("es-PE", {
+  timeZone: "America/Lima", dateStyle: "short", timeStyle: "short",
+});
+
 export default async function CampaignsAdmin({ searchParams }: {
-  searchParams: Promise<{ editar?: string; guardado?: string }>;
+  searchParams: Promise<{ editar?: string; vista?: string; guardado?: string }>;
 }) {
   const { supabase } = await requireAdmin();
   const params = await searchParams;
-  const [campaignsResult, productsResult] = await Promise.all([
-    supabase.from("store_campaigns").select("*").order("starts_at", { ascending: false }).returns<Campaign[]>(),
-    supabase.from("products").select("id, code, name").eq("status", "published").order("code"),
-  ]);
-
-  if (campaignsResult.error || productsResult.error) {
-    return <main className="campaign-admin">
-      <Link href="/admin">Volver a Admin</Link>
-      <h1>Campañas</h1>
-      <p role="alert">No se pudo cargar el panel de campañas. Comprueba que la migración de campañas esté aplicada.</p>
-    </main>;
-  }
-
-  const campaigns = campaignsResult.data;
+  const editing = !!params.editar || params.vista === "nueva";
+  const result = await supabase.from("store_campaigns").select("*")
+    .order("starts_at", { ascending: false }).returns<Campaign[]>();
+  const campaigns = result.data ?? [];
   const campaign = campaigns.find(item => item.slug === params.editar);
-  if (params.editar && !campaign) notFound();
+  if (!result.error && params.editar && !campaign) notFound();
+
+  const products = editing && !result.error
+    ? await supabase.from("products").select("id, code, name").eq("status", "published").order("code")
+    : null;
   const now = Date.now();
 
   return <main className="campaign-admin">
     <Link href="/admin">← Volver a Admin</Link>
-    <h1>Campañas</h1>
-    <p>Programa el video y el aviso de portada. Si coinciden dos campañas, se muestra la que empezó más recientemente.</p>
-    <nav aria-label="Campañas de la tienda">
-      <Link href="/admin/campanas">Nueva campaña</Link>
-      {campaigns.map(item => {
-        const status = !item.enabled ? "Borrador" : now < Date.parse(item.starts_at) ? "Programada"
-          : now >= Date.parse(item.ends_at) ? "Finalizada" : "Vigente";
-        return <Link key={item.slug} href={`/admin/campanas?editar=${item.slug}`}
-          aria-current={item.slug === campaign?.slug ? "page" : undefined}>{item.title} · {status}</Link>;
-      })}
+    <h1>Mis campañas</h1>
+    <nav aria-label="Administrar campañas">
+      <Link href="/admin/campanas" aria-current={!editing ? "page" : undefined}>Mis campañas</Link>
+      <Link href="/admin/campanas?vista=nueva" aria-current={params.vista === "nueva" ? "page" : undefined}>Nueva campaña</Link>
     </nav>
-    <h2>{campaign ? "Editar " + campaign.title : "Nueva campaña"}</h2>
-    {params.guardado && <p role="status">Campaña guardada.</p>}
-    <CampaignEditor key={campaign?.slug ?? "new"} campaign={campaign} products={productsResult.data} />
+    {params.guardado === "1" && <p role="status">Campaña guardada.</p>}
+    {result.error || products?.error ? (
+      <p role="alert">No se pudo cargar el panel de campañas. Intenta nuevamente.</p>
+    ) : editing && products ? (
+      <>
+        <h2>{campaign ? "Editar " + campaign.title : "Nueva campaña"}</h2>
+        <p>Las fechas se programan en hora de Lima. Si dos campañas coinciden, se muestra la que empezó más recientemente.</p>
+        <CampaignEditor key={campaign?.slug ?? "new"} campaign={campaign} products={products.data ?? []} />
+      </>
+    ) : campaigns.length === 0 ? (
+      <p>Todavía no tienes campañas. Crea una para programar el video y el aviso de portada.</p>
+    ) : (
+      <ul className="campaign-list">
+        {campaigns.map(item => {
+          const status = !item.enabled ? "Borrador" : now < Date.parse(item.starts_at) ? "Programada"
+            : now >= Date.parse(item.ends_at) ? "Finalizada" : "Vigente";
+          return <li key={item.slug}>
+            <div>
+              <h2>{item.title}</h2>
+              <p>{status} · {item.product_ids.length} prendas</p>
+              <p>{dateLabel.format(new Date(item.starts_at))} – {dateLabel.format(new Date(item.ends_at))}</p>
+            </div>
+            <Link href={`/admin/campanas?editar=${item.slug}`} aria-label={"Editar " + item.title}>Editar</Link>
+          </li>;
+        })}
+      </ul>
+    )}
   </main>;
 }

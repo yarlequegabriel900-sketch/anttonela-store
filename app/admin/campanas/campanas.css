@@ -56,3 +56,16 @@
 }
 .campaign-video-previews figure:last-child { max-width: 280px; }
 .campaign-video-previews figure:last-child video { max-height: 320px; }
+
+.campaign-list { list-style: none; padding: 0; display: grid; gap: 12px; }
+.campaign-list li, .campaign-metrics > div {
+  background: #f6ece0;
+  border: 1px solid #dfcebd;
+  border-radius: 8px;
+  padding: 16px;
+}
+.campaign-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.campaign-list h2 { font-size: 1.2rem; overflow-wrap: anywhere; }
+.campaign-list a { display: inline-flex; align-items: center; min-height: 44px; }
+.campaign-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr)); gap: 14px; }
+.campaign-metrics dd { margin: 6px 0 0; font: 2rem Georgia, serif; }

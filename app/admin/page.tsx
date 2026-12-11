@@ -79,7 +79,8 @@ export default async function AdminPage() {
   <span>▤</span>
   Pedidos
 </Link>
-<Link href="/admin/campanas" className="admin-sidebar-link">Campañas</Link>
+<Link href="/admin/campanas" className="admin-sidebar-link"><span aria-hidden="true">▧</span> Mis campañas</Link>
+<Link href="/admin/metricas" className="admin-sidebar-link"><span aria-hidden="true">▥</span> Métricas de venta</Link>
 <Link href="/admin/historial" className="admin-sidebar-link">
   <span>◷</span>
   Historial

@@ -43,8 +43,11 @@ export default function CookiesPage() {
       <section>
         <h2>Analítica, publicidad y servicios externos</h2>
         <p>
-          La tienda no instala cookies opcionales de analítica ni publicidad.
-          Vercel Web Analytics está desactivado para este sitio.
+          Si aceptas la medición opcional, usamos un identificador aleatorio en el almacenamiento
+          de sesión para contar cuándo abres un carrito con prendas y cuándo ese carrito genera
+          una cotización. La medición guarda ese identificador, la etapa y la fecha en Supabase.
+          No incluye nombres, DNI, correos, teléfonos ni números de pedido. El equipo autorizado
+          consulta estos datos en resúmenes semanales. Vercel Web Analytics sigue desactivado.
         </p>
         <p>
           La tienda solicita tipografías a Google Fonts. Al abrir WhatsApp, tu navegador pasa a un servicio

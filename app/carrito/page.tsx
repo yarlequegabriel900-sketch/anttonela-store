@@ -3,6 +3,8 @@
 import WholesalePriceNotice from "../WholesalePriceNotice";
 import Image from "next/image";
 import Link from "next/link";
+import { recordCartStage } from "@/utils/store-cart-metrics";
+import { cartMetricKey, preferenceChanged } from "@/utils/store-metric-preference";
 import QuantityInput from "../QuantityInput";
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/utils/client";
@@ -487,7 +489,16 @@ return () => {
 };
 }, [cartLoaded]);
 
+  useEffect(() => {
+    if (!cartLoaded || !items.length) return;
+    const record = () => { void recordCartStage("cart"); };
+    record();
+    window.addEventListener(preferenceChanged, record);
+    return () => window.removeEventListener(preferenceChanged, record);
+  }, [cartLoaded, items.length]);
+
   const saveItems = (newItems: CartItem[]) => {
+    if (!newItems.length) sessionStorage.removeItem(cartMetricKey);
   setItems(newItems);
 
   localStorage.setItem(
@@ -889,6 +900,8 @@ if (
 
 
 
+void recordCartStage("quote");
+
 const orderUrl =
   `${window.location.origin}/pedido/${order.order_id}` +
   `?key=${encodeURIComponent(requestKey)}`;
@@ -1041,6 +1054,7 @@ if (completedQuote) {
 }
 
     localStorage.removeItem("anttonela_cart");
+    sessionStorage.removeItem(cartMetricKey);
 
     setItems([]);
     setCompletedQuote(null);
