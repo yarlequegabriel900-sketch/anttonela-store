@@ -3,6 +3,8 @@ import { LegalLinks } from "@/app/_legal/LegalPage";
 import legalStyles from "@/app/_legal/legal.module.css";
 
 import Link from "next/link";
+import { connection } from "next/server";
+import { getActiveCampaign } from "@/utils/store-campaigns";
 import { Suspense } from "react";
 import NovedadesInicio from "./NovedadesInicio";
 import PortadaInteractiva from "./PortadaInteractiva";
@@ -41,7 +43,10 @@ const collections = [
 ] as const;
 
 
-export default function Home() {
+export default async function Home() {
+  await connection();
+  const campaign = await getActiveCampaign();
+  const campaignHref = campaign ? "/catalogo?campana=" + encodeURIComponent(campaign.slug) : "/catalogo";
   return (
     <main className={styles.site} id="inicio">
       <div className={styles.announcement}>
@@ -72,6 +77,12 @@ export default function Home() {
         </Link>
       </header>
       <WholesalePriceNotice />
+      {campaign && (
+        <aside className={styles.campaignNotice} aria-label="Campaña vigente">
+          <div><strong>{campaign.title}</strong>{campaign.notice && <p>{campaign.notice}</p>}</div>
+          <Link href={campaignHref} prefetch={false}>Ver prendas de la campaña ↗</Link>
+        </aside>
+      )}
 
       <section className={styles.hero + " " + styles.refinedHero} aria-labelledby="hero-title">
         <div className={styles.heroContent}>
@@ -79,15 +90,15 @@ export default function Home() {
             <span className={styles.kicker}>COLECCIÓN ANTTONELA / 2026</span>
 
             <h1 id="hero-title">
-              Moda que impulsa <em>tu negocio.</em>
+              {campaign ? campaign.title : <>Moda que impulsa <em>tu negocio.</em></>}
             </h1>
 
             <p>
               Moda mayorista desde Gamarra. Elige tus prendas y cotiza con un asesor.
             </p>
 
-            <Link href="/catalogo" className={styles.darkButton}>
-              Ver catálogo mayorista
+            <Link href={campaignHref} className={styles.darkButton} prefetch={campaign ? false : undefined}>
+              {campaign ? "Ver prendas de la campaña" : "Ver catálogo mayorista"}
               <span aria-hidden="true">↗</span>
             </Link>
 
@@ -96,7 +107,8 @@ export default function Home() {
             </span>
           </div>
 
-          <PortadaInteractiva />
+          <PortadaInteractiva key={campaign?.slug} desktopVideo={campaign?.desktop_video}
+            mobileVideo={campaign?.mobile_video} poster={campaign?.poster} />
         </div>
 
         <div className={styles.heroBottom}>

@@ -2,7 +2,7 @@ import WholesalePriceNotice from "../WholesalePriceNotice";
 import { LegalLinks } from "@/app/_legal/LegalPage";
 import legalStyles from "@/app/_legal/legal.module.css";
 
-import { createClient } from "@supabase/supabase-js";
+import { getActiveCampaign, storefrontClient } from "@/utils/store-campaigns";
 import { unstable_cache } from "next/cache";
 import TarjetaFotos from "@/app/TarjetaFotos";
 import Link from "next/link";
@@ -16,6 +16,7 @@ type SearchParams = Promise<{
   q?: string;
   categoria?: string;
   orden?: string;
+  campana?: string;
 }>;
 
 function normalizar(texto: string) {
@@ -25,17 +26,9 @@ function normalizar(texto: string) {
     .toLowerCase();
 }
 
-function publicCatalogClient() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-    { auth: { persistSession: false, autoRefreshToken: false } }
-  );
-}
-
 const getCatalogCategories = unstable_cache(
   async () => {
-    const { data } = await publicCatalogClient()
+    const { data } = await storefrontClient()
       .from("categories")
       .select("id, name, slug")
       .eq("active", true)
@@ -48,22 +41,23 @@ const getCatalogCategories = unstable_cache(
   { revalidate: 60 }
 );
 
-const getCatalogProducts = unstable_cache(
-  async () => {
-    const { data } = await publicCatalogClient()
-      .from("products")
-      .select("id, code, name, fabric, price_dozen, category_id, product_images(image_url)")
-      .eq("status", "published")
-      .order("created_at", { ascending: false })
-      .order("sort_order", { referencedTable: "product_images" })
-      .limit(4, { referencedTable: "product_images" })
-      .throwOnError();
+async function loadProducts(ids?: string[]) {
+  let query = storefrontClient()
+    .from("products")
+    .select("id, code, name, fabric, price_dozen, category_id, product_images(image_url)")
+    .eq("status", "published");
+  if (ids) query = query.in("id", ids);
 
-    return data;
-  },
-  ["public-catalog-products-fotos"],
-  { revalidate: 60 }
-);
+  const { data } = await query
+    .order("created_at", { ascending: false })
+    .order("sort_order", { referencedTable: "product_images" })
+    .limit(4, { referencedTable: "product_images" })
+    .throwOnError();
+
+  return data;
+}
+
+const getCatalogProducts = unstable_cache(() => loadProducts(), ["public-catalog-products-fotos"], { revalidate: 60 });
 
 export default async function CatalogoPage({
   searchParams,
@@ -71,15 +65,18 @@ export default async function CatalogoPage({
   searchParams: SearchParams;
 }) {
   const params = await searchParams;
+  const slug = typeof params.campana === "string" ? params.campana : "";
+  const campaign = slug ? await getActiveCampaign(slug) : null;
   const busqueda = (params.q ?? "").trim().slice(0, 100);
   const termino = normalizar(busqueda);
   const categoria = params.categoria ?? "";
   const orden = ["precio-menor", "precio-mayor", "nombre"].includes(params.orden ?? "") ? params.orden! : "novedades";
   const regreso = new URLSearchParams({ q: busqueda, categoria, orden });
+  if (campaign) regreso.set("campana", campaign.slug);
 
   const [categoriesResult, productsResult] = await Promise.allSettled([
     getCatalogCategories(),
-    getCatalogProducts(),
+    campaign ? loadProducts(campaign.product_ids) : getCatalogProducts(),
   ]);
   const categoriesError = categoriesResult.status === "rejected";
   const categories = categoriesResult.status === "fulfilled" ? categoriesResult.value ?? [] : [];
@@ -180,7 +177,7 @@ const categoriaSeleccionada = categories.find(
         </p>
 
         <h1 style={{ fontSize: "clamp(32px, 5vw, 52px)" }}>
-          Descubre nuestro catálogo
+          {campaign?.title ?? "Descubre nuestro catálogo"}
         </h1>
 
         <p>
@@ -188,7 +185,10 @@ const categoriaSeleccionada = categories.find(
           El precio publicado es por prenda desde 12 del mismo modelo. De 3 a 11, se suman S/ 0.50 por prenda.
         </p>
 
+        {slug && !campaign && <p>Esta campaña ya no está disponible. Puedes seguir explorando el catálogo.</p>}
+        {campaign && <Link href="/catalogo">Ver todo el catálogo</Link>}
         <form action="/catalogo" method="GET" className={styles.catalogControls}>
+          {campaign && <input type="hidden" name="campana" value={campaign.slug} />}
           <div className={styles.catalogSearch}>
             <input type="search" name="q" defaultValue={busqueda} maxLength={100}
               placeholder="Código, prenda o tela" aria-label="Buscar prendas" className={styles.searchInput} />
@@ -210,6 +210,7 @@ const categoriaSeleccionada = categories.find(
         <nav className={styles.categoryFilters} aria-label="Filtrar por colección">
           {categorias.map(item => {
             const query = new URLSearchParams();
+            if (campaign) query.set("campana", campaign.slug);
             if (busqueda) query.set("q", busqueda);
             if (orden !== "novedades") query.set("orden", orden);
             if (item.valor) query.set("categoria", item.valor);

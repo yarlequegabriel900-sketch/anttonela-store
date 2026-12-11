@@ -1,0 +1,48 @@
+.campaign-admin {
+  max-width: 1050px;
+  margin: 0 auto;
+  padding: 28px 20px 60px;
+  color: #32241d;
+  background: #fffaf5;
+}
+.campaign-admin nav, .campaign-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.campaign-admin nav { margin: 20px 0; }
+.campaign-admin nav a[aria-current] { font-weight: 700; }
+.campaign-form { display: grid; gap: 20px; }
+.campaign-fields > * { flex: 1 1 245px; min-width: 0; }
+.campaign-form label:not(.campaign-check) { display: grid; gap: 6px; }
+.campaign-form input:not([type=checkbox]), .campaign-form textarea {
+  width: 100%;
+  padding: 9px;
+  color: inherit;
+  background: #fff;
+  border: 1px solid #b89c87;
+  border-radius: 4px;
+}
+.campaign-form video, .campaign-form img {
+  display: block;
+  width: 100%;
+  max-height: 155px;
+  object-fit: contain;
+  margin-top: 8px;
+}
+.campaign-products {
+  display: grid;
+  gap: 8px;
+  max-height: 15rem;
+  overflow: auto;
+  margin-top: 12px;
+}
+.campaign-check { display: flex; align-items: baseline; gap: 8px; }
+.campaign-form button {
+  justify-self: start;
+  padding: 11px 16px;
+  border-radius: 4px;
+  background: #3e2b21;
+  color: #fff;
+  cursor: pointer;
+}
