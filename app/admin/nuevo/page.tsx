@@ -1,7 +1,7 @@
 import ImageUploader from "./ImageUploader";
 import StockERP from "./StockERP";
 import Link from "next/link";
-import { crearProducto } from "./actions";
+import NuevoProductoForm from "./NuevoProductoForm";
 import { requireAdmin } from "@/utils/require-admin";
 import "../admin.css";
 
@@ -89,10 +89,7 @@ export default async function NuevoProductoPage() {
             <span>PRENDAS ANTTONELA</span>
           </div>
 
- <form
-  action={crearProducto}
-  className="admin-product-form"
->
+          <NuevoProductoForm>
             <div className="admin-form-grid">
             
 <StockERP />
@@ -191,16 +188,7 @@ export default async function NuevoProductoPage() {
 
   <ImageUploader />
 </div>
-            <div className="admin-form-actions">
-              <Link href="/admin" className="admin-cancel-button">
-                CANCELAR
-              </Link>
-
-              <button type="submit" className="admin-save-button">
-                GUARDAR PRODUCTO →
-              </button>
-            </div>
-          </form>
+          </NuevoProductoForm>
         </div>
       </section>
     </main>

@@ -1,8 +1,7 @@
-"use server";
+import "server-only";
 import { consultarDetalleStockERP } from "@/utils/erp-stock";
 import { requireAdmin } from "@/utils/require-admin";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { prepareUploadedProductPhotos } from "@/utils/prepare-uploaded-product-photos";
 import { refreshPublicCatalog } from "@/utils/refresh-pilot-catalog";
 
@@ -124,5 +123,4 @@ if (categoriaError || !categoria) {
   revalidatePath("/admin");
 
   refreshPublicCatalog();
-  redirect("/admin");
 }
