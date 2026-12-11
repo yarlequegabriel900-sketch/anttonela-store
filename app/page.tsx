@@ -45,7 +45,7 @@ const collections = [
 ] as const;
 
 
-const categoryLinks = [...collections, { name: "Accesorios", href: "/catalogo?categoria=accesorios" }];
+const categoryLinks = [...collections.map(category => ({ ...category, image: "/colecciones/" + category.className + ".webp" })), { name: "Accesorios", href: "/catalogo?categoria=accesorios" }];
 
 export default async function Home() {
   await connection();

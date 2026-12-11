@@ -1087,3 +1087,24 @@
   .headerTools a:first-child { display: none; }
   .headerIdentity { flex-wrap: wrap; }
 }
+
+.menuCategory,
+.menuBack {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px;
+  border: 0;
+  text-align: start;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.menuCategory:hover, .menuBack:hover { background: #efe4d7; }
+.menuBack { margin: 12px 0; width: auto; text-decoration: underline; }
+.menuImage { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: contain; background: #eadacd; }
+.menuPanel nav .menuView { margin-top: 14px; padding: 12px; background: #35241b; color: #fff8ee; }
+.menuPanel nav .menuView:hover { background: #523b2e; }
