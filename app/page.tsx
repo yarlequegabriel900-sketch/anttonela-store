@@ -79,33 +79,33 @@ export default async function Home() {
       <WholesalePriceNotice />
       {campaign && (
         <aside className={styles.campaignNotice} aria-label="Campaña vigente">
-          <div><strong>{campaign.title}</strong>{campaign.notice && <p>{campaign.notice}</p>}</div>
+          <div><h1 id="hero-title">{campaign.title}</h1>{campaign.notice && <p>{campaign.notice}</p>}</div>
           <Link href={campaignHref} prefetch={false}>Ver prendas de la campaña ↗</Link>
         </aside>
       )}
 
       <section className={styles.hero + " " + styles.refinedHero} aria-labelledby="hero-title">
         <div className={styles.heroContent}>
-          <div className={styles.heroText}>
+          {!campaign && <div className={styles.heroText}>
             <span className={styles.kicker}>COLECCIÓN ANTTONELA / 2026</span>
 
             <h1 id="hero-title">
-              {campaign ? campaign.title : <>Moda que impulsa <em>tu negocio.</em></>}
+              Moda que impulsa <em>tu negocio.</em>
             </h1>
 
             <p>
               Moda mayorista desde Gamarra. Elige tus prendas y cotiza con un asesor.
             </p>
 
-            <Link href={campaignHref} className={styles.darkButton} prefetch={campaign ? false : undefined}>
-              {campaign ? "Ver prendas de la campaña" : "Ver catálogo mayorista"}
+            <Link href="/catalogo" className={styles.darkButton}>
+              Ver catálogo mayorista
               <span aria-hidden="true">↗</span>
             </Link>
 
             <span className={styles.heroFootnote}>
               Mínimo 3 unidades por modelo · 12 por pedido
             </span>
-          </div>
+          </div>}
 
           <PortadaInteractiva key={campaign?.slug} campaignVideo={campaign?.desktop_video} poster={campaign?.poster} />
         </div>

@@ -51,8 +51,8 @@
 .campaign-video-previews figure { margin: 0; }
 .campaign-video-previews video {
   max-height: none;
-  aspect-ratio: 16 / 9;
+
   background: #221913;
 }
 .campaign-video-previews figure:last-child { max-width: 280px; }
-.campaign-video-previews figure:last-child video { aspect-ratio: 16 / 10; object-fit: cover; }
+.campaign-video-previews figure:last-child video { max-height: 320px; }

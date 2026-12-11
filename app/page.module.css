@@ -945,9 +945,16 @@
 .campaignNotice p { margin-top: 4px; font-size: 14px; }
 .campaignNotice a { padding: 10px 14px; background: #37261d; color: #fff8ee; }
 
-.refinedHero .videoUnico { aspect-ratio: 16 / 9; background: #221913; }
-.videoUnico video { object-fit: contain; }
-@media (max-width: 640px) {
-  .refinedHero .videoUnico { aspect-ratio: 16 / 10; }
-  .videoUnico video { object-fit: cover; }
+.campaignNotice h1 {
+  font: clamp(24px, 4vw, 40px) / 1.1 Georgia, serif;
+  overflow-wrap: anywhere;
+}
+.campaignNotice p { overflow-wrap: anywhere; }
+.campaignNotice a { display: inline-flex; align-items: center; min-height: 44px; }
+
+.refinedHero .videoUnico { aspect-ratio: auto; background: #221913; }
+.videoUnico video {
+  height: auto;
+  max-height: 72svh;
+  object-fit: contain;
 }
