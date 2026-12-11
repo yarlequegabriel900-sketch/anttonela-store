@@ -1117,9 +1117,9 @@
 .campaignSlide {
   grid-area: 1 / 1;
   display: grid;
-  grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
-  min-height: clamp(350px, 31vw, 560px);
-  background: #e9d4bf;
+  grid-template-columns: minmax(0, 34fr) minmax(0, 66fr);
+  min-height: clamp(320px, 26vw, 465px);
+  background: #30221c;
   min-width: 0;
 }
 .campaignSlide[data-state="hidden"] { visibility: hidden; }
@@ -1128,15 +1128,26 @@
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  gap: 20px;
-  padding: clamp(22px, 5vw, 78px);
-  background: transparent;
+  gap: 16px;
+  padding: clamp(24px, 4vw, 64px);
+  background: linear-gradient(125deg, #412e25, #30221c 76%);
+  color: #fff6eb;
 }
 .campaignSlide .campaignNotice :is(h1, h2) {
-  font: clamp(30px, 4.3vw, 72px) / 1.04 Georgia, serif;
+  font: clamp(26px, 3.2vw, 53px) / 1.06 Georgia, serif;
   overflow-wrap: anywhere;
   text-wrap: balance;
+  letter-spacing: -.025em;
 }
+.campaignSlide .campaignNotice p { margin-top: 10px; color: #efdccc; }
+.campaignSlide .campaignNotice a {
+  border-radius: 6px;
+  padding-inline: 18px;
+  background: #fff4e5;
+  color: #35251d;
+  font-weight: 600;
+}
+.campaignSlide .campaignNotice a:hover { background: #e9d2b9; }
 .campaignMedia {
   position: relative;
   min-width: 0;
@@ -1144,6 +1155,26 @@
   background-position: center;
   background-size: contain;
   background-repeat: no-repeat;
+  isolation: isolate;
+}
+@media (min-width: 641px) {
+  .campaignMedia::before,
+  .campaignMedia::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: inherit;
+    background-position: center;
+    background-repeat: no-repeat;
+    pointer-events: none;
+  }
+  .campaignMedia::before {
+    background-color: #8a6a58;
+    background-size: cover;
+    filter: blur(42px) brightness(.65) saturate(.8);
+    transform: scale(1.18);
+  }
+  .campaignMedia::after { background-size: contain; }
 }
 .campaignMedia .videoUnico {
   position: absolute;
@@ -1160,10 +1191,10 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 12px;
-  background: #f1e4d4;
+  gap: 8px;
+  background: #faf5ed;
   color: #35251d;
-  font-size: 14px;
+  font-size: 13px;
 }
 .campaignControls button {
   min-width: 44px;
@@ -1180,7 +1211,7 @@
 
 @media (max-width: 640px) {
   .campaignSlide { grid-template-columns: minmax(0, 1fr); min-height: 0; }
-  .campaignSlide .campaignNotice { gap: 12px; }
+  .campaignSlide .campaignNotice { gap: 10px; }
   .campaignMedia { aspect-ratio: 4 / 3; }
   .campaignMedia .videoUnico video { object-fit: contain; background: rgb(42 29 20 / 26%); }
 }
@@ -1202,16 +1233,16 @@
   align-items: center;
   overflow: hidden;
   padding: 0 clamp(14px, 5vw, 76px);
-  background: #f1e4d4;
+  background: #efe4d7;
   color: #35251d;
   text-align: center;
 }
 .campaignHeadline :is(h1, p) {
-  padding: 13px 0;
+  padding: 10px 0;
   overflow-wrap: anywhere;
 }
 .campaignHeadline h1 {
-  font: clamp(20px, 3vw, 36px) / 1.15 Georgia, serif;
+  font: clamp(18px, 2vw, 29px) / 1.15 Georgia, serif;
 }
 .campaignHeadline p {
   font-size: clamp(14px, 1.4vw, 19px);
@@ -1225,6 +1256,7 @@
   align-self: end;
   justify-self: center;
   padding: 12px;
+  background: transparent;
   z-index: 1;
 }
 
