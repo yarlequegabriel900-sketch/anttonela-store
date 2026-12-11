@@ -14,6 +14,8 @@ export default function CampaignCarousel({ slides }: { slides: CampaignSlide[] }
   const [mobile, setMobile] = useState(false);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const count = slides.length;
+  const campaignId = slides[index].id.split("/")[0];
+  const campaign = slides.find(({ id }) => id === campaignId) ?? slides[0];
 
   useEffect(() => {
     const screen = window.matchMedia("(max-width: 640px)");
@@ -61,6 +63,11 @@ export default function CampaignCarousel({ slides }: { slides: CampaignSlide[] }
 
   return (
     <section className={styles.campaignCarousel} aria-label="Campañas y prendas destacadas">
+      <div key={campaign.id} className={styles.campaignHeadline}
+        data-rotate={Boolean(campaign.notice)} data-paused={paused}>
+        <h1>{campaign.title}</h1>
+        {campaign.notice && <p>{campaign.notice}</p>}
+      </div>
       <div className={styles.campaignTrack} data-direction={direction}
         onFocusCapture={() => setFocused(true)}
         onBlurCapture={(event) => {
@@ -75,14 +82,14 @@ export default function CampaignCarousel({ slides }: { slides: CampaignSlide[] }
           const active = position === index;
           const state = active ? (previous < 0 ? "initial" : "enter") : position === previous ? "exit" : "hidden";
           const nearby = active || position === previous || position === (index + 1) % count || position === (index + count - 1) % count;
-          const Title = active ? "h1" : "h2";
+          const cover = Boolean(slide.video);
           return (
-            <div key={slide.id} className={styles.campaignSlide} data-state={state} inert={!active} aria-hidden={!active}>
+            <div key={slide.id} className={styles.campaignSlide} data-state={state} data-cover={cover} inert={!active} aria-hidden={!active}>
               <div className={styles.campaignNotice}>
-                <div>
-                  <Title>{slide.title}</Title>
+                {!cover && <div>
+                  <h2>{slide.title}</h2>
                   {slide.notice && <p>{slide.notice}</p>}
-                </div>
+                </div>}
                 <Link href={slide.href} prefetch={false}>
                   {slide.label} ↗
                 </Link>
@@ -95,11 +102,13 @@ export default function CampaignCarousel({ slides }: { slides: CampaignSlide[] }
           );
         })}
       </div>
-      {count > 1 && (
+      {(count > 1 || campaign.notice) && (
         <div className={styles.campaignControls} aria-label="Controles del carrusel">
+          {count > 1 && <>
           <button type="button" aria-label="Portada anterior" onClick={() => move(-1)}>←</button>
           <span aria-live={paused || focused ? "polite" : "off"}>{index + 1} / {count}</span>
           <button type="button" aria-label="Portada siguiente" onClick={() => move(1)}>→</button>
+          </>}
           {canRotate && <button type="button" onClick={() => setPaused(!paused)}>{paused ? "Reanudar" : "Pausar"}</button>}
         </div>
       )}
