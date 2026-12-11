@@ -1,3 +1,5 @@
+import StoreHeader from "../StoreHeader";
+import { categoryLinks } from "../store-collections";
 import WholesalePriceNotice from "../WholesalePriceNotice";
 import { LegalLinks } from "@/app/_legal/LegalPage";
 import legalStyles from "@/app/_legal/legal.module.css";
@@ -83,20 +85,24 @@ export default async function CatalogoPage({
   const error = productsResult.status === "rejected";
   const products = productsResult.status === "fulfilled" ? productsResult.value ?? [] : [];
 
-  const categorias = [
-    { nombre: "Todas", valor: "" },
-    ...categories.map((item) => ({
-      nombre: item.name,
-      valor: item.slug,
-    })),
-  ];
+  const categoriaSeleccionada = categories.find(
+    (item) => item.slug === categoria || normalizar(item.name) === normalizar(categoria)
+  );
 
- 
-const categoriaSeleccionada = categories.find(
-  (item) =>
-    item.slug === categoria ||
-    normalizar(item.name) === normalizar(categoria)
-);
+  function catalogHref(category?: string) {
+    const query = new URLSearchParams();
+    if (campaign) query.set("campana", campaign.slug);
+    if (busqueda) query.set("q", busqueda);
+    if (orden !== "novedades") query.set("orden", orden);
+    if (category) query.set("categoria", category);
+    return query.size ? "/catalogo?" + query : "/catalogo";
+  }
+
+  const navCategories = categoriesError ? categoryLinks : categories.map(({ name, slug }) => ({
+    name,
+    href: catalogHref(slug),
+    image: categoryLinks.find((entry) => entry.href === "/catalogo?categoria=" + slug)?.image,
+  }));
 
 
   const filtrados = products.filter((producto) => {
@@ -133,71 +139,32 @@ const categoriaSeleccionada = categories.find(
         paddingBottom: 80,
       }}
     >
-      <div
-        style={{
-          background: "#211812",
-          color: "#e6c38a",
-          textAlign: "center",
-          padding: 12,
-          fontSize: 12,
-          letterSpacing: 2,
-        }}
-      >
-        PRENDAS ANTTONELA · VENTA MAYORISTA
-      </div>
-
-      <header
-        style={{
-          background: "#fffaf3",
-          padding: "24px 6%",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: 20,
-        }}
-      >
-        <Link href="/" style={{ color: "#241b15" }}>
-          <strong style={{ fontSize: 24 }}>
-            PRENDAS ANTTONELA
-          </strong>
-        </Link>
-
-        <nav style={{ display: "flex", gap: 22 }}>
-          <Link href="/">Inicio</Link>
-          <Link href="/catalogo">Catálogo</Link>
-          <Link href="/carrito">Mi carrito</Link>
-        </nav>
-      </header>
+      <StoreHeader
+        catalog
+        query={busqueda}
+        activeCategory={categoriaSeleccionada?.slug}
+        activeHref={categoriaSeleccionada && catalogHref(categoriaSeleccionada.slug)}
+        campaign={campaign?.slug}
+        sort={orden}
+        categories={navCategories}
+      />
       <WholesalePriceNotice />
 
-     <section className={styles.catalogIntro}>
-        <p style={{ color: "#a27a43", letterSpacing: 2 }}>
-          COLECCIÓN MAYORISTA
-        </p>
-
-        <h1 style={{ fontSize: "clamp(32px, 5vw, 52px)" }}>
-          {campaign?.title ?? "Descubre nuestro catálogo"}
-        </h1>
-
-        <p>
-          Encuentra prendas por código, nombre o tela.
-          El precio publicado es por prenda desde 12 del mismo modelo. De 3 a 11, se suman S/ 0.50 por prenda.
-        </p>
-
+      <section className={styles.catalogIntro}>
+        {campaign && categoriaSeleccionada && <p>{campaign.title}</p>}
+        <h1>{categoriaSeleccionada ? `Colección ${categoriaSeleccionada.name}` : campaign?.title ?? "Catálogo mayorista"}</h1>
+        <p>Precio publicado por prenda desde 12 del mismo modelo. De 3 a 11, se suman S/ 0.50 por prenda.</p>
         {slug && !campaign && <p>Esta campaña ya no está disponible. Puedes seguir explorando el catálogo.</p>}
         {campaign && <Link href="/catalogo">Ver todo el catálogo</Link>}
-        <form action="/catalogo" method="GET" className={styles.catalogControls}>
-          {campaign && <input type="hidden" name="campana" value={campaign.slug} />}
-          <div className={styles.catalogSearch}>
-            <input type="search" name="q" defaultValue={busqueda} maxLength={100}
-              placeholder="Código, prenda o tela" aria-label="Buscar prendas" className={styles.searchInput} />
-            <button type="submit" className={styles.searchButton}>Buscar</button>
-          </div>
-          <div className={styles.catalogSelectors}>
+        <div className={styles.catalogToolbar}>
+          {!error && <p>{filtrados.length === 1 ? "1 prenda" : `${filtrados.length} prendas`}{busqueda && <> para «{busqueda}»</>}</p>}
+          {categoriaSeleccionada && <Link href={catalogHref()}>Todas las categorías</Link>}
+          <form action="/catalogo" className={styles.catalogSort}>
+            {campaign && <input type="hidden" name="campana" value={campaign.slug} />}
             {categoriaSeleccionada && <input type="hidden" name="categoria" value={categoriaSeleccionada.slug} />}
+            {busqueda && <input type="hidden" name="q" value={busqueda} />}
             <label>
-              Ordenar
+              <span>Ordenar por</span>
               <select name="orden" defaultValue={orden}>
                 <option value="novedades">Más recientes</option>
                 <option value="precio-menor">Menor precio</option>
@@ -205,37 +172,13 @@ const categoriaSeleccionada = categories.find(
                 <option value="nombre">Nombre A–Z</option>
               </select>
             </label>
-          </div>
-        </form>
-        <nav className={styles.categoryFilters} aria-label="Filtrar por colección">
-          {categorias.map(item => {
-            const query = new URLSearchParams();
-            if (campaign) query.set("campana", campaign.slug);
-            if (busqueda) query.set("q", busqueda);
-            if (orden !== "novedades") query.set("orden", orden);
-            if (item.valor) query.set("categoria", item.valor);
-            const activa = item.valor === (categoriaSeleccionada?.slug ?? "");
-            return <Link key={item.valor} href={query.size ? "/catalogo?" + query : "/catalogo"}
-              className={styles.categoryLink} aria-current={activa ? "page" : undefined}>
-              {item.nombre}
-            </Link>;
-          })}
-        </nav>
+            <button type="submit">Aplicar</button>
+          </form>
+        </div>
       </section>
 
-      <section className={styles.catalogResults}>
-        {categoriesError && (
-          <p role="alert">
-            No se pudieron cargar las categorías.
-          </p>
-        )}
-
-        <p style={{ marginBottom: 24 }}>
-          {error
-            ? "No se pudo cargar el catálogo"
-            : `${filtrados.length} productos encontrados`}
-        </p>
-
+      <section className={styles.catalogResults} aria-label="Prendas del catálogo">
+        {categoriesError && <p role="alert">No se pudieron cargar las categorías.</p>}
         {error ? (
           <p>No se pudo cargar el catálogo.</p>
         ) : filtrados.length === 0 ? (

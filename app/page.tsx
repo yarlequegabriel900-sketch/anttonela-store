@@ -3,41 +3,15 @@ import { LegalLinks } from "@/app/_legal/LegalPage";
 import legalStyles from "@/app/_legal/legal.module.css";
 
 import Link from "next/link";
-import Form from "next/form";
 import { connection } from "next/server";
 import { getActiveCampaign } from "@/utils/store-campaigns";
 import { Suspense } from "react";
 import NovedadesInicio from "./NovedadesInicio";
 import PortadaInteractiva from "./PortadaInteractiva";
-import StoreMenu from "./StoreMenu";
+import StoreHeader from "./StoreHeader";
+import { collections } from "./store-collections";
 import styles from "./page.module.css";
 
-
-const collections = [
-  {
-    name: "Dama",
-    className: "dama",
-    href: "/catalogo?categoria=dama",
-  },
-  {
-    name: "Varón",
-    className: "varon",
-    href: "/catalogo?categoria=varon",
-  },
-  {
-    name: "Niña",
-    className: "nina",
-    href: "/catalogo?categoria=nina",
-  },
-  {
-    name: "Niño",
-    className: "nino",
-    href: "/catalogo?categoria=nino",
-  },
-] as const;
-
-
-const categoryLinks = [...collections.map(category => ({ ...category, image: "/colecciones/" + category.className + ".webp" })), { name: "Accesorios", href: "/catalogo?categoria=accesorios" }];
 
 export default async function Home() {
   await connection();
@@ -45,36 +19,7 @@ export default async function Home() {
   const campaignHref = campaign ? "/catalogo?campana=" + encodeURIComponent(campaign.slug) : "/catalogo";
   return (
     <main className={styles.site} id="inicio">
-      <div className={styles.announcement}>
-        MODA MAYORISTA · GAMARRA · ENVÍOS A TODO EL PERÚ
-      </div>
-
-      <header className={styles.header}>
-        <div className={styles.headerIdentity}>
-          <Link href="/" className={styles.brand} aria-label="Prendas Anttonela, inicio">
-            <span>PRENDAS</span>
-            <strong>ANTTONELA</strong>
-          </Link>
-          <StoreMenu categories={categoryLinks} />
-        </div>
-
-        <Form action="/catalogo" role="search" aria-label="Buscar en Anttonela" className={styles.homeSearch} prefetch={false}>
-          <input type="search" name="q" aria-label="Busca por código, prenda o tela"
-            placeholder="Busca por código, prenda o tela" maxLength={100} required />
-          <button type="submit"><span className={styles.searchIcon} aria-hidden="true" />Buscar</button>
-        </Form>
-
-        <div className={styles.headerTools}>
-          <Link href="/mis-pedidos">Mis pedidos</Link>
-          <Link href="/carrito">Mi carrito</Link>
-        </div>
-
-        <nav className={styles.navigation} aria-label="Categorías del catálogo">
-          {categoryLinks.map(category => (
-            <Link key={category.href} href={category.href}>{category.name}</Link>
-          ))}
-        </nav>
-      </header>
+      <StoreHeader />
       <WholesalePriceNotice />
       {campaign && (
         <aside className={styles.campaignNotice} aria-label="Campaña vigente">
