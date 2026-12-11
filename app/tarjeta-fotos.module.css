@@ -32,3 +32,30 @@
   .foto { transition: none; }
   .tarjeta:hover .foto, .tarjeta:focus-within .foto { transform: none; }
 }
+
+@media (max-width: 760px) {
+  .anterior, .siguiente {
+    isolation: isolate;
+    top: auto;
+    bottom: 0;
+    transform: none;
+    border: 0;
+    background: transparent;
+    font-size: 18px;
+  }
+
+  .anterior { left: 0; }
+  .siguiente { right: 0; }
+
+  .anterior::before, .siguiente::before {
+    content: "";
+    position: absolute;
+    inset: 8px;
+    z-index: -1;
+    border: 1px solid #d4bfae;
+    border-radius: 50%;
+    background: #fff7ee;
+  }
+
+  .contador { bottom: 12px; font-size: 11px; }
+}

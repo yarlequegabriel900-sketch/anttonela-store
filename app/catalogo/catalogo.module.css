@@ -388,3 +388,13 @@
 .catalogIntro .categoryFilters { margin-top: 16px; }
 .catalogIntro .categoryLink { border: 1px solid #cbb7a6; border-radius: 999px; }
 .catalogIntro .categoryLink[aria-current="page"] { background: #241b15; color: #fffaf3; }
+
+@media (max-width: 760px) {
+  .catalogIntro .categoryFilters {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .catalogIntro .categoryLink { min-height: 44px; padding-inline: 6px; }
+}
