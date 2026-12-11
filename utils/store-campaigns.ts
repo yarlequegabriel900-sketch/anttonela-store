@@ -1,3 +1,4 @@
+import { productImageSource } from "./product-image";
 import { createClient } from "@supabase/supabase-js";
 
 export type Campaign = {
@@ -42,4 +43,56 @@ export async function getActiveCampaigns(slug?: string): Promise<Campaign[]> {
 export async function getActiveCampaign(slug: string): Promise<Campaign | null> {
   const [campaign] = await getActiveCampaigns(slug);
   return campaign ?? null;
+}
+
+export type CampaignSlide = {
+  id: string;
+  title: string;
+  notice?: string;
+  href: string;
+  label: string;
+  poster: string;
+  video?: string;
+};
+
+export async function getCampaignSlides(campaigns: Campaign[]): Promise<CampaignSlide[]> {
+  if (!campaigns.length) return [];
+
+  const ids = [...new Set(campaigns.flatMap(({ product_ids }) => product_ids))];
+  const { data, error } = await storefrontClient().from("products")
+    .select("id, name, code, product_images(image_url)")
+    .eq("status", "published")
+    .in("id", ids)
+    .order("sort_order", { referencedTable: "product_images" })
+    .limit(1, { referencedTable: "product_images" });
+
+  if (error) console.error("No se pudieron consultar las prendas de campaña", error.code);
+  const products = new Map((data ?? []).map((product) => [product.id, product]));
+
+  return campaigns.flatMap((campaign) => {
+    const query = "?campana=" + encodeURIComponent(campaign.slug);
+    const cover: CampaignSlide = {
+      id: campaign.slug,
+      title: campaign.title,
+      notice: campaign.notice,
+      href: "/catalogo" + query,
+      label: "Ver prendas de la campaña",
+      poster: campaign.poster,
+      video: campaign.desktop_video,
+    };
+    const featured = campaign.product_ids.flatMap((id) => {
+      const product = products.get(id);
+      const image = product?.product_images[0]?.image_url;
+      if (!product || !image) return [];
+      return [{
+        id: campaign.slug + "/" + id,
+        title: product.name,
+        notice: "Modelo " + product.code,
+        href: "/producto/" + encodeURIComponent(id) + query,
+        label: "Ver prenda",
+        poster: productImageSource(image, "detail"),
+      }];
+    });
+    return [cover, ...featured];
+  });
 }

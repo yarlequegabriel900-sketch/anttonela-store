@@ -5,7 +5,7 @@ import legalStyles from "@/app/_legal/legal.module.css";
 
 import Link from "next/link";
 import { connection } from "next/server";
-import { getActiveCampaigns } from "@/utils/store-campaigns";
+import { getActiveCampaigns, getCampaignSlides } from "@/utils/store-campaigns";
 import { Suspense } from "react";
 import NovedadesInicio from "./NovedadesInicio";
 import CampaignCarousel from "./CampaignCarousel";
@@ -17,12 +17,12 @@ import styles from "./page.module.css";
 
 export default async function Home() {
   await connection();
-  const campaigns = await getActiveCampaigns();
+  const slides = await getCampaignSlides(await getActiveCampaigns());
   return (
     <main className={styles.site} id="inicio">
       <StoreHeader />
       <WholesalePriceNotice />
-      {campaigns.length > 0 ? <CampaignCarousel key={campaigns.map(({ slug }) => slug).join(",")} campaigns={campaigns} /> : (
+      {slides.length > 0 ? <CampaignCarousel key={slides.map(({ id }) => id).join(",")} slides={slides} /> : (
       <section className={styles.hero + " " + styles.refinedHero} aria-labelledby="hero-title">
         <div className={styles.heroContent}>
           <div className={styles.heroText}>
