@@ -1141,9 +1141,8 @@
   position: relative;
   min-width: 0;
   overflow: hidden;
-  background-color: #dbc4ad;
   background-position: center;
-  background-size: cover;
+  background-size: contain;
   background-repeat: no-repeat;
 }
 .campaignMedia .videoUnico {
@@ -1155,8 +1154,7 @@
 .campaignMedia .videoUnico video {
   height: 100%;
   max-height: none;
-  object-fit: cover;
-  object-position: center 36%;
+  object-fit: contain;
 }
 .campaignControls {
   display: flex;

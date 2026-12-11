@@ -12,16 +12,22 @@ export default function CampaignCarousel({ campaigns }: { campaigns: Campaign[] 
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [canRotate, setCanRotate] = useState(false);
+  const [mobile, setMobile] = useState(false);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const count = campaigns.length;
 
   useEffect(() => {
+    const screen = window.matchMedia("(max-width: 640px)");
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updateScreen = () => setMobile(screen.matches);
+    updateScreen();
+    screen.addEventListener("change", updateScreen);
     const update = () => setCanRotate(!motion.matches && !document.hidden);
     update();
     motion.addEventListener("change", update);
     document.addEventListener("visibilitychange", update);
     return () => {
+      screen.removeEventListener("change", updateScreen);
       motion.removeEventListener("change", update);
       document.removeEventListener("visibilitychange", update);
     };
@@ -84,7 +90,7 @@ export default function CampaignCarousel({ campaigns }: { campaigns: Campaign[] 
               </div>
               <div className={styles.refinedHero + " " + styles.campaignMedia}
                 style={{ backgroundImage: "url(" + JSON.stringify(campaign.poster) + ")" }}>
-                {active && <PortadaInteractiva campaignVideo={campaign.desktop_video} poster={campaign.poster} />}
+                {active && mobile && <PortadaInteractiva campaignVideo={campaign.desktop_video} poster={campaign.poster} />}
               </div>
             </div>
           );
