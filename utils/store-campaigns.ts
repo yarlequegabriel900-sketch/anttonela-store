@@ -21,19 +21,26 @@ export function storefrontClient() {
   );
 }
 
-export async function getActiveCampaign(slug?: string): Promise<Campaign | null> {
-  if (slug !== undefined && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) return null;
-  let query = storefrontClient().from("store_campaigns").select("*");
+export async function getActiveCampaigns(slug?: string): Promise<Campaign[]> {
+  if (slug !== undefined && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) return [];
+
+  const now = new Date().toISOString();
+  let query = storefrontClient().from("store_campaigns").select("*")
+    .eq("enabled", true).lte("starts_at", now).gt("ends_at", now);
   if (slug !== undefined) query = query.eq("slug", slug);
 
   const { data, error } = await query
     .order("starts_at", { ascending: false })
     .order("slug")
-    .limit(1)
-    .maybeSingle<Campaign>();
+    .returns<Campaign[]>();
 
   if (error && error.code !== "PGRST205" && error.code !== "42P01") {
-    console.error("No se pudo consultar la campaña activa", error.code);
+    console.error("No se pudieron consultar las campañas activas", error.code);
   }
-  return data;
+  return data ?? [];
+}
+
+export async function getActiveCampaign(slug: string): Promise<Campaign | null> {
+  const [campaign] = await getActiveCampaigns(slug);
+  return campaign ?? null;
 }

@@ -37,7 +37,7 @@ export default async function CampaignsAdmin({ searchParams }: {
     ) : editing && products ? (
       <>
         {campaign && <h2>{campaign.title}</h2>}
-        <p>Las fechas se programan en hora de Lima. Si dos campañas coinciden, se muestra la que empezó más recientemente.</p>
+        <p>Las fechas se programan en hora de Lima. Si hay varias campañas vigentes, rotan en la portada. La que empezó más recientemente aparece primero.</p>
         <CampaignEditor key={campaign?.slug ?? "new"} campaign={campaign} products={products.data ?? []} />
       </>
     ) : campaigns.length === 0 ? (

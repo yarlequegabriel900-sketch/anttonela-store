@@ -5,9 +5,10 @@ import legalStyles from "@/app/_legal/legal.module.css";
 
 import Link from "next/link";
 import { connection } from "next/server";
-import { getActiveCampaign } from "@/utils/store-campaigns";
+import { getActiveCampaigns } from "@/utils/store-campaigns";
 import { Suspense } from "react";
 import NovedadesInicio from "./NovedadesInicio";
+import CampaignCarousel from "./CampaignCarousel";
 import PortadaInteractiva from "./PortadaInteractiva";
 import StoreHeader from "./StoreHeader";
 import { collections } from "./store-collections";
@@ -16,22 +17,15 @@ import styles from "./page.module.css";
 
 export default async function Home() {
   await connection();
-  const campaign = await getActiveCampaign();
-  const campaignHref = campaign ? "/catalogo?campana=" + encodeURIComponent(campaign.slug) : "/catalogo";
+  const campaigns = await getActiveCampaigns();
   return (
     <main className={styles.site} id="inicio">
       <StoreHeader />
       <WholesalePriceNotice />
-      {campaign && (
-        <aside className={styles.campaignNotice} aria-label="Campaña vigente">
-          <div><h1 id="hero-title">{campaign.title}</h1>{campaign.notice && <p>{campaign.notice}</p>}</div>
-          <Link href={campaignHref} prefetch={false}>Ver prendas de la campaña ↗</Link>
-        </aside>
-      )}
-
+      {campaigns.length > 0 ? <CampaignCarousel key={campaigns.map(({ slug }) => slug).join(",")} campaigns={campaigns} /> : (
       <section className={styles.hero + " " + styles.refinedHero} aria-labelledby="hero-title">
         <div className={styles.heroContent}>
-          {!campaign && <div className={styles.heroText}>
+          <div className={styles.heroText}>
             <span className={styles.kicker}>COLECCIÓN ANTTONELA / 2026</span>
 
             <h1 id="hero-title">
@@ -50,12 +44,13 @@ export default async function Home() {
             <span className={styles.heroFootnote}>
               Mínimo {MINIMO_POR_CODIGO} unidades por modelo · 12 por pedido
             </span>
-          </div>}
+          </div>
 
-          <PortadaInteractiva key={campaign?.slug} campaignVideo={campaign?.desktop_video} poster={campaign?.poster} />
+          <PortadaInteractiva />
         </div>
 
       </section>
+      )}
 
       <section className={styles.collections} id="colecciones">
         <div className={styles.sectionHeading}>

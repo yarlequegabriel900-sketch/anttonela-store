@@ -1106,3 +1106,69 @@
 @media (max-width: 480px) {
   .catalogStoreHeader .navigation { display: none; }
 }
+
+.campaignTrack {
+  display: grid;
+  overflow: clip;
+  touch-action: pan-y pinch-zoom;
+  --slide-offset: 7%;
+}
+.campaignTrack[data-direction="-1"] { --slide-offset: -7%; }
+.campaignSlide {
+  grid-area: 1 / 1;
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 2;
+  grid-row-start: 1;
+  min-width: 0;
+}
+.campaignSlide[data-state="hidden"] { visibility: hidden; }
+.campaignSlide[data-state="initial"], .campaignSlide[data-state="enter"] { z-index: 1; }
+.campaignSlide .campaignNotice :is(h1, h2) {
+  font: clamp(24px, 4vw, 40px) / 1.1 Georgia, serif;
+  overflow-wrap: anywhere;
+}
+.campaignMedia {
+  aspect-ratio: 13 / 5;
+  min-width: 0;
+  background: #221913 center / contain no-repeat;
+}
+.campaignMedia .videoUnico { height: 100%; }
+.campaignMedia .videoUnico video { height: 100%; max-height: none; }
+.campaignControls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  background: #f1e4d4;
+  color: #35251d;
+  font-size: 14px;
+}
+.campaignControls button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.campaignControls button:hover { text-decoration: underline; }
+.campaignSlide[data-state="exit"] { visibility: hidden; }
+
+@media (max-width: 640px) {
+  .campaignMedia { aspect-ratio: 16 / 9; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .campaignSlide[data-state="enter"] { animation: campaignEnter 550ms ease both; }
+  .campaignSlide[data-state="exit"] { animation: campaignExit 550ms ease both; }
+  @keyframes campaignEnter {
+    from { opacity: 0; transform: translateX(var(--slide-offset)); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes campaignExit {
+    from { visibility: visible; opacity: 1; transform: none; }
+    to { visibility: hidden; opacity: 0; transform: translateX(calc(-1 * var(--slide-offset))); }
+  }
+}
