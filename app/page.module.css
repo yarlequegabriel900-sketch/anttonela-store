@@ -1132,9 +1132,15 @@
   grid-row: 2;
   aspect-ratio: 13 / 5;
   min-width: 0;
-  background: #221913 center / contain no-repeat;
+  background-color: #dbc4ad;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
 }
-.campaignMedia .videoUnico { height: 100%; }
+.campaignMedia .videoUnico {
+  height: 100%;
+  background: rgb(42 29 20 / 26%);
+}
 .campaignMedia .videoUnico video { height: 100%; max-height: none; }
 .campaignControls {
   display: flex;
@@ -1159,7 +1165,7 @@
 .campaignSlide[data-state="exit"] { visibility: hidden; }
 
 @media (max-width: 640px) {
-  .campaignMedia { aspect-ratio: 16 / 9; }
+  .campaignMedia { aspect-ratio: 4 / 3; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .campaignSlide[data-state="enter"] { animation: campaignEnter 550ms ease both; }
