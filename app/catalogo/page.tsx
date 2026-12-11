@@ -149,7 +149,6 @@ const categoriaSeleccionada = categories.find(
         PRENDAS ANTTONELA · VENTA MAYORISTA
       </div>
 
-      <WholesalePriceNotice />
       <header
         style={{
           background: "#fffaf3",
@@ -173,6 +172,7 @@ const categoriaSeleccionada = categories.find(
           <Link href="/carrito">Mi carrito</Link>
         </nav>
       </header>
+      <WholesalePriceNotice />
 
      <section className={styles.catalogIntro}>
         <p style={{ color: "#a27a43", letterSpacing: 2 }}>

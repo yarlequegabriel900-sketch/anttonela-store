@@ -70,7 +70,6 @@ export default async function ProductoPage({ params, searchParams }: Props) {
         PRENDAS ANTTONELA · MODA MAYORISTA · GAMARRA
       </div>
 
-      <WholesalePriceNotice />
       <header className={styles.topbar}>
         <Link href="/" className={styles.brand}>
           <span>PRENDAS</span>
@@ -86,6 +85,7 @@ export default async function ProductoPage({ params, searchParams }: Props) {
           <Link href="/carrito">Mi carrito</Link>
         </nav>
       </header>
+      <WholesalePriceNotice />
 
       <div className={styles.breadcrumb}>
         <Link href="/">INICIO</Link>

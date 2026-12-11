@@ -1291,7 +1291,6 @@ if (completedQuote) {
 
   return (
     <main className={`cart-page ${styles.fashionCart}`}>
-      <WholesalePriceNotice />
       <header className="cart-header">
         <Link href="/catalogo">
           ← SEGUIR COMPRANDO
@@ -1302,6 +1301,7 @@ if (completedQuote) {
           <strong>ANTTONELA</strong>
         </div>
       </header>
+      <WholesalePriceNotice />
 
       <section className="cart-container">
         <p className="cart-eyebrow">

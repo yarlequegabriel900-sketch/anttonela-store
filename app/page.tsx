@@ -48,7 +48,6 @@ export default function Home() {
         MODA MAYORISTA · GAMARRA · ENVÍOS A TODO EL PERÚ
       </div>
 
-      <WholesalePriceNotice />
       <header className={styles.header}>
         <Link href="/" className={styles.brand} aria-label="Prendas Anttonela, inicio">
           <span>PRENDAS</span>
@@ -72,6 +71,7 @@ export default function Home() {
           Explorar <span aria-hidden="true">↗</span>
         </Link>
       </header>
+      <WholesalePriceNotice />
 
       <section className={styles.hero + " " + styles.refinedHero} aria-labelledby="hero-title">
         <div className={styles.heroContent}>
