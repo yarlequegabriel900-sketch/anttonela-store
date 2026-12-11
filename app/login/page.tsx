@@ -35,7 +35,7 @@ export default function LoginClientesPage() {
         return;
       }
 
-      router.replace("/catalogo");
+      router.replace("/");
       router.refresh();
     } catch {
       setError("Ocurrió un error de conexión.");
