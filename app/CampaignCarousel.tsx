@@ -12,6 +12,7 @@ export default function CampaignCarousel({ slides }: { slides: CampaignSlide[] }
   const [focused, setFocused] = useState(false);
   const [canRotate, setCanRotate] = useState(false);
   const [mobile, setMobile] = useState(false);
+  const [showVideo, setShowVideo] = useState(false);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const count = slides.length;
   const campaignId = slides[index].id.split("/")[0];
@@ -37,12 +38,14 @@ export default function CampaignCarousel({ slides }: { slides: CampaignSlide[] }
   useEffect(() => {
     if (count < 2 || !canRotate || paused || focused) return;
     const timer = window.setTimeout(() => {
+      setShowVideo(false);
       setSlide({ index: (index + 1) % count, previous: index, direction: 1 });
     }, 4000);
     return () => window.clearTimeout(timer);
   }, [count, index, canRotate, paused, focused]);
 
   function move(step: number) {
+    setShowVideo(false);
     setSlide(current => ({
       index: (current.index + step + count) % count,
       previous: current.index,
@@ -93,6 +96,12 @@ export default function CampaignCarousel({ slides }: { slides: CampaignSlide[] }
                 <Link href={slide.href} prefetch={false}>
                   {slide.label} ↗
                 </Link>
+                {active && mobile && slide.video && (
+                  <button type="button" className={styles.campaignVideoToggle}
+                    onClick={() => setShowVideo(!showVideo)}>
+                    {showVideo ? "Ver fotos" : "Ver video"}
+                  </button>
+                )}
               </div>
               <div className={styles.refinedHero + " " + styles.campaignMedia}
                 style={nearby && !slide.photos ? { backgroundImage: "url(" + JSON.stringify(slide.poster) + ")" } : undefined}>
@@ -103,7 +112,7 @@ export default function CampaignCarousel({ slides }: { slides: CampaignSlide[] }
                     ))}
                   </div>
                 )}
-                {active && mobile && slide.video && <PortadaInteractiva campaignVideo={slide.video} poster={slide.poster} />}
+                {active && mobile && showVideo && slide.video && <PortadaInteractiva campaignVideo={slide.video} poster={slide.poster} />}
               </div>
             </div>
           );
