@@ -1,4 +1,5 @@
 "use client";
+import { MINIMO_POR_CODIGO } from "@/utils/pricing";
 
 import { useEffect, useId, useRef } from "react";
 import styles from "./WholesalePriceNotice.module.css";
@@ -28,7 +29,7 @@ export default function WholesalePriceNotice() {
       <h2 id={titleId} className={styles.title}>Precios por cantidad</h2>
       <div className={styles.tiers}>
         <p><strong>Desde 12 del mismo modelo</strong><span>Precio publicado por prenda</span></p>
-        <p><strong>De 3 a 11 del mismo modelo</strong><span>S/ 0.50 más por prenda</span></p>
+        <p><strong>De {MINIMO_POR_CODIGO} a 11 del mismo modelo</strong><span>S/ 0.50 más por prenda</span></p>
       </div>
       <button
         className={styles.accept}

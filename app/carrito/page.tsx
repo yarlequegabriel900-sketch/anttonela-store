@@ -14,6 +14,7 @@ import {
   precioUnitarioMayorista,
   subtotalMayorista,
   faltantesPedido,
+  MINIMO_POR_CODIGO,
   MINIMO_POR_PEDIDO,
 } from "@/utils/pricing";
 type CartItem = {
@@ -518,7 +519,8 @@ const changeQuantity = (id: string, requested: number) => {
   const upperLimit = requested > product.quantity
     ? Math.max(product.quantity, knownStock)
     : product.quantity;
-  const quantity = Math.max(3, Math.min(requested, upperLimit));
+  if (upperLimit < MINIMO_POR_CODIGO) return;
+  const quantity = Math.max(MINIMO_POR_CODIGO, Math.min(requested, upperLimit));
   if (quantity === product.quantity) return;
 
   saveItems(items.map((item) => item.id === id ? { ...item, quantity } : item));
@@ -555,8 +557,8 @@ const canQuote =
   items.every(
     (item) =>
       Number.isSafeInteger(item.stock_units) &&
-      item.stock_units >= 3 &&
-      item.quantity >= 3 &&
+      item.stock_units >= MINIMO_POR_CODIGO &&
+      item.quantity >= MINIMO_POR_CODIGO &&
       item.quantity <= item.stock_units
   );
 
@@ -582,8 +584,8 @@ if (totalUnits < 12) {
   return;
 }
 
-if (items.some((item) => item.quantity < 3)) {
-  alert("Cada modelo debe tener mínimo 3 prendas.");
+if (items.some((item) => item.quantity < MINIMO_POR_CODIGO)) {
+  alert(`Cada modelo debe tener mínimo ${MINIMO_POR_CODIGO} prendas.`);
   return;
 }
       if (
@@ -683,7 +685,7 @@ try {
 
   const insuficiente = actualizados.find(
     (item) =>
-      item.stock_units < 3 ||
+      item.stock_units < MINIMO_POR_CODIGO ||
       item.quantity > item.stock_units
   );
 
@@ -1400,7 +1402,7 @@ S/ {precioUnitarioMayorista(
     <button
       type="button"
       onClick={() => changeQuantity(item.id, item.quantity - 1)}
-      disabled={isSubmitting || item.quantity <= 3}
+      disabled={isSubmitting || item.quantity <= MINIMO_POR_CODIGO}
     >
       −
     </button>
@@ -1425,8 +1427,9 @@ S/ {precioUnitarioMayorista(
   </div>
 
   {(!Number.isSafeInteger(item.stock_units) ||
-    item.stock_units < 3 ||
-    item.quantity > item.stock_units) && (
+    item.stock_units < MINIMO_POR_CODIGO ||
+    item.quantity > item.stock_units ||
+    item.quantity < MINIMO_POR_CODIGO) && (
     <small
       role="alert"
       style={{
@@ -1441,9 +1444,11 @@ S/ {precioUnitarioMayorista(
         ? "No se pudo verificar la disponibilidad."
         : item.stock_units === 0
           ? "Producto agotado."
-          : item.stock_units < 3
-            ? "No alcanza el mínimo de 3 unidades."
-            : `Solo hay ${item.stock_units} unidades. Reduce tu cantidad.`}
+          : item.stock_units < MINIMO_POR_CODIGO
+            ? `No alcanza el mínimo de ${MINIMO_POR_CODIGO} unidades.`
+            : item.quantity < MINIMO_POR_CODIGO
+              ? `Ajusta la cantidad a un mínimo de ${MINIMO_POR_CODIGO} unidades.`
+              : `Solo hay ${item.stock_units} unidades. Reduce tu cantidad.`}
     </small>
   )}
 </div>

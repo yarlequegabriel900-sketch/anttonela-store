@@ -6,6 +6,7 @@ import Link from "next/link";
 import QuantityInput from "../../QuantityInput";
 import styles from "./AddToCart.module.css";
 import {
+  MINIMO_POR_CODIGO,
   subtotalMayorista,
 } from "@/utils/pricing";
 
@@ -41,7 +42,7 @@ useEffect(() => {
     }
   };
 }, []);
-  const minimumQuantity = 3;
+  const minimumQuantity = MINIMO_POR_CODIGO;
 
   const stock = Number.isFinite(availableStock)
     ? Math.max(0, Math.floor(availableStock))

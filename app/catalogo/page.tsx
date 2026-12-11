@@ -1,3 +1,4 @@
+import { MINIMO_POR_CODIGO } from "@/utils/pricing";
 import StoreHeader from "../StoreHeader";
 import { categoryLinks } from "../store-collections";
 import WholesalePriceNotice from "../WholesalePriceNotice";
@@ -153,7 +154,7 @@ export default async function CatalogoPage({
       <section className={styles.catalogIntro}>
         {campaign && categoriaSeleccionada && <p>{campaign.title}</p>}
         <h1>{categoriaSeleccionada ? `Colección ${categoriaSeleccionada.name}` : campaign?.title ?? "Catálogo mayorista"}</h1>
-        <p>Precio publicado por prenda desde 12 del mismo modelo. De 3 a 11, se suman S/ 0.50 por prenda.</p>
+        <p>Precio publicado por prenda desde 12 del mismo modelo. De {MINIMO_POR_CODIGO} a 11, se suman S/ 0.50 por prenda.</p>
         {slug && !campaign && <p>Esta campaña ya no está disponible. Puedes seguir explorando el catálogo.</p>}
         {campaign && <Link href="/catalogo">Ver todo el catálogo</Link>}
         <div className={styles.catalogToolbar}>

@@ -3,12 +3,12 @@
  * PRENDAS ANTTONELA
  * Reglas de precio mayorista por código.
  *
- * 3 a 11 unidades: + S/ 0.50 por unidad.
+ * 6 a 11 unidades: + S/ 0.50 por unidad.
  * 12 o más: precio base.
  * Pedido completo: mínimo 12 unidades entre todos los códigos.
  */
 
-export const MINIMO_POR_CODIGO = 3;
+export const MINIMO_POR_CODIGO = 6;
 export const MINIMO_POR_PEDIDO = 12;
 export const RECARGO_UNIDAD = 0.50;
 

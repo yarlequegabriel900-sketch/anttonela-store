@@ -1,3 +1,4 @@
+import { MINIMO_POR_CODIGO } from "@/utils/pricing";
 import WholesalePriceNotice from "./WholesalePriceNotice";
 import { LegalLinks } from "@/app/_legal/LegalPage";
 import legalStyles from "@/app/_legal/legal.module.css";
@@ -47,7 +48,7 @@ export default async function Home() {
             </Link>
 
             <span className={styles.heroFootnote}>
-              Mínimo 3 unidades por modelo · 12 por pedido
+              Mínimo {MINIMO_POR_CODIGO} unidades por modelo · 12 por pedido
             </span>
           </div>}
 
@@ -107,7 +108,7 @@ export default async function Home() {
           <div>
             <span>02 / SELECCIONA</span>
             <h3>Prepara tu cotización</h3>
-            <p>Lleva desde 3 prendas por modelo y completa un mínimo de 12 por pedido. Desde 12 del mismo modelo se aplica el precio publicado por prenda. De 3 a 11 del mismo modelo, se suman S/ 0.50 por prenda.</p>
+            <p>Lleva desde {MINIMO_POR_CODIGO} prendas por modelo y completa un mínimo de 12 por pedido. Desde 12 del mismo modelo se aplica el precio publicado por prenda. De {MINIMO_POR_CODIGO} a 11 del mismo modelo, se suman S/ 0.50 por prenda.</p>
           </div>
 
           <div>

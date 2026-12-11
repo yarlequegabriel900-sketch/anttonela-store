@@ -1,3 +1,4 @@
+import { MINIMO_POR_CODIGO } from "@/utils/pricing";
 
 import WholesalePriceNotice from "../../WholesalePriceNotice";
 import { Suspense } from "react";
@@ -130,7 +131,7 @@ export default async function ProductoPage({ params, searchParams }: Props) {
             </strong>
 
             <span className={styles.priceNote}>
-              Al llevar de 3 a 11 del mismo modelo, se suman S/ 0.50 por prenda.
+              Al llevar de {MINIMO_POR_CODIGO} a 11 del mismo modelo, se suman S/ 0.50 por prenda.
             </span>
           </div>
 
@@ -189,7 +190,7 @@ async function Disponibilidad({ stock }: { stock: Promise<number | undefined> })
   const cantidad = await stock;
   return <strong className={styles.detailValue}>
     {cantidad === undefined ? "Por confirmar" : cantidad === 0 ? "Agotado" :
-      cantidad < 3 ? "No disponible para mayorista" : cantidad + " unidades"}
+      cantidad < MINIMO_POR_CODIGO ? "No disponible para mayorista" : cantidad + " unidades"}
   </strong>;
 }
 
@@ -200,7 +201,7 @@ async function CompraProducto({ stock, producto, imagen }: {
 }) {
   const cantidad = await stock;
   return <div className={styles.cartArea}>
-    {cantidad !== undefined && cantidad >= 3 ? (
+    {cantidad !== undefined && cantidad >= MINIMO_POR_CODIGO ? (
       <AddToCart productId={producto.id} productCode={producto.code}
         productName={producto.name} priceDozen={Number(producto.price_dozen)}
         stockUnits={cantidad} availableStock={cantidad} imageUrl={imagen} />
