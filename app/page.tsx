@@ -168,7 +168,7 @@ export default function Home() {
           <div>
             <span>02 / SELECCIONA</span>
             <h3>Prepara tu cotización</h3>
-            <p>Agrega los productos y cantidades que necesita tu negocio.</p>
+            <p>Lleva desde 3 prendas por modelo y completa un mínimo de 12 por pedido. Desde 12 del mismo modelo se aplica el precio publicado por prenda. De 3 a 11 del mismo modelo, se suman S/ 0.50 por prenda.</p>
           </div>
 
           <div>

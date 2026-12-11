@@ -120,7 +120,7 @@ export default async function ProductoPage({ params, searchParams }: Props) {
 
           <div>
             <span className={styles.priceLabel}>
-              Precio unitario mayorista
+              Precio por prenda desde 12 del mismo modelo
             </span>
 
             <strong className={styles.price}>
@@ -128,7 +128,7 @@ export default async function ProductoPage({ params, searchParams }: Props) {
             </strong>
 
             <span className={styles.priceNote}>
-              Venta por mayor · Precio en soles
+              Al llevar de 3 a 11 del mismo modelo, se suman S/ 0.50 por prenda.
             </span>
           </div>
 

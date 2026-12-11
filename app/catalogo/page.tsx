@@ -183,7 +183,7 @@ const categoriaSeleccionada = categories.find(
 
         <p>
           Encuentra prendas por código, nombre o tela.
-          Precios unitarios para compras mayoristas.
+          El precio publicado es por prenda desde 12 del mismo modelo. De 3 a 11, se suman S/ 0.50 por prenda.
         </p>
 
         <form action="/catalogo" method="GET" className={styles.catalogControls}>
