@@ -1372,6 +1372,8 @@
   position: fixed;
   inset: clamp(58px, 12vh, 112px) max(12px, 5vw) auto auto;
   width: min(220px, calc(100vw - 24px));
+  max-height: 50dvh;
+  overflow: auto;
   margin: 0;
   padding: 6px;
   border: 1px solid #d8c7b7;
@@ -1379,9 +1381,6 @@
   background: #fffaf3;
   color: #35241b;
   box-shadow: 0 12px 32px #35241b26;
-}
-@supports (top: anchor(bottom)) {
-  .accountPopover { inset: calc(anchor(bottom) + 5px) anchor(right) auto auto; }
 }
 .headerTools .accountPopover :is(a, button) {
   display: flex;

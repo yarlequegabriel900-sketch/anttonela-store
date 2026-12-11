@@ -7,6 +7,7 @@ import styles from "./page.module.css";
 
 export default function StoreAccount() {
   const panelId = useId();
+  const panel = useRef<HTMLDivElement>(null);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -28,7 +29,7 @@ export default function StoreAccount() {
     try {
       const { error: signOutError } = await createClient().auth.signOut({ scope: "local" });
       if (signOutError) throw signOutError;
-      window.location.assign("/login");
+      window.location.reload();
     } catch {
       setError("No se pudo cerrar la sesión. Intenta nuevamente.");
       setBusy(false);
@@ -45,10 +46,15 @@ export default function StoreAccount() {
   return (
     <div className={styles.accountMenu}>
       <button type="button" className={styles.accountTrigger} popoverTarget={panelId}
+        onClick={(event) => {
+          const bounds = event.currentTarget.getBoundingClientRect();
+          if (!panel.current) return;
+          panel.current.style.top = bounds.bottom + 6 + "px";
+          panel.current.style.right = Math.max(12, document.documentElement.clientWidth - bounds.right) + "px";
+        }}
         aria-label="Opciones de mi cuenta" title="Mi cuenta">{icon}</button>
-      <div id={panelId} popover="auto" className={styles.accountPopover}>
+      <div ref={panel} id={panelId} popover="auto" className={styles.accountPopover}>
         <Link href="/mi-cuenta">Mi cuenta</Link>
-        <Link href="/mis-pedidos">Mis pedidos</Link>
         <button type="button" onClick={signOut} disabled={busy}>
           {busy ? "Cerrando sesión…" : "Cerrar sesión"}
         </button>

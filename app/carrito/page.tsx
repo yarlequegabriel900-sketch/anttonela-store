@@ -1495,6 +1495,7 @@ S/ {precioUnitarioMayorista(
 )}
 
   <h2>Datos para el envío</h2>
+  <p>Para cotizar puedes completar tus datos y continuar sin crear una cuenta.</p>
 
   <div className="cart-customer-grid">
     <label>
