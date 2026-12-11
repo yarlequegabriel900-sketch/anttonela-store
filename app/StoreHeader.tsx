@@ -44,11 +44,11 @@ export default function StoreHeader({ catalog, query, activeCategory, campaign, 
           <Link href="/carrito">Mi carrito</Link>
         </div>
 
-        <nav className={styles.navigation} aria-label="Categorías del catálogo">
+        {catalog && <nav className={styles.navigation} aria-label="Categorías del catálogo">
           {categories.map(category => (
             <Link key={category.href} href={category.href} aria-current={category.href === activeHref ? "page" : undefined}>{category.name}</Link>
           ))}
-        </nav>
+        </nav>}
       </header>
     </div>
   );
