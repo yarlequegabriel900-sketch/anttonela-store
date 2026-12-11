@@ -9,6 +9,7 @@ import { getActiveCampaign } from "@/utils/store-campaigns";
 import { Suspense } from "react";
 import NovedadesInicio from "./NovedadesInicio";
 import PortadaInteractiva from "./PortadaInteractiva";
+import StoreMenu from "./StoreMenu";
 import styles from "./page.module.css";
 
 
@@ -44,6 +45,8 @@ const collections = [
 ] as const;
 
 
+const categoryLinks = [...collections, { name: "Accesorios", href: "/catalogo?categoria=accesorios" }];
+
 export default async function Home() {
   await connection();
   const campaign = await getActiveCampaign();
@@ -55,10 +58,13 @@ export default async function Home() {
       </div>
 
       <header className={styles.header}>
-        <Link href="/" className={styles.brand} aria-label="Prendas Anttonela, inicio">
-          <span>PRENDAS</span>
-          <strong>ANTTONELA</strong>
-        </Link>
+        <div className={styles.headerIdentity}>
+          <Link href="/" className={styles.brand} aria-label="Prendas Anttonela, inicio">
+            <span>PRENDAS</span>
+            <strong>ANTTONELA</strong>
+          </Link>
+          <StoreMenu categories={categoryLinks} />
+        </div>
 
         <Form action="/catalogo" role="search" aria-label="Buscar en Anttonela" className={styles.homeSearch} prefetch={false}>
           <input type="search" name="q" aria-label="Busca por código, prenda o tela"
@@ -66,16 +72,15 @@ export default async function Home() {
           <button type="submit"><span className={styles.searchIcon} aria-hidden="true" />Buscar</button>
         </Form>
 
-        <Link href="/catalogo" className={styles.headerAction}>
-          Explorar <span aria-hidden="true">↗</span>
-        </Link>
-
-        <nav className={styles.navigation} aria-label="Navegación principal">
-          <Link href="/">Inicio</Link>
-          <Link href="/catalogo">Colecciones</Link>
-          <Link href="/catalogo">Catálogo</Link>
+        <div className={styles.headerTools}>
           <Link href="/mis-pedidos">Mis pedidos</Link>
-          <a href="#como-comprar">Cómo comprar</a>
+          <Link href="/carrito">Mi carrito</Link>
+        </div>
+
+        <nav className={styles.navigation} aria-label="Categorías del catálogo">
+          {categoryLinks.map(category => (
+            <Link key={category.href} href={category.href}>{category.name}</Link>
+          ))}
         </nav>
       </header>
       <WholesalePriceNotice />
