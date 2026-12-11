@@ -1109,26 +1109,27 @@
 
 .campaignTrack {
   display: grid;
+  grid-template-rows: auto auto;
   overflow: clip;
   touch-action: pan-y pinch-zoom;
   --slide-offset: 7%;
 }
 .campaignTrack[data-direction="-1"] { --slide-offset: -7%; }
 .campaignSlide {
-  grid-area: 1 / 1;
+  grid-area: 1 / 1 / 3 / 2;
   display: grid;
   grid-template-rows: subgrid;
-  grid-row: span 2;
-  grid-row-start: 1;
   min-width: 0;
 }
 .campaignSlide[data-state="hidden"] { visibility: hidden; }
 .campaignSlide[data-state="initial"], .campaignSlide[data-state="enter"] { z-index: 1; }
+.campaignSlide .campaignNotice { grid-row: 1; }
 .campaignSlide .campaignNotice :is(h1, h2) {
   font: clamp(24px, 4vw, 40px) / 1.1 Georgia, serif;
   overflow-wrap: anywhere;
 }
 .campaignMedia {
+  grid-row: 2;
   aspect-ratio: 13 / 5;
   min-width: 0;
   background: #221913 center / contain no-repeat;
