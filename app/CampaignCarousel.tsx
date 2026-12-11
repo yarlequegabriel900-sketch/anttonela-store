@@ -9,7 +9,6 @@ import styles from "./page.module.css";
 export default function CampaignCarousel({ slides }: { slides: CampaignSlide[] }) {
   const [{ index, previous, direction }, setSlide] = useState({ index: 0, previous: -1, direction: 1 });
   const [paused, setPaused] = useState(false);
-  const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [canRotate, setCanRotate] = useState(false);
   const [mobile, setMobile] = useState(false);
@@ -34,12 +33,12 @@ export default function CampaignCarousel({ slides }: { slides: CampaignSlide[] }
   }, []);
 
   useEffect(() => {
-    if (count < 2 || !canRotate || paused || hovered || focused) return;
+    if (count < 2 || !canRotate || paused || focused) return;
     const timer = window.setTimeout(() => {
       setSlide({ index: (index + 1) % count, previous: index, direction: 1 });
-    }, 8500);
+    }, 4000);
     return () => window.clearTimeout(timer);
-  }, [count, index, canRotate, paused, hovered, focused]);
+  }, [count, index, canRotate, paused, focused]);
 
   function move(step: number) {
     setSlide(current => ({
@@ -61,13 +60,12 @@ export default function CampaignCarousel({ slides }: { slides: CampaignSlide[] }
   }
 
   return (
-    <section className={styles.campaignCarousel} aria-label="Campañas y prendas destacadas"
-      onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
-      onFocusCapture={() => setFocused(true)}
-      onBlurCapture={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
-      }}>
+    <section className={styles.campaignCarousel} aria-label="Campañas y prendas destacadas">
       <div className={styles.campaignTrack} data-direction={direction}
+        onFocusCapture={() => setFocused(true)}
+        onBlurCapture={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+        }}
         onTouchStart={(event) => {
           const point = event.touches[0];
           touch.current = { x: point.clientX, y: point.clientY };

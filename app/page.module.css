@@ -1187,6 +1187,13 @@
 @media (prefers-reduced-motion: no-preference) {
   .campaignSlide[data-state="enter"] { animation: campaignEnter 1.3s cubic-bezier(.65,.04,.30,1) both; }
   .campaignSlide[data-state="exit"] { animation: campaignExit 1.3s cubic-bezier(.65,.04,.30,1) both; }
+  .campaignSlide[data-state="enter"] .campaignNotice h1 {
+    animation: campaignTitleEnter 3s ease-out both;
+  }
+  @keyframes campaignTitleEnter {
+    from { opacity: .45; transform: translateX(18px); }
+    to { opacity: 1; transform: none; }
+  }
   @keyframes campaignEnter {
     from { transform: translateX(var(--slide-offset)); }
     to { transform: none; }
