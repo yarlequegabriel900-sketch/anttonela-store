@@ -2,7 +2,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import {
   canOptimizeProductImage,
   productImageSource,
@@ -26,6 +26,8 @@ export default function ProductGallery({
 }: Props) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [zoomOpen, setZoomOpen] = useState(false);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const lastSwipe = useRef(0);
 
   function moverZoom(event: PointerEvent<HTMLButtonElement>) {
     if (event.pointerType !== "mouse") return;
@@ -109,7 +111,25 @@ export default function ProductGallery({
 
   return (
     <div className={styles.gallery}>
-      <div className={styles.stage}>
+      <div className={styles.stage}
+        onTouchStart={(event) => {
+          const point = event.touches[0];
+          lastSwipe.current = 0;
+          touchStart.current = event.touches.length === 1 ? { x: point.clientX, y: point.clientY } : null;
+        }}
+        onTouchCancel={() => { touchStart.current = null; }}
+        onTouchEnd={(event) => {
+          const start = touchStart.current;
+          const end = event.changedTouches[0];
+          touchStart.current = null;
+          if (!start || !end || event.touches.length || images.length < 2) return;
+          const dx = end.clientX - start.x;
+          const dy = end.clientY - start.y;
+          if (Math.abs(dx) < 45 || Math.abs(dx) <= Math.abs(dy)) return;
+          lastSwipe.current = Date.now();
+          if (dx < 0) nextImage();
+          else previousImage();
+        }}>
         <Image
           src={activeSource}
           alt={`${productName} - fotografía ${currentIndex + 1}`}
@@ -125,7 +145,9 @@ export default function ProductGallery({
           className={styles.zoomTrigger}
           onPointerEnter={moverZoom}
           onPointerMove={moverZoom}
-          onClick={() => setZoomOpen(true)}
+          onClick={(event) => {
+            if (event.detail === 0 || Date.now() - lastSwipe.current > 450) setZoomOpen(true);
+          }}
           aria-label="Ampliar fotografía"
         />
 

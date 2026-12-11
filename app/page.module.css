@@ -1213,7 +1213,12 @@
   font: inherit;
   cursor: pointer;
 }
-.campaignControls button:hover { text-decoration: underline; }
+.campaignControls button {
+  border-radius: 999px;
+}
+.campaignControls button:hover { background: #efe4d7; }
+.campaignControls button:focus-visible { outline: 2px solid #744e37; outline-offset: -4px; }
+.campaignControls span { font-variant-numeric: tabular-nums; }
 .campaignSlide[data-state="exit"] { visibility: hidden; }
 
 @media (max-width: 640px) {

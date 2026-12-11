@@ -19,7 +19,12 @@ export default function StoreMenu({ categories }: {
         onClick={() => menu.current?.showModal()}>
         <span aria-hidden="true">☰</span> Menú
       </button>
-      <dialog ref={menu} className={styles.menuPanel} aria-labelledby={titleId} onClose={() => setSelected(null)}>
+      <dialog ref={menu} className={styles.menuPanel} aria-labelledby={titleId} onClose={() => setSelected(null)}
+        onClick={(event) => {
+          if (event.target !== event.currentTarget) return;
+          const { left, right, top, bottom } = event.currentTarget.getBoundingClientRect();
+          if (event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom) close();
+        }}>
         <div className={styles.menuHeading}>
           <h2 id={titleId}>{selected?.name ?? "Explora Anttonela"}</h2>
           <button type="button" onClick={close} aria-label="Cerrar menú">×</button>

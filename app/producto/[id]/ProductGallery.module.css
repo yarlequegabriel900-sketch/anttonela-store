@@ -5,6 +5,7 @@
 }
 
 .stage {
+  touch-action: pan-y pinch-zoom;
   position: relative;
   width: 100%;
   aspect-ratio: 4 / 5;
