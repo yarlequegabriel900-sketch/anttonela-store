@@ -1172,8 +1172,15 @@
   background-size: cover;
   background-position: center 28%;
 }
+.campaignSlide[data-cover="true"] .campaignPhotos {
+  background: #ecd2bf;
+}
+.campaignSlide[data-cover="true"] .campaignPhotos > [data-main="true"] {
+  background-size: contain;
+  background-position: center;
+}
 @media (max-width: 640px) {
-  .campaignPhotos > div:not(:first-child) { display: none; }
+  .campaignPhotos > [data-main="false"] { display: none; }
   .campaignPhotos[data-multiple="true"] > div { background-size: contain; background-position: center; }
 }
 .campaignMedia .videoUnico {

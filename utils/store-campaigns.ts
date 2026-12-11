@@ -98,6 +98,12 @@ export async function getCampaignSlides(campaigns: Campaign[]): Promise<Campaign
         photos,
       }];
     });
+    const siblingPhotos = [...new Set(featured.flatMap(({ poster }) =>
+      poster === cover.poster ? [] : [poster]
+    ))].slice(0, 2);
+    if (siblingPhotos.length) {
+      cover.photos = [siblingPhotos[0], cover.poster, ...siblingPhotos.slice(1)];
+    }
     return [cover, ...featured];
   });
 }

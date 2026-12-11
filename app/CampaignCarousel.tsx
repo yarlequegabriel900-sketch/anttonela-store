@@ -99,7 +99,7 @@ export default function CampaignCarousel({ slides }: { slides: CampaignSlide[] }
                 {nearby && slide.photos && (
                   <div className={styles.campaignPhotos} data-multiple={slide.photos.length > 1}>
                     {slide.photos.map(photo => (
-                      <div key={photo} style={{ backgroundImage: "url(" + JSON.stringify(photo) + ")" }} />
+                      <div key={photo} data-main={photo === slide.poster} style={{ backgroundImage: "url(" + JSON.stringify(photo) + ")" }} />
                     ))}
                   </div>
                 )}
