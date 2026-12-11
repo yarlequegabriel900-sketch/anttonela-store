@@ -52,7 +52,10 @@ function MediaField({ name, label, initial, video }: {
     {uploading && <input type="hidden" name="uploading" value="1" />}
     {status && <p role="status">{status}</p>}
     {url && (video
-      ? <video key={url} src={url} controls preload="none" aria-label={label} />
+      ? <div className="campaign-video-previews" key={url}>
+        <figure><figcaption>Computadora</figcaption><video src={url} controls preload="metadata" aria-label="Vista en computadora" /></figure>
+        <figure><figcaption>Celular</figcaption><video src={url} controls preload="metadata" aria-label="Vista en celular" /></figure>
+      </div>
       // eslint-disable-next-line @next/next/no-img-element
       : <img src={url} alt="Vista previa de la portada" />)}
   </div>;
@@ -83,8 +86,7 @@ export default function CampaignEditor({ campaign, products }: {
     </div>
     <label>Aviso público<textarea name="notice" defaultValue={campaign?.notice} maxLength={160} rows={2} /></label>
     <div className="campaign-fields">
-      <MediaField name="desktop_video" label="Video para computadora" initial={campaign?.desktop_video ?? "/colecciones/campana-escritorio.mp4"} video />
-      <MediaField name="mobile_video" label="Video para celular" initial={campaign?.mobile_video ?? "/colecciones/campana-celular.mp4"} video />
+      <MediaField name="video" label="Video de la campaña" initial={campaign?.desktop_video ?? "/colecciones/campana-escritorio.mp4"} video />
       <MediaField name="poster" label="Imagen de portada" initial={campaign?.poster ?? "/colecciones/campana-portada.webp"} />
     </div>
     <fieldset>

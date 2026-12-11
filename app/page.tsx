@@ -107,8 +107,7 @@ export default async function Home() {
             </span>
           </div>
 
-          <PortadaInteractiva key={campaign?.slug} desktopVideo={campaign?.desktop_video}
-            mobileVideo={campaign?.mobile_video} poster={campaign?.poster} />
+          <PortadaInteractiva key={campaign?.slug} campaignVideo={campaign?.desktop_video} poster={campaign?.poster} />
         </div>
 
         <div className={styles.heroBottom}>

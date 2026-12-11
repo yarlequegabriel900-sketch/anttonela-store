@@ -33,8 +33,7 @@ export async function saveCampaign(_previous: string, form: FormData): Promise<s
   const slug = read("slug");
   const title = read("title");
   const notice = read("notice");
-  const desktopVideo = read("desktop_video");
-  const mobileVideo = read("mobile_video");
+  const video = read("video");
   const poster = read("poster");
   const starts = limaDate(read("starts_at"));
   const ends = limaDate(read("ends_at"));
@@ -44,8 +43,8 @@ export async function saveCampaign(_previous: string, form: FormData): Promise<s
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slug.length > 60 || !title || title.length > 80 || notice.length > 160) {
     return "Revisa el nombre, el identificador y el texto del aviso.";
   }
-  if (!media(desktopVideo, "mp4") || !media(mobileVideo, "mp4") || !media(poster, "webp|png|jpe?g")) {
-    return "Selecciona el video MP4 para cada pantalla y una imagen de portada.";
+  if (!media(video, "mp4") || !media(poster, "webp|png|jpe?g")) {
+    return "Selecciona un video MP4 y una imagen de portada.";
   }
   if (!starts || !ends || ends <= starts) return "La fecha de fin debe ser posterior a la de inicio.";
   if (!productIds.length || productIds.length > 100 ||
@@ -60,7 +59,7 @@ export async function saveCampaign(_previous: string, form: FormData): Promise<s
   }
 
   const values = {
-    slug, title, notice, enabled, poster, desktop_video: desktopVideo, mobile_video: mobileVideo,
+    slug, title, notice, enabled, poster, desktop_video: video, mobile_video: video,
     product_ids: productIds, starts_at: starts.toISOString(), ends_at: ends.toISOString(),
   };
   const original = read("original");

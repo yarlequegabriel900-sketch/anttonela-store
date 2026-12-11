@@ -944,3 +944,9 @@
 }
 .campaignNotice p { margin-top: 4px; font-size: 14px; }
 .campaignNotice a { padding: 10px 14px; background: #37261d; color: #fff8ee; }
+
+.refinedHero .videoUnico { aspect-ratio: 16 / 9; background: #221913; }
+.videoUnico video { object-fit: contain; }
+@media (max-width: 640px) {
+  .refinedHero .videoUnico { aspect-ratio: 4 / 3; }
+}
