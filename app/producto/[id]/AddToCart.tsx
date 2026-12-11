@@ -2,6 +2,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import QuantityInput from "../../QuantityInput";
 import styles from "./AddToCart.module.css";
 import {
   subtotalMayorista,
@@ -196,7 +198,7 @@ return (
           </button>
         </div>
 
-        <a
+        <Link
           href="/carrito"
           style={{
             display: "inline-block",
@@ -208,7 +210,7 @@ return (
           }}
         >
           VER MI CARRITO
-        </a>
+        </Link>
       </div>
     )}
 
@@ -236,14 +238,13 @@ return (
             −
           </button>
 
-          <span
+          <QuantityInput
             className={styles.quantityValue}
-            aria-live="polite"
-          >
-            {stock >= minimumQuantity
-              ? selectedQuantity
-              : 0}
-          </span>
+            label="Cantidad de prendas"
+            value={stock >= minimumQuantity ? selectedQuantity : 0}
+            disabled={!canAddToCart}
+            onCommit={(next) => setQuantity(Math.max(minimumQuantity, Math.min(next, stock)))}
+          />
 
           <button
             type="button"

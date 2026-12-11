@@ -180,7 +180,7 @@
   cursor: not-allowed;
 }
 
-.cartItem :global(.cart-quantity-controls) strong {
+.cartItem :global(.cart-quantity-controls) input {
   font-size: 17px;
   font-variant-numeric: tabular-nums;
 }
@@ -403,7 +403,7 @@
   background: transparent !important;
 }
 
-.fashionCart .cartItem :global(.cart-quantity-controls) strong {
+.fashionCart .cartItem :global(.cart-quantity-controls) input {
   color: #2c211c !important;
 }
 
@@ -683,7 +683,7 @@
     font-size: 20px !important;
   }
 
-  .fashionCart .cartItem :global(.cart-quantity-controls) strong {
+  .fashionCart .cartItem :global(.cart-quantity-controls) input {
     display: inline-block !important;
     min-width: 28px !important;
     text-align: center;
@@ -796,7 +796,7 @@
     border: 0 !important;
   }
 
-  .fashionCart .cartItem :global(.cart-quantity-controls) strong {
+  .fashionCart .cartItem :global(.cart-quantity-controls) input {
     display: flex !important;
     align-items: center;
     justify-content: center;

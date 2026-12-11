@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import QuantityInput from "../QuantityInput";
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/utils/client";
 import { canOptimizeProductImage, productImageSource } from "@/utils/product-image";
@@ -53,7 +54,6 @@ const [address, setAddress] = useState("");
   const [selectedAdvisor, setSelectedAdvisor] = useState("");
 const [isSubmitting, setIsSubmitting] = useState(false);
 const submittingRef = useRef(false);
-const incrementosPendientesRef = useRef(new Set<string>());
 const [cartMessage, setCartMessage] = useState("");
 
 const [customerDataLoaded, setCustomerDataLoaded] =
@@ -344,6 +344,7 @@ useEffect(() => {
   if (!cartLoaded) return;
 
   let activo = true;
+  let consultandoStock = false;
 
   const normalizar = (valor: string) => {
     const codigo = String(valor || "").trim().toUpperCase();
@@ -354,6 +355,8 @@ useEffect(() => {
   };
 
   async function actualizarStockSilenciosamente() {
+    if (consultandoStock) return;
+    consultandoStock = true;
     try {
       const guardado = localStorage.getItem("anttonela_cart");
       const carrito: CartItem[] = guardado
@@ -462,6 +465,8 @@ if (productoSinStock) {
         "No se pudo actualizar el stock del carrito:",
         error
       );
+    } finally {
+      consultandoStock = false;
     }
   }
 
@@ -491,118 +496,20 @@ return () => {
 };
 
 
-const increaseQuantity = async (id: string) => {
-  if (incrementosPendientesRef.current.has(id)) return;
+const changeQuantity = (id: string, requested: number) => {
+  const product = items.find((item) => item.id === id);
+  if (!product || isSubmitting) return;
 
-  const producto = items.find((item) => item.id === id);
-  if (!producto) return;
+  const knownStock = Number.isSafeInteger(product.stock_units)
+    ? product.stock_units
+    : 0;
+  const upperLimit = requested > product.quantity
+    ? Math.max(product.quantity, knownStock)
+    : product.quantity;
+  const quantity = Math.max(3, Math.min(requested, upperLimit));
+  if (quantity === product.quantity) return;
 
-  const original = String(producto.code || "")
-    .trim()
-    .toUpperCase();
-
-  const codigo = /^\d{1,4}$/.test(original)
-    ? "A" + original.padStart(4, "0")
-    : original;
-
-  if (!/^A\d{4}$/.test(codigo)) return;
-
-  incrementosPendientesRef.current.add(id);
-
-  try {
-    const response = await fetch(
-      `/api/erp-stock?codes=${encodeURIComponent(codigo)}`,
-      {
-        cache: "no-store",
-        signal: AbortSignal.timeout(10000),
-      }
-    );
-
-    if (!response.ok) {
-      throw new Error("No se pudo consultar el ERP");
-    }
-
-    const data = await response.json();
-    const stockItem = data?.items?.[codigo];
-
-    if (
-      stockItem?.found !== true ||
-      !Number.isSafeInteger(stockItem.units) ||
-      stockItem.units < 0
-    ) {
-      return;
-    }
-
-    const stockReal = stockItem.units;
-
-    // Leer nuevamente el carrito después de la consulta.
-    let carritoActual: CartItem[] = items;
-
-    try {
-      const guardado = localStorage.getItem("anttonela_cart");
-
-      if (guardado) {
-        const parsed: unknown = JSON.parse(guardado);
-
-        if (Array.isArray(parsed)) {
-          carritoActual = parsed as CartItem[];
-        }
-      }
-    } catch {
-      // Conservar el carrito actual.
-    }
-
-    const nuevosItems = carritoActual.map((item) => {
-      if (item.id !== id) return item;
-
-      const cantidadActual = Number(item.quantity);
-
-      if (
-        !Number.isSafeInteger(cantidadActual) ||
-        cantidadActual < 3
-      ) {
-        return {
-          ...item,
-          stock_units: stockReal,
-        };
-      }
-
-      return {
-        ...item,
-        stock_units: stockReal,
-        quantity:
-          cantidadActual < stockReal
-            ? cantidadActual + 1
-            : cantidadActual,
-      };
-    });
-
-    saveItems(nuevosItems);
-
-  } catch (error) {
-    console.error("Consulta de stock ERP:", error);
-  } finally {
-    incrementosPendientesRef.current.delete(id);
-  }
-};
-
-
-const decreaseQuantity = (id: string) => {
-  const newItems = items.map((item) => {
-    if (item.id !== id) {
-      return item;
-    }
-
-    return {
-      ...item,
-      quantity: Math.max(
-        3,
-        item.quantity - 1
-      ),
-    };
-  });
-
-  saveItems(newItems);
+  saveItems(items.map((item) => item.id === id ? { ...item, quantity } : item));
 };
 
 const removeItem = (id: string) => {
@@ -1476,18 +1383,24 @@ S/ {precioUnitarioMayorista(
   <div className="cart-quantity-controls">
     <button
       type="button"
-      onClick={() => decreaseQuantity(item.id)}
-      disabled={item.quantity <= 3}
+      onClick={() => changeQuantity(item.id, item.quantity - 1)}
+      disabled={isSubmitting || item.quantity <= 3}
     >
       −
     </button>
 
-    <strong>{item.quantity}</strong>
+    <QuantityInput
+      value={item.quantity}
+      label={`Cantidad de ${item.name}`}
+      disabled={isSubmitting}
+      onCommit={(quantity) => changeQuantity(item.id, quantity)}
+    />
 
     <button
       type="button"
-      onClick={() => increaseQuantity(item.id)}
-disabled={isSubmitting}    >
+      onClick={() => changeQuantity(item.id, item.quantity + 1)}
+      disabled={isSubmitting || !Number.isSafeInteger(item.stock_units) || item.quantity >= item.stock_units}
+    >
       +
     </button>
 

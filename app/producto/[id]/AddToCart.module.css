@@ -65,7 +65,12 @@
 }
 
 .quantityValue {
-  min-width: 45px;
+  width: 3.5em;
+  min-width: 0;
+  align-self: stretch;
+  border: 0;
+  background: transparent;
+  color: inherit;
   text-align: center;
   font-size: 18px;
   font-weight: 500;

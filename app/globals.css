@@ -2150,11 +2150,16 @@ img {
   cursor: not-allowed;
 }
 
-.cart-quantity-controls strong {
+.cart-quantity-controls input {
+  width: 4em;
+  align-self: stretch;
+  border: 0;
+  background: transparent;
+  font-weight: 700;
+  font-size: 16px;
   min-width: 42px;
   text-align: center;
   color: #f3eadf;
-  font-size: 14px;
 }
 
 .cart-quantity-controls small {
