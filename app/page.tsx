@@ -3,6 +3,7 @@ import { LegalLinks } from "@/app/_legal/LegalPage";
 import legalStyles from "@/app/_legal/legal.module.css";
 
 import Link from "next/link";
+import Form from "next/form";
 import { connection } from "next/server";
 import { getActiveCampaign } from "@/utils/store-campaigns";
 import { Suspense } from "react";
@@ -59,22 +60,23 @@ export default async function Home() {
           <strong>ANTTONELA</strong>
         </Link>
 
-        
-<nav
-  className={styles.navigation}
-  aria-label="Navegación principal"
->
-  <Link href="/">Inicio</Link>
-  <Link href="/catalogo">Colecciones</Link>
-  <Link href="/catalogo">Catálogo</Link>
-  <Link href="/mis-pedidos">Mis pedidos</Link>
-  <a href="#como-comprar">Cómo comprar</a>
-</nav>
-
+        <Form action="/catalogo" role="search" aria-label="Buscar en Anttonela" className={styles.homeSearch} prefetch={false}>
+          <input type="search" name="q" aria-label="Busca por código, prenda o tela"
+            placeholder="Busca por código, prenda o tela" maxLength={100} required />
+          <button type="submit"><span className={styles.searchIcon} aria-hidden="true" />Buscar</button>
+        </Form>
 
         <Link href="/catalogo" className={styles.headerAction}>
           Explorar <span aria-hidden="true">↗</span>
         </Link>
+
+        <nav className={styles.navigation} aria-label="Navegación principal">
+          <Link href="/">Inicio</Link>
+          <Link href="/catalogo">Colecciones</Link>
+          <Link href="/catalogo">Catálogo</Link>
+          <Link href="/mis-pedidos">Mis pedidos</Link>
+          <a href="#como-comprar">Cómo comprar</a>
+        </nav>
       </header>
       <WholesalePriceNotice />
       {campaign && (

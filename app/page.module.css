@@ -958,3 +958,79 @@
   max-height: 72svh;
   object-fit: contain;
 }
+
+.header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 780px) auto;
+  justify-content: space-between;
+  column-gap: clamp(16px, 4vw, 64px);
+  row-gap: 14px;
+}
+.header .navigation {
+  grid-column: 1 / -1;
+  justify-content: center;
+  padding-top: 12px;
+  border-top: 1px solid #e9e1d7;
+}
+.header .headerAction { justify-self: end; }
+.homeSearch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  border: 1px solid #cbb7a6;
+  padding: 3px;
+  border-radius: 14px;
+  background: #fffdf9;
+}
+.homeSearch input,
+.homeSearch button {
+  min-height: 46px;
+  border: 0;
+  font: inherit;
+}
+.homeSearch input {
+  width: 100%;
+  min-width: 0;
+  padding: 0 14px;
+  border-radius: 11px 0 0 11px;
+  background: transparent;
+  color: #2c211c;
+  font-size: 16px;
+}
+.homeSearch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 16px;
+  border-radius: 10px;
+  background: #35241b;
+  color: #fff8ee;
+  cursor: pointer;
+}
+.homeSearch :is(input, button):focus-visible {
+  outline: 2px solid #805335;
+  outline-offset: -3px;
+}
+@media (max-width: 640px) {
+  .header { grid-template-columns: minmax(0, 1fr) auto; }
+  .homeSearch { grid-column: 1 / -1; grid-row: 2; }
+  .header .navigation { grid-row: 3; }
+}
+
+.searchIcon {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+.searchIcon::after {
+  content: "";
+  position: absolute;
+  width: 6px;
+  height: 2px;
+  right: -5px;
+  bottom: -2px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
