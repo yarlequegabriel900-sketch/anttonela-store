@@ -312,6 +312,21 @@
 }
 .catalogSort button { cursor: pointer; }
 
+.catalogTile {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #d8b19255;
+  border-radius: 8px;
+  background: #21192f;
+  color: var(--store-on-dark);
+}
+.catalogTileInfo { padding: 12px clamp(8px, 1.4vw, 18px) 16px; }
+.catalogTileInfo h2 { margin-bottom: 7px; font: 400 clamp(16px, 1.7vw, 24px)/1.2 Georgia, serif; }
+.catalogTileInfo p { color: #ead3de; font-size: 12px; line-height: 1.5; }
+.catalogTileInfo strong { color: #ffe5c9; }
+.noResults a { display: inline-block; margin-top: 14px; text-decoration: underline; }
+.catalogResults { padding-bottom: clamp(38px, 6vw, 84px); }
+
 @media (max-width: 480px) {
   .catalogSort { margin-inline-start: 0; }
 }

@@ -1,6 +1,8 @@
 "use client";
 
 import WholesalePriceNotice from "../WholesalePriceNotice";
+import StoreHeader from "../StoreHeader";
+import StoreFooter from "../StoreFooter";
 import Image from "next/image";
 import Link from "next/link";
 import { recordCartStage } from "@/utils/store-cart-metrics";
@@ -1307,25 +1309,24 @@ if (completedQuote) {
 
   return (
     <main className={`cart-page ${styles.fashionCart}`}>
-      <header className="cart-header">
-        <Link href="/catalogo">
-          ← SEGUIR COMPRANDO
-        </Link>
-
-        <div>
-          <span>PRENDAS</span>
-          <strong>ANTTONELA</strong>
-        </div>
-      </header>
+      <StoreHeader />
       <WholesalePriceNotice />
 
       <section className="cart-container">
+        <Link href="/catalogo" className={styles.keepShopping}>← Seguir comprando</Link>
         <p className="cart-eyebrow">
           PEDIDO MAYORISTA
         </p>
 
         <h1>Tu carrito</h1>
 
+        {items.length > 0 && (
+          <div className={styles.quoteProgress}>
+            <label htmlFor="quote-progress">Mínimo mayorista de {MINIMO_POR_PEDIDO} prendas</label>
+            <progress id="quote-progress" max={MINIMO_POR_PEDIDO} value={Math.min(totalUnits, MINIMO_POR_PEDIDO)} />
+            <span>{missingUnits > 0 ? `Faltan ${missingUnits} prendas para llegar al mínimo` : "Mínimo del pedido alcanzado"}</span>
+          </div>
+        )}
         <p>
           
 {totalUnits} unidades seleccionadas
@@ -1669,6 +1670,7 @@ S/ {precioUnitarioMayorista(
           </div>
         )}
       </section>
+      <StoreFooter />
     </main>
   );
 }

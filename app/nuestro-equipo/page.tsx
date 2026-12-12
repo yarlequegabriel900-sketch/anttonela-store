@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import StoreHeader from "../StoreHeader";
+import StoreFooter from "../StoreFooter";
 import styles from "../page.module.css";
 
 export const metadata: Metadata = { title: "Nuestro equipo | Prendas Anttonela" };
@@ -24,6 +25,7 @@ export default function NuestroEquipo() {
         </div>
         <Link href="/#como-comprar" className={styles.textLink}>Cómo comprar ↗</Link>
       </section>
+      <StoreFooter />
     </main>
   );
 }

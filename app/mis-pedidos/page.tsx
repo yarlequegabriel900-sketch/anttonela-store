@@ -7,6 +7,8 @@ import VolverACotizar from "@/app/mis-pedidos/VolverACotizar";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createClient } from "@/utils/client";
+import StoreHeader from "../StoreHeader";
+import StoreFooter from "../StoreFooter";
 
 type SavedOrder = {
   requestKey: string;
@@ -489,6 +491,8 @@ async function cerrarSesionCliente() {
   );
 
   return (
+    <>
+    <StoreHeader />
     <main
       style={{
         minHeight: "100vh",
@@ -943,6 +947,8 @@ async function cerrarSesionCliente() {
         )}
       </section>
     </main>
+    <StoreFooter />
+    </>
   );
 }
 7

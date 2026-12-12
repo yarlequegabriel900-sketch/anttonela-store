@@ -126,6 +126,7 @@
   padding: clamp(18px, 3vw, 38px);
   background: var(--store-panel);
 }
+.page .buyingGuide { display: inline-block; margin-top: 10px; color: #703154; text-decoration: underline; text-underline-offset: 3px; }
 
 .eyebrow {
   margin: 0 0 20px;

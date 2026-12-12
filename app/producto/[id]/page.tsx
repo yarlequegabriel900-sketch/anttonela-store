@@ -6,6 +6,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import ProductGallery from "./ProductGallery";
+import StoreHeader from "../../StoreHeader";
+import StoreFooter from "../../StoreFooter";
 import AddToCart from "./AddToCart";
 import styles from "./producto.module.css";
 
@@ -67,25 +69,7 @@ export default async function ProductoPage({ params, searchParams }: Props) {
 
   return (
     <main className={styles.page}>
-      <div className={styles.announcement}>
-        PRENDAS ANTTONELA · MODA MAYORISTA · GAMARRA
-      </div>
-
-      <header className={styles.topbar}>
-        <Link href="/" className={styles.brand}>
-          <span>PRENDAS</span>
-          <strong>ANTTONELA</strong>
-        </Link>
-
-        <nav
-          className={styles.navigation}
-          aria-label="Navegación principal"
-        >
-          <Link href="/">Inicio</Link>
-          <Link href="/catalogo">Catálogo</Link>
-          <Link href="/carrito">Mi carrito</Link>
-        </nav>
-      </header>
+      <StoreHeader />
       <WholesalePriceNotice />
 
       <div className={styles.breadcrumb}>
@@ -129,6 +113,7 @@ export default async function ProductoPage({ params, searchParams }: Props) {
             <span className={styles.priceNote}>
               Al llevar de {MINIMO_POR_CODIGO} a 11 del mismo modelo, se suman S/ 0.50 por prenda.
             </span>
+            <Link href="/#como-comprar" className={styles.buyingGuide}>Cómo funciona la compra mayorista ↗</Link>
           </div>
 
           <Suspense fallback={<p className={styles.cartArea}>Comprobando disponibilidad para cotizar…</p>}>
@@ -167,12 +152,7 @@ export default async function ProductoPage({ params, searchParams }: Props) {
         </div>
       </section>
 
-      <footer className={styles.footer}>
-        <span>PRENDAS ANTTONELA — MODA PARA EMPRENDER</span>
-        <Link href={catalogoHref}>
-          SEGUIR EXPLORANDO ↗
-        </Link>
-      </footer>
+      <StoreFooter />
     </main>
   );
 }

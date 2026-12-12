@@ -1,6 +1,6 @@
 import { MINIMO_POR_CODIGO } from "@/utils/pricing";
 import WholesalePriceNotice from "./WholesalePriceNotice";
-import { LegalLinks } from "@/app/_legal/LegalPage";
+import StoreFooter from "./StoreFooter";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -53,6 +53,12 @@ export default async function Home() {
 
       </section>
       )}
+
+      <nav className={styles.shopShortcuts} aria-label="Explorar Anttonela">
+        <Link href="#colecciones">Colecciones <span aria-hidden="true">↓</span></Link>
+        <Link href="/catalogo?orden=novedades">Ver prendas nuevas <span aria-hidden="true">↗</span></Link>
+        {campaign && <Link href={campaign.href}>Prendas de la campaña <span aria-hidden="true">↗</span></Link>}
+      </nav>
 
       <section className={styles.collections} id="colecciones" aria-labelledby="collections-title">
         <div className={styles.sectionHeading}>
@@ -126,31 +132,7 @@ export default async function Home() {
         <Link href="/carrito">Cotizar con un asesor <span aria-hidden="true">↗</span></Link>
       </nav>
 
-      <footer className={styles.homeFooter}>
-        <div>
-          <Link href="/" className={styles.footerBrand}>Prendas Anttonela</Link>
-          <p>Moda mayorista desde Gamarra, Perú.</p>
-        </div>
-        <section>
-          <h2>Anttonela</h2>
-          <nav aria-label="Sobre Anttonela">
-            <Link href="/catalogo">Catálogo</Link>
-            <Link href="/nuestra-historia">Nuestra historia</Link>
-            <Link href="/nuestro-equipo">Nuestro equipo</Link>
-          </nav>
-        </section>
-        <section>
-          <h2>Ayuda</h2>
-          <nav aria-label="Ayuda">
-            <Link href="/mis-pedidos">Consultar mi pedido</Link>
-            <Link href="/carrito">Cotizar con un asesor</Link>
-          </nav>
-        </section>
-        <section>
-          <h2>Legal</h2>
-          <LegalLinks />
-        </section>
-      </footer>
+      <StoreFooter />
     </main>
   );
 }

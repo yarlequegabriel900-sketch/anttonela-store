@@ -4,6 +4,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createClient } from "@/utils/client";
+import StoreHeader from "../StoreHeader";
+import StoreFooter from "../StoreFooter";
 
 type CustomerProfile = {
   id: string;
@@ -222,6 +224,8 @@ export default function MiCuentaPage() {
   }
 
   return (
+    <>
+    <StoreHeader />
     <main
       style={{
         minHeight: "100vh",
@@ -479,5 +483,7 @@ export default function MiCuentaPage() {
         </p>
       </section>
     </main>
+    <StoreFooter />
+    </>
   );
 }

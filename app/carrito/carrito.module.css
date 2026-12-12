@@ -16,6 +16,20 @@
 .fashionCart * {
   box-sizing: border-box;
 }
+.keepShopping { display: inline-block; margin-bottom: 18px; color: var(--store-on-dark); text-decoration: underline; text-underline-offset: 4px; }
+.quoteProgress {
+  display: grid;
+  gap: 8px;
+  max-width: 440px;
+  margin-bottom: 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--store-dark-border);
+  border-radius: 10px;
+  background: var(--store-dark-panel);
+  color: var(--store-on-dark);
+  font-size: 13px;
+}
+.quoteProgress progress { width: 100%; accent-color: #e8a9cc; }
 
 .fashionCart :global(.cart-header) {
   display: flex;

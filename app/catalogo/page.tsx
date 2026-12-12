@@ -2,8 +2,7 @@ import { MINIMO_POR_CODIGO } from "@/utils/pricing";
 import StoreHeader from "../StoreHeader";
 import { categoryLinks } from "../store-collections";
 import WholesalePriceNotice from "../WholesalePriceNotice";
-import { LegalLinks } from "@/app/_legal/LegalPage";
-import legalStyles from "@/app/_legal/legal.module.css";
+import StoreFooter from "../StoreFooter";
 
 import { getActiveCampaign, storefrontClient } from "@/utils/store-campaigns";
 import { unstable_cache } from "next/cache";
@@ -137,7 +136,6 @@ export default async function CatalogoPage({
         background: "var(--store-backdrop)",
         minHeight: "100vh",
         color: "var(--store-on-dark)",
-        paddingBottom: 80,
       }}
     >
       <StoreHeader
@@ -161,7 +159,15 @@ export default async function CatalogoPage({
           {categoriaSeleccionada && <Link href={catalogHref()}>Todas las categorías</Link>}
           <form action="/catalogo" className={styles.catalogSort}>
             {campaign && <input type="hidden" name="campana" value={campaign.slug} />}
-            {categoriaSeleccionada && <input type="hidden" name="categoria" value={categoriaSeleccionada.slug} />}
+            {categories.length > 0 && (
+              <label>
+                <span>Categoría</span>
+                <select name="categoria" defaultValue={categoriaSeleccionada?.slug ?? ""}>
+                  <option value="">Todas</option>
+                  {categories.map(({ slug, name }) => <option key={slug} value={slug}>{name}</option>)}
+                </select>
+              </label>
+            )}
             {busqueda && <input type="hidden" name="q" value={busqueda} />}
             <label>
               <span>Ordenar por</span>
@@ -182,29 +188,34 @@ export default async function CatalogoPage({
         {error ? (
           <p>No se pudo cargar el catálogo.</p>
         ) : filtrados.length === 0 ? (
-          <p>No encontramos prendas con esos filtros.</p>
-
-) : (
-  <div className={styles.productGrid}>
-
-{filtrados.map(producto => (
-  <TarjetaFotos key={producto.id} id={`prenda-${producto.id}`}
-    href={`/producto/${producto.id}?${regreso.toString()}`}
-    nombre={producto.name}
-    codigo={producto.code}
-    fotos={(producto.product_images ?? []).flatMap(foto => {
-      if (!foto.image_url) return [];
-      const src = productImageSource(foto.image_url);
-      return [{ src, optimizar: canOptimizeProductImage(src) }];
-    })}
-    sizes="(max-width: 760px) 50vw, (max-width: 1100px) 33vw, 25vw" />
-))}
-
-
+          <div className={styles.noResults}>
+            <p>No encontramos prendas con esos filtros.</p>
+            <Link href="/catalogo">Ver todo el catálogo ↗</Link>
+          </div>
+        ) : (
+          <div className={styles.productGrid}>
+            {filtrados.map(producto => (
+              <article key={producto.id} className={styles.catalogTile}>
+                <TarjetaFotos id={`prenda-${producto.id}`}
+                  href={`/producto/${producto.id}?${regreso.toString()}`}
+                  nombre={producto.name}
+                  codigo={producto.code}
+                  fotos={(producto.product_images ?? []).flatMap(foto => {
+                    if (!foto.image_url) return [];
+                    const src = productImageSource(foto.image_url);
+                    return [{ src, optimizar: canOptimizeProductImage(src) }];
+                  })}
+                  sizes="(max-width: 760px) 50vw, (max-width: 1100px) 33vw, 25vw" />
+                <div className={styles.catalogTileInfo}>
+                  <h2>{producto.name}</h2>
+                  <p><strong>S/ {Number(producto.price_dozen).toFixed(2)}</strong> por prenda desde 12 del mismo modelo</p>
+                </div>
+              </article>
+            ))}
           </div>
         )}
       </section>
-      <footer className={legalStyles.footer}><LegalLinks /></footer>
+      <StoreFooter />
     </main>
   );
 }
