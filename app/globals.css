@@ -1,6 +1,10 @@
 @import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap");
 
 :root {
+  --store-backdrop: radial-gradient(ellipse at top right, #593747 0%, transparent 55%), #382632;
+  --store-on-dark: #fff2e7;
+  --store-muted-on-dark: #efd1d7;
+  --store-panel: #f4e9dd;
   --bg: #f7f5f0;
   --surface: #ffffff;
   --ink: #171814;
@@ -21,10 +25,17 @@ html {
 }
 
 body {
-  background: var(--bg);
+  background: var(--store-backdrop);
   color: var(--ink);
   font-family: "DM Sans", Arial, sans-serif;
 }
+
+.store-account-panel {
+  padding: clamp(16px, 4vw, 36px);
+  background: var(--store-panel);
+}
+
+.store-loading { color: var(--store-on-dark); }
 
 a {
   color: inherit;
@@ -2401,9 +2412,7 @@ img {
 .order-view-page {
   min-height: 100vh;
   padding: 55px 20px 90px;
-  background:
-    linear-gradient(rgba(11, 8, 6, 0.94), rgba(11, 8, 6, 0.98)),
-    url("/tienda-anttonela.jpg") center / cover fixed;
+  background: var(--store-backdrop);
   color: #f1e8dc;
 }
 

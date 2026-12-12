@@ -421,12 +421,12 @@ async function setDefaultAddress(item: CustomerAddress) {
     <main
       style={{
         minHeight: "100vh",
-        background: "#faf8f5",
+        background: "var(--store-backdrop)",
         color: "#30231c",
         padding: "32px 18px 80px",
       }}
     >
-      <section style={{ maxWidth: 760, margin: "0 auto" }}>
+      <section className="store-account-panel" style={{ maxWidth: 760, margin: "0 auto" }}>
         <Link
           href="/mi-cuenta"
           style={{

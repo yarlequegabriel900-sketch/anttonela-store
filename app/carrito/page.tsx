@@ -1076,12 +1076,12 @@ if (completedQuote) {
     <main
       style={{
         minHeight: "100vh",
-        background: "#faf8f5",
+        background: "var(--store-backdrop)",
         padding: "64px 20px",
         color: "#30231c",
       }}
     >
-      <section
+      <section className="store-account-panel"
         style={{
           maxWidth: 560,
           margin: "0 auto",

@@ -134,9 +134,9 @@ export default async function CatalogoPage({
   return (
     <main
       style={{
-        background: "#f5f0e9",
+        background: "var(--store-backdrop)",
         minHeight: "100vh",
-        color: "#241b15",
+        color: "var(--store-on-dark)",
         paddingBottom: 80,
       }}
     >

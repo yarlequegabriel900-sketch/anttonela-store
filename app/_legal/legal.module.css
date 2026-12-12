@@ -1,6 +1,7 @@
 .page {
   inline-size: min(100% - 2rem, 48rem);
   margin-inline: auto;
+  color: var(--store-on-dark);
 }
 
 .header,
@@ -76,7 +77,8 @@
 
 .notice {
   margin-top: 1.5rem;
-  background: var(--soft);
+  background: var(--store-panel);
+  color: var(--ink);
   padding: .9rem 1rem;
 }
 

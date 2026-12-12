@@ -11,7 +11,7 @@
   --accent: #a47c58;
 
   min-height: 100vh;
-  background: var(--paper);
+  background: var(--store-backdrop);
   color: var(--ink);
   font-family: Arial, Helvetica, sans-serif;
 }
@@ -45,7 +45,7 @@
   gap: 20px;
   min-height: 84px;
   padding: 18px 5%;
-  background: #fffdfa;
+  background: var(--store-panel);
   border-bottom: 1px solid var(--line);
 }
 
@@ -85,7 +85,7 @@
   gap: 10px;
   flex-wrap: wrap;
   padding: 25px 5%;
-  color: #8b7c70;
+  color: var(--store-muted-on-dark);
   font-size: 11px;
   letter-spacing: .07em;
 }
@@ -95,7 +95,7 @@
 }
 
 .breadcrumb a:hover {
-  color: var(--ink);
+  color: var(--store-on-dark);
 }
 
 .layout {
@@ -123,7 +123,8 @@
   min-width: 0;
   position: sticky;
   top: 24px;
-  padding: 18px 0 30px;
+  padding: clamp(18px, 3vw, 38px);
+  background: var(--store-panel);
 }
 
 .eyebrow {
@@ -264,7 +265,6 @@
 
   .infoArea {
     position: static;
-    padding: 0;
   }
 }
 
@@ -301,7 +301,7 @@
   }
 
   .infoArea {
-    padding: 8px 5% 0;
+    padding: 18px 5%;
   }
 
   .productName {
@@ -331,7 +331,7 @@
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   gap: clamp(20px, 6vw, 90px);
   padding: clamp(16px, 6vw, 90px);
-  background: #f5f0e9;
+  background: var(--store-backdrop);
 }
 .loadingPhoto, .loadingDetails span {
   background: #e9dfd3;

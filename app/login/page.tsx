@@ -48,7 +48,7 @@ export default function LoginClientesPage() {
     <main
       style={{
         minHeight: "100vh",
-        background: "#faf8f5",
+        background: "var(--store-backdrop)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -60,7 +60,7 @@ export default function LoginClientesPage() {
         style={{
           width: "100%",
           maxWidth: 420,
-          background: "#ffffff",
+          background: "var(--store-panel)",
           padding: "42px 30px",
           border: "1px solid #e5dbd2",
         }}

@@ -123,7 +123,7 @@ export default function RegistroClientesPage() {
     <main
       style={{
         minHeight: "100vh",
-        background: "#faf8f5",
+        background: "var(--store-backdrop)",
         color: "#30231c",
         display: "flex",
         justifyContent: "center",
@@ -136,7 +136,7 @@ export default function RegistroClientesPage() {
           width: "100%",
           maxWidth: 440,
           padding: 30,
-          background: "#ffffff",
+          background: "var(--store-panel)",
           border: "1px solid #e5dbd2",
         }}
       >

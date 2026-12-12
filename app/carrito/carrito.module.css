@@ -7,9 +7,8 @@
   --ink: #2c211c;
   --muted: #88786c;
   --line: #e4dcd3;
-  --paper: #faf8f5;
   min-height: 100vh;
-  background: var(--paper);
+  background: var(--store-backdrop);
   color: var(--ink);
   font-family: Arial, Helvetica, sans-serif;
 }
@@ -24,7 +23,7 @@
   align-items: center;
   gap: 24px;
   padding: 26px 6%;
-  background: #fffdfa;
+  background: var(--store-panel);
   border-bottom: 1px solid var(--line);
 }
 
@@ -52,7 +51,7 @@
 
 .fashionCart :global(.cart-eyebrow) {
   margin-bottom: 14px;
-  color: #a17b55;
+  color: var(--store-muted-on-dark);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: .18em;
@@ -64,10 +63,11 @@
   font-size: clamp(42px, 5vw, 70px);
   font-weight: 400;
   letter-spacing: -.04em;
+  color: var(--store-on-dark);
 }
 
 .fashionCart :global(.cart-container) > p {
-  color: var(--muted);
+  color: var(--store-muted-on-dark);
   font-size: 14px;
 }
 
