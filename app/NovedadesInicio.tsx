@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { canOptimizeProductImage, productImageSource } from "@/utils/product-image";
 import styles from "./page.module.css";
-import ControlesNovedades from "./ControlesNovedades";
+import CircularRail from "./CircularRail";
 
 const consultarNovedades = unstable_cache(async () => {
   const db = createClient(
@@ -20,10 +20,10 @@ const consultarNovedades = unstable_cache(async () => {
     .order("id")
     .order("sort_order", { referencedTable: "product_images" })
     .limit(1, { referencedTable: "product_images" })
-    .limit(6)
+    .limit(12)
     .throwOnError();
   return data;
-}, ["novedades-inicio-v1"], { revalidate: 300 });
+}, ["novedades-inicio-v2"], { revalidate: 300 });
 
 export default async function NovedadesInicio() {
   const prendas = await consultarNovedades().catch(() => []);
@@ -39,21 +39,17 @@ export default async function NovedadesInicio() {
         <h2 id="novedades-titulo">Recién llegados</h2>
         <div className={styles.novedadesAcciones}>
           <Link className={styles.textLink} href="/catalogo?orden=novedades">Ver catálogo ↗</Link>
-          <ControlesNovedades />
         </div>
       </div>
-      <ul id="novedades-fotos" className={styles.novedadesFotos}>
-        {novedades.map(prenda => (
-          <li key={prenda.id}>
-            <Link id={"novedad-" + prenda.id} href={"/producto/" + prenda.id + "?origen=inicio"}
+      <CircularRail id="novedades-fotos" label="recién llegados" className={styles.novedadesFotos}
+        cards={novedades.map(prenda => (
+            <Link key={prenda.id} id={"novedad-" + prenda.id} href={"/producto/" + prenda.id + "?origen=inicio"}
               aria-label={"Ver " + prenda.name}>
               <Image src={prenda.imagen} alt={prenda.name} fill
                 sizes="(max-width: 640px) 72vw, (max-width: 1000px) 30vw, 16vw"
                 loading="lazy" unoptimized={!canOptimizeProductImage(prenda.imagen)} />
             </Link>
-          </li>
-        ))}
-      </ul>
+        ))} />
     </section>
   );
 }
