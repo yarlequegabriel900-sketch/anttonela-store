@@ -3,11 +3,12 @@
 :root {
   --store-glow-height: clamp(720px, 135svh, 1320px);
   --store-backdrop:
-    radial-gradient(ellipse 72% 33% at 0% 34%, #ae32694f, #8b285131 48%, transparent 100%)
+    radial-gradient(circle, #fbd7ff16 1px, transparent 1.4px) 0 0 / 16px 16px repeat,
+    radial-gradient(ellipse 70% 36% at 2% 38%, #d81b8599, #82307159 52%, transparent 100%)
       0 0 / 100% var(--store-glow-height) repeat-y,
-    radial-gradient(ellipse 66% 30% at 100% 68%, #238d8e45, #286f802b 49%, transparent 100%)
+    radial-gradient(ellipse 63% 34% at 100% 65%, #008be099, #1765b050 52%, transparent 100%)
       0 0 / 100% var(--store-glow-height) repeat-y,
-    #382532;
+    linear-gradient(115deg, #251426, #18142a 56%, #101f35);
   --store-on-dark: #fff2e7;
   --store-muted-on-dark: #efd1d7;
   --store-panel: #f4e9dd;
@@ -405,31 +406,6 @@ img {
 }
 
 /* =========================
-   CÓMO COMPRAR
-========================= */
-
-#como-comprar {
-  padding: 85px 6%;
-  background: #fff;
-}
-
-#como-comprar .eyebrow {
-  margin-bottom: 15px;
-}
-
-#como-comprar h2 {
-  font-family: "Playfair Display", Georgia, serif;
-  font-size: clamp(38px, 4vw, 58px);
-  margin-bottom: 18px;
-}
-
-#como-comprar > p:last-child {
-  max-width: 700px;
-  color: var(--muted);
-  line-height: 1.7;
-}
-
-/* =========================
    RESPONSIVE
 ========================= */
 
@@ -490,8 +466,7 @@ img {
   }
 
   .catalog-section,
-  .section,
-  #como-comprar {
+  .section {
     padding: 65px 20px;
   }
 
