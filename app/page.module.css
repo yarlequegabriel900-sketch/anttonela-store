@@ -826,7 +826,11 @@
   .refinedHero .heroText h1 { font-size: clamp(32px, 8.5vw, 46px); }
 }
 
-.novedadesInicio { padding: clamp(24px, 5vw, 72px) 5%; background: #49313f; color: var(--store-on-dark); }
+.novedadesInicio {
+  padding: clamp(24px, 5vw, 72px) 5%;
+  background: linear-gradient(180deg, transparent, #4e2f4052 18% 82%, transparent);
+  color: var(--store-on-dark);
+}
 .novedadesCabecera { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
 .novedadesCabecera h2 { font-family: Georgia, serif; font-weight: 400; font-size: clamp(30px, 4vw, 52px); margin: 0; }
 .novedadesFotos { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 60px) / 6); gap: 12px; }
@@ -1614,7 +1618,7 @@
   grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
   gap: 24px;
   padding: clamp(28px, 5vw, 70px) 5%;
-  background: #2d211e;
+  background: linear-gradient(180deg, #261b2399, #261b23f2);
   color: #fff2e6;
 }
 .site .footerBrand { font: clamp(25px, 3vw, 43px)/1.05 Georgia, serif; }

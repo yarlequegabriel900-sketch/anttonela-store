@@ -1,7 +1,13 @@
 @import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap");
 
 :root {
-  --store-backdrop: radial-gradient(ellipse at top right, #593747 0%, transparent 55%), #382632;
+  --store-glow-height: clamp(720px, 135svh, 1320px);
+  --store-backdrop:
+    radial-gradient(ellipse 72% 33% at 0% 34%, #ae32694f, #8b285131 48%, transparent 100%)
+      0 0 / 100% var(--store-glow-height) repeat-y,
+    radial-gradient(ellipse 66% 30% at 100% 68%, #238d8e45, #286f802b 49%, transparent 100%)
+      0 0 / 100% var(--store-glow-height) repeat-y,
+    #382532;
   --store-on-dark: #fff2e7;
   --store-muted-on-dark: #efd1d7;
   --store-panel: #f4e9dd;
