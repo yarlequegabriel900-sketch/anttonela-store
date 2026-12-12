@@ -1,8 +1,8 @@
 import { MINIMO_POR_CODIGO } from "@/utils/pricing";
 import WholesalePriceNotice from "./WholesalePriceNotice";
 import { LegalLinks } from "@/app/_legal/LegalPage";
-import legalStyles from "@/app/_legal/legal.module.css";
 
+import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
 import { getActiveCampaigns, getCampaignSlides } from "@/utils/store-campaigns";
@@ -18,6 +18,7 @@ import styles from "./page.module.css";
 export default async function Home() {
   await connection();
   const slides = await getCampaignSlides(await getActiveCampaigns());
+  const campaign = slides[0];
   return (
     <main className={styles.site} id="inicio">
       <StoreHeader />
@@ -71,19 +72,28 @@ export default async function Home() {
         </div>
       </section>
 
-      <Suspense fallback={null}><NovedadesInicio /></Suspense>
+      {campaign && (
+        <section className={styles.editorial} aria-labelledby="editorial-title">
+          <div className={styles.editorialCopy}>
+            <h2 id="editorial-title">{campaign.title}</h2>
+            <Link href={campaign.href} className={styles.darkButton}>
+              Ver colección <span aria-hidden="true">↗</span>
+            </Link>
+          </div>
+          <div className={styles.editorialPhotos} data-pair={Boolean(campaign.photos?.[0])}>
+            <div className={styles.editorialPhoto}>
+              <Image src={campaign.poster} alt="" fill unoptimized sizes="(max-width: 700px) 70vw, 42vw" />
+            </div>
+            {campaign.photos?.[0] && (
+              <div className={styles.editorialPhoto}>
+                <Image src={campaign.photos[0]} alt="" fill unoptimized sizes="(max-width: 700px) 35vw, 22vw" />
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
-      <section className={styles.statement}>
-        <span className={styles.kicker}>NUESTRA FILOSOFÍA</span>
-        <p>
-          Más que prendas.
-          <br />
-          <em>Oportunidades para crecer.</em>
-        </p>
-        <span>
-          MODA MAYORISTA CON IDENTIDAD PROPIA.
-        </span>
-      </section>
+      <Suspense fallback={null}><NovedadesInicio /></Suspense>
 
       <section className={styles.wholesale} id="como-comprar">
         <div className={styles.sectionHeading}>
@@ -118,15 +128,23 @@ export default async function Home() {
         </Link>
       </section>
 
-      <footer className={styles.footer}>
+      <nav className={styles.homeServices} aria-label="Ayuda para comprar">
+        <Link href="#como-comprar">Cómo comprar <span aria-hidden="true">↗</span></Link>
+        <Link href="/mis-pedidos">Consultar mi pedido <span aria-hidden="true">↗</span></Link>
+        <Link href="/carrito">Cotizar con un asesor <span aria-hidden="true">↗</span></Link>
+      </nav>
+
+      <footer className={styles.homeFooter}>
         <div>
-          <span>PRENDAS</span>
-          <strong>ANTTONELA</strong>
+          <Link href="/" className={styles.footerBrand}>Prendas Anttonela</Link>
+          <p>Moda mayorista desde Gamarra, Perú.</p>
         </div>
-        <p>Moda mayorista desde Gamarra, Perú.</p>
-        <Link href="/catalogo">EXPLORAR CATÁLOGO ↗</Link>
+        <nav aria-label="Explorar la tienda">
+          <Link href="/catalogo">Catálogo</Link>
+          <Link href="/mis-pedidos">Mis pedidos</Link>
+        </nav>
+        <LegalLinks />
       </footer>
-      <div className={legalStyles.footer}><LegalLinks /></div>
     </main>
   );
 }
