@@ -110,7 +110,7 @@
 
 .galleryArea {
   min-width: 0;
-  background: var(--soft);
+  background: #1b1728;
   overflow: hidden;
 }
 
@@ -124,9 +124,12 @@
   position: sticky;
   top: 24px;
   padding: clamp(18px, 3vw, 38px);
-  background: var(--store-panel);
+  --line: var(--store-dark-border);
+  --accent: #e7bc99;
+  background: linear-gradient(145deg, #34243f, #242037);
+  color: var(--store-on-dark);
 }
-.page .buyingGuide { display: inline-block; margin-top: 10px; color: #703154; text-decoration: underline; text-underline-offset: 3px; }
+.page .buyingGuide { display: inline-block; margin-top: 10px; color: #f4bfdc; text-decoration: underline; text-underline-offset: 3px; }
 
 .eyebrow {
   margin: 0 0 20px;
@@ -139,7 +142,7 @@
 .productCode {
   display: block;
   margin-bottom: 14px;
-  color: #8e8076;
+  color: var(--store-muted-on-dark);
   font-size: 11px;
   letter-spacing: .12em;
 }
@@ -163,7 +166,7 @@
 .priceLabel {
   display: block;
   margin-bottom: 9px;
-  color: #796c61;
+  color: var(--store-muted-on-dark);
   font-size: 11px;
   letter-spacing: .1em;
   text-transform: uppercase;
@@ -179,7 +182,7 @@
 .priceNote {
   display: block;
   margin-top: 8px;
-  color: #807369;
+  color: var(--store-muted-on-dark);
   font-size: 12px;
 }
 
@@ -203,7 +206,7 @@
   font-size: 10px;
   font-weight: 600;
   letter-spacing: .14em;
-  color: #917c6b;
+  color: var(--store-muted-on-dark);
 }
 
 .detailValue {
@@ -218,7 +221,7 @@
 
 .description p {
   margin: 13px 0 0;
-  color: #66594f;
+  color: var(--store-muted-on-dark);
   line-height: 1.85;
   font-size: 14px;
   white-space: pre-line;

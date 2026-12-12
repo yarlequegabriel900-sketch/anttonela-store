@@ -1012,20 +1012,20 @@
   margin: 0;
   padding: 20px clamp(16px, 4vw, 26px);
   border: 0;
-  background: #faf5ee;
-  color: #35241b;
+  background: linear-gradient(155deg, #30213b, #191b31 76%);
+  color: var(--store-on-dark);
 }
 
-.menuPanel::backdrop { background: rgb(48 35 28 / 44%); }
+.menuPanel::backdrop { background: #0c0a17a6; }
 :global(html):has(.menuPanel[open]) { overflow: hidden; }
 .menuHeading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .menuHeading h2 { font: 25px Georgia, serif; }
-.menuHeading button { min-height: 44px; min-width: 44px; font-size: 24px; }
+.menuHeading button { min-height: 44px; min-width: 44px; font-size: 24px; color: inherit; border-color: var(--store-dark-border); }
 
 .menuPanel ul { list-style: none; padding: 0; margin: 16px 0; }
-.menuPanel ul + ul { border-top: 1px solid #d8c7b7; padding-top: 8px; }
+.menuPanel ul + ul { border-top: 1px solid var(--store-dark-border); padding-top: 8px; }
 .menuPanel nav a { display: flex; align-items: center; min-height: 44px; padding-inline: 5px; }
-.menuPanel nav a:hover { background: #efe4d7; }
+.menuPanel nav a:is(:hover, :focus-visible) { background: #47304d; border-radius: 5px; }
 
 @media (max-width: 800px) {
   .header { grid-template-columns: minmax(0, 1fr) auto; gap: 9px 12px; }

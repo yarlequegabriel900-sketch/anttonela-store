@@ -9,7 +9,7 @@
   position: relative;
   width: 100%;
   aspect-ratio: 4 / 5;
-  background: #eee8e1;
+  background: #1b1728;
   overflow: hidden;
 }
 
@@ -42,16 +42,16 @@
   height: 43px;
   display: grid;
   place-items: center;
-  border: 1px solid #d9cfc3;
-  background: rgba(255, 252, 248, .94);
-  color: #30241e;
+  border: 1px solid var(--store-dark-border);
+  background: #30243beF;
+  color: var(--store-on-dark);
   font-size: 25px;
   cursor: pointer;
   transition: background .2s ease;
 }
 
 .arrow:hover {
-  background: #ffffff;
+  background: #493454;
 }
 
 .previous {
@@ -80,8 +80,8 @@
   top: 15px;
   right: 15px;
   padding: 10px 14px;
-  background: rgba(255, 252, 248, .94);
-  color: #30241e;
+  background: #30243beF;
+  color: var(--store-on-dark);
   font-size: 10px;
   font-weight: 600;
   letter-spacing: .1em;
@@ -104,13 +104,13 @@
   padding: 0;
   overflow: hidden;
   border: 1px solid transparent;
-  background: #eee8e1;
+  background: #1b1728;
   cursor: pointer;
 }
 
 .thumbnailActive {
-  border-color: #34251c;
-  outline: 1px solid #34251c;
+  border-color: #e7a9ce;
+  outline: 1px solid #e7a9ce;
   outline-offset: 2px;
 }
 
@@ -122,8 +122,8 @@
   display: grid;
   place-items: center;
   aspect-ratio: 4 / 5;
-  background: #eee8e1;
-  color: #77695c;
+  background: #1b1728;
+  color: var(--store-muted-on-dark);
   font-size: 12px;
   letter-spacing: .12em;
 }
@@ -155,8 +155,8 @@
   right: 20px;
   z-index: 3;
   border: 1px solid #ffffff55;
-  background: #ffffff;
-  color: #211812;
+  background: #493454;
+  color: var(--store-on-dark);
   padding: 11px 17px;
   font-size: 12px;
   cursor: pointer;
@@ -179,8 +179,8 @@
   width: 43px;
   height: 43px;
   border: 1px solid #ffffff55;
-  background: rgba(255, 255, 255, .94);
-  color: #211812;
+  background: #30243beF;
+  color: var(--store-on-dark);
   font-size: 25px;
   cursor: pointer;
 }
@@ -235,6 +235,6 @@
 }
 
 @media (max-width: 600px) {
-  .thumbnails { gap: 8px; padding: 10px 5%; background: #faf8f5; }
+  .thumbnails { gap: 8px; padding: 10px 5%; background: #1b1728; }
   .arrow { width: 44px; height: 44px; border-radius: 50%; }
 }

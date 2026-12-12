@@ -6,7 +6,7 @@
   flex-direction: column;
   gap: 25px;
   width: 100%;
-  color: #2b201a;
+  color: var(--store-on-dark);
 }
 
 .heading {
@@ -25,7 +25,7 @@
 
 .minimum {
   font-size: 12px;
-  color: #88796c;
+  color: var(--store-muted-on-dark);
 }
 
 .purchaseRow {
@@ -39,8 +39,8 @@
 .quantity {
   display: inline-flex;
   align-items: center;
-  border: 1px solid #d9cfc5;
-  background: #fffdfa;
+  border: 1px solid var(--store-dark-border);
+  background: #211a2e;
   min-height: 56px;
 }
 
@@ -50,13 +50,13 @@
   border: 0;
   border-radius: 0;
   background: transparent;
-  color: #2b201a;
+  color: var(--store-on-dark);
   font-size: 22px;
   cursor: pointer;
 }
 
 .quantity button:hover:not(:disabled) {
-  background: #f1eae2;
+  background: #47304d;
 }
 
 .quantity button:disabled {
@@ -86,7 +86,7 @@
 
 .subtotalLabel {
   font-size: 10px;
-  color: #88796c;
+  color: var(--store-muted-on-dark);
   letter-spacing: .14em;
 }
 
@@ -99,11 +99,11 @@
 
 .stockNote {
   font-size: 12px;
-  color: #73675e;
+  color: var(--store-muted-on-dark);
 }
 
 .unavailable {
-  color: #aa4540;
+  color: #ffc0c4;
 }
 
 .addButton {
@@ -114,9 +114,9 @@
   width: 100%;
   min-height: 62px;
   padding: 19px 24px;
-  border: 1px solid #30231c;
+  border: 1px solid #713456;
   border-radius: 0;
-  background: #30231c;
+  background: #713456;
   color: white;
   font-size: 12px;
   font-weight: 600;
@@ -127,13 +127,13 @@
 }
 
 .addButton:hover:not(:disabled) {
-  background: #50382b;
+  background: #8a406b;
 }
 
 .addButton:disabled {
-  background: #d9d1ca;
-  color: #7d726a;
-  border-color: #d9d1ca;
+  background: #352e43;
+  color: #c7b6c8;
+  border-color: #352e43;
   cursor: not-allowed;
 }
 

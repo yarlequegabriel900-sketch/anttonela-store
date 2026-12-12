@@ -3,7 +3,7 @@
    ANTTONELA — FASHION PREMIUM CART
    ====================================== */
 
-.fashionCart {
+.fashionCart:global(.cart-page) {
   --ink: #2c211c;
   --muted: #88786c;
   --line: #e4dcd3;
@@ -88,9 +88,11 @@
 .fashionCart :global(.cart-empty) {
   margin-top: 55px;
   padding: 75px 28px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--store-dark-border);
+  border-radius: 12px;
   text-align: center;
-  background: #fffdfa;
+  background: linear-gradient(145deg, #33233d, #22203a);
+  color: var(--store-on-dark);
 }
 
 .fashionCart :global(.cart-empty) h2 {
@@ -99,12 +101,15 @@
   font-size: 32px;
 }
 
+.fashionCart :global(.cart-empty) p { color: var(--store-muted-on-dark); }
+
 .fashionCart :global(.cart-empty) a {
   display: inline-block;
   padding: 17px 26px;
   margin-top: 22px;
-  background: var(--ink);
-  color: white;
+  border-color: #b981a2;
+  background: #713456;
+  color: var(--store-on-dark);
   text-decoration: none;
   font-size: 11px;
   letter-spacing: .1em;
