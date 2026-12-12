@@ -46,6 +46,12 @@
   letter-spacing: .14em;
 }
 .brand strong, .footer strong { font-weight: 600; }
+.headerBrand { display: inline-flex; flex: none; align-items: center; gap: 10px; }
+.headerLogo { display: block; width: 76px; height: 76px; border-radius: 50%; }
+@media (max-width: 480px) {
+  .headerBrand .brand { display: none; }
+  .headerLogo { width: 58px; height: 58px; }
+}
 .navigation {
   display: flex;
   flex-wrap: wrap;

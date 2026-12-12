@@ -1,4 +1,5 @@
 import Form from "next/form";
+import Image from "next/image";
 import Link from "next/link";
 import StoreMenu from "./StoreMenu";
 import StoreAccount from "./StoreAccount";
@@ -24,9 +25,13 @@ export default function StoreHeader({ catalog, query, activeCategory, campaign, 
 
       <header className={styles.header}>
         <div className={styles.headerIdentity}>
-          <Link href="/" className={styles.brand} aria-label="Prendas Anttonela, inicio">
-            <span>PRENDAS</span>
-            <strong>ANTTONELA</strong>
+          <Link href="/" className={styles.headerBrand} aria-label="Prendas Anttonela, inicio">
+            <Image className={styles.headerLogo} src="/anttonela-logo.webp" alt="" width={76} height={76}
+              sizes="(max-width: 480px) 58px, 76px" unoptimized />
+            <span className={styles.brand} aria-hidden="true">
+              <span>PRENDAS</span>
+              <strong>ANTTONELA</strong>
+            </span>
           </Link>
           <StoreMenu categories={categories} />
         </div>
