@@ -111,12 +111,6 @@ export default function CampaignCarousel({ slides }: { slides: CampaignSlide[] }
                 <Link href={slide.href} prefetch={false}>
                   {slide.label} ↗
                 </Link>
-                {slide.video && (
-                  <button type="button" className={styles.campaignVideoToggle}
-                    aria-haspopup="dialog" onClick={() => openVideo(slide.video)}>
-                    Ver video
-                  </button>
-                )}
               </div>
               <div className={styles.refinedHero + " " + styles.campaignMedia}
                 style={nearby && !slide.photos ? { backgroundImage: "url(" + JSON.stringify(slide.poster) + ")" } : undefined}>
@@ -139,7 +133,7 @@ export default function CampaignCarousel({ slides }: { slides: CampaignSlide[] }
           </>
         )}
       </div>
-      {(count > 1 || campaign.notice) && (
+      {(count > 1 || campaign.notice || campaign.video) && (
         <div className={styles.campaignControls} role="group" aria-label="Controles del carrusel">
           {count > 1 && (
             <div className={styles.campaignDots} role="group" aria-label="Elegir portada">
@@ -150,9 +144,17 @@ export default function CampaignCarousel({ slides }: { slides: CampaignSlide[] }
               ))}
             </div>
           )}
-          <button type="button" className={styles.campaignRotation} onClick={() => setPaused(!paused)}>
-            {paused ? "Reanudar" : "Pausar"}
-          </button>
+          {(count > 1 || campaign.notice) && (
+            <button type="button" className={styles.campaignRotation} onClick={() => setPaused(!paused)}>
+              {paused ? "Reanudar" : "Pausar"}
+            </button>
+          )}
+          {campaign.video && (
+            <button type="button" className={styles.campaignVideoToggle}
+              aria-haspopup="dialog" onClick={() => openVideo(campaign.video)}>
+              <span aria-hidden="true">▶</span> Ver video
+            </button>
+          )}
         </div>
       )}
       <dialog ref={videoDialog} className={styles.campaignVideoDialog}

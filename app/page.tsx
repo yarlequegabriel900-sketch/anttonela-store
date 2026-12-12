@@ -11,7 +11,7 @@ import NovedadesInicio from "./NovedadesInicio";
 import CampaignCarousel from "./CampaignCarousel";
 import PortadaInteractiva from "./PortadaInteractiva";
 import StoreHeader from "./StoreHeader";
-import { collections } from "./store-collections";
+import CollectionRail from "./CollectionRail";
 import styles from "./page.module.css";
 
 
@@ -53,23 +53,15 @@ export default async function Home() {
       </section>
       )}
 
-      <section className={styles.collections} id="colecciones">
+      <section className={styles.collections} id="colecciones" aria-labelledby="collections-title">
         <div className={styles.sectionHeading}>
-          <h2>Nuestras colecciones</h2>
+          <h2 id="collections-title">Nuestras <em>colecciones</em></h2>
           <Link href="/catalogo" className={styles.textLink}>
             VER TODO EL CATÁLOGO ↗
           </Link>
         </div>
 
-        <div className={styles.collectionGrid}>
-          {collections.map(item => (
-            <Link key={item.name} href={item.href} className={styles.collectionCard}>
-              <span aria-hidden="true" className={`${styles.collectionPhoto} ${styles[item.className]}`} />
-              <h3>{item.name}</h3>
-              <span aria-hidden="true" className={styles.collectionArrow}>↗</span>
-            </Link>
-          ))}
-        </div>
+        <CollectionRail />
       </section>
 
       {campaign && (
