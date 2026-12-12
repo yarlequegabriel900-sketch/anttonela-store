@@ -1,6 +1,17 @@
 .tarjeta { position: relative; min-width: 0; aspect-ratio: 4 / 5; background: #eee4da; scroll-margin-top: 14px; }
-.foto { position: absolute; inset: 0; display: grid; place-items: center; }
-.foto img { object-fit: contain; }
+.foto { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; touch-action: pan-y pinch-zoom; }
+.foto img { object-fit: contain; background: #eee4da; }
+.codigo {
+  position: absolute; left: 8px; bottom: 8px;
+  padding: 4px 8px; border-radius: 5px;
+  background: #281c33; color: #fff2e7;
+  font-size: 11px; font-weight: 700; letter-spacing: .04em;
+}
+.fotoEntrante { animation: aparecerFoto 320ms ease-out both; }
+@keyframes aparecerFoto { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .fotoEntrante { animation-duration: 1ms; }
+}
 .sinFoto { color: #594437; padding: 12px; text-align: center; }
 .anterior, .siguiente {
   position: absolute; top: 50%; transform: translateY(-50%);
@@ -21,7 +32,6 @@
 .tarjeta :is(a, button):focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .foto { overflow: hidden; }
   .foto img { transform: scale(1.035); transition: transform 420ms cubic-bezier(.22,.61,.36,1); }
   .tarjeta:is(:hover, :focus-within) .foto img { transform: scale(1); }
   :is(.anterior, .siguiente, .contador) { transition: opacity 200ms ease; }
@@ -52,4 +62,5 @@
   }
 
   .contador { bottom: 12px; font-size: 11px; }
+  .codigo { bottom: 46px; }
 }

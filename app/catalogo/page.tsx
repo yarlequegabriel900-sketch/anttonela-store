@@ -191,6 +191,7 @@ export default async function CatalogoPage({
   <TarjetaFotos key={producto.id} id={`prenda-${producto.id}`}
     href={`/producto/${producto.id}?${regreso.toString()}`}
     nombre={producto.name}
+    codigo={producto.code}
     fotos={(producto.product_images ?? []).flatMap(foto => {
       if (!foto.image_url) return [];
       const src = productImageSource(foto.image_url);
