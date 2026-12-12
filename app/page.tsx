@@ -9,6 +9,7 @@ import { getActiveCampaigns, getCampaignSlides } from "@/utils/store-campaigns";
 import { Suspense } from "react";
 import NovedadesInicio from "./NovedadesInicio";
 import CampaignCarousel from "./CampaignCarousel";
+import CampaignFeature from "./CampaignFeature";
 import PortadaInteractiva from "./PortadaInteractiva";
 import StoreHeader from "./StoreHeader";
 import CollectionRail from "./CollectionRail";
@@ -65,7 +66,7 @@ export default async function Home() {
       </section>
 
       {campaign && (
-        <section className={styles.editorial} aria-labelledby="editorial-title">
+        <CampaignFeature>
           <div className={styles.editorialCopy}>
             <h2 id="editorial-title">{campaign.title}</h2>
             <Link href={campaign.href} className={styles.darkButton}>
@@ -82,7 +83,7 @@ export default async function Home() {
               </div>
             )}
           </div>
-        </section>
+        </CampaignFeature>
       )}
 
       <Suspense fallback={null}><NovedadesInicio /></Suspense>
@@ -121,7 +122,6 @@ export default async function Home() {
       </section>
 
       <nav className={styles.homeServices} aria-label="Ayuda para comprar">
-        <Link href="#como-comprar">Cómo comprar <span aria-hidden="true">↗</span></Link>
         <Link href="/mis-pedidos">Consultar mi pedido <span aria-hidden="true">↗</span></Link>
         <Link href="/carrito">Cotizar con un asesor <span aria-hidden="true">↗</span></Link>
       </nav>
@@ -131,13 +131,25 @@ export default async function Home() {
           <Link href="/" className={styles.footerBrand}>Prendas Anttonela</Link>
           <p>Moda mayorista desde Gamarra, Perú.</p>
         </div>
-        <nav aria-label="Explorar la tienda">
-          <Link href="/catalogo">Catálogo</Link>
-          <Link href="/mis-pedidos">Mis pedidos</Link>
-          <Link href="/nuestra-historia">Nuestra historia</Link>
-          <Link href="/nuestro-equipo">Nuestro equipo</Link>
-        </nav>
-        <LegalLinks />
+        <section>
+          <h2>Anttonela</h2>
+          <nav aria-label="Sobre Anttonela">
+            <Link href="/catalogo">Catálogo</Link>
+            <Link href="/nuestra-historia">Nuestra historia</Link>
+            <Link href="/nuestro-equipo">Nuestro equipo</Link>
+          </nav>
+        </section>
+        <section>
+          <h2>Ayuda</h2>
+          <nav aria-label="Ayuda">
+            <Link href="/mis-pedidos">Consultar mi pedido</Link>
+            <Link href="/carrito">Cotizar con un asesor</Link>
+          </nav>
+        </section>
+        <section>
+          <h2>Legal</h2>
+          <LegalLinks />
+        </section>
       </footer>
     </main>
   );

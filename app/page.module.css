@@ -1523,7 +1523,7 @@
 
 .homeServices {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   padding: 0 5% clamp(28px, 4vw, 60px);
 }
@@ -1539,8 +1539,8 @@
   font-size: 15px;
   font-weight: 600;
 }
-.site .homeServices a:nth-child(2) { background: #e8e9dd; }
-.site .homeServices a:nth-child(3) { background: #efdfdc; }
+.site .homeServices a:first-child { background: #e8e9dd; }
+.site .homeServices a:last-child { background: #efdfdc; }
 .homeServices a:hover span { transform: translate(2px, -2px); }
 @media (prefers-reduced-motion: no-preference) {
   .homeServices a span { transition: transform 180ms ease-out; }
@@ -1574,14 +1574,15 @@
 
 .homeFooter {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr));
   gap: 24px;
   padding: clamp(28px, 5vw, 70px) 5%;
-  background: linear-gradient(180deg, #261b2399, #261b23f2);
+  background: #101323;
   color: #fff2e6;
 }
 .site .footerBrand { font: clamp(25px, 3vw, 43px)/1.05 Georgia, serif; }
 .homeFooter p { margin-top: 10px; color: #ded0c4; font-size: 14px; }
+.site .homeFooter h2 { margin-bottom: 14px; color: #f4cee4; font-size: 14px; }
 .homeFooter nav { display: grid; justify-content: start; align-content: start; gap: 12px; }
 .site .homeFooter nav a { color: #fff2e6; font-size: 14px; text-align: left; }
 .site .homeFooter nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
