@@ -55,12 +55,16 @@ export default function CampaignCarousel({ slides }: { slides: CampaignSlide[] }
     setShowVideo(false);
   }
 
-  function move(step: number) {
-    setSlide(current => ({
-      index: (current.index + step + count) % count,
+  function selectSlide(destination: number, direction: number) {
+    setSlide(current => destination === current.index ? current : ({
+      index: destination,
       previous: current.index,
-      direction: step,
+      direction,
     }));
+  }
+
+  function move(step: number) {
+    selectSlide((index + step + count) % count, step);
   }
 
   function swipe(event: TouchEvent) {
@@ -81,6 +85,7 @@ export default function CampaignCarousel({ slides }: { slides: CampaignSlide[] }
         <h1>{campaign.title}</h1>
         {campaign.notice && <p>{campaign.notice}</p>}
       </div>
+      <div className={styles.campaignFrame}>
       <div className={styles.campaignTrack} data-direction={direction}
         onFocusCapture={() => setFocused(true)}
         onBlurCapture={(event) => {
@@ -127,14 +132,27 @@ export default function CampaignCarousel({ slides }: { slides: CampaignSlide[] }
           );
         })}
       </div>
+        {count > 1 && (
+          <>
+            <button type="button" className={styles.campaignPrev} aria-label="Portada anterior" onClick={() => move(-1)}>‹</button>
+            <button type="button" className={styles.campaignNext} aria-label="Portada siguiente" onClick={() => move(1)}>›</button>
+          </>
+        )}
+      </div>
       {(count > 1 || campaign.notice) && (
-        <div className={styles.campaignControls} aria-label="Controles del carrusel">
-          {count > 1 && <>
-          <button type="button" aria-label="Portada anterior" onClick={() => move(-1)}>←</button>
-          <span aria-live={paused || focused ? "polite" : "off"}>{index + 1} / {count}</span>
-          <button type="button" aria-label="Portada siguiente" onClick={() => move(1)}>→</button>
-          </>}
-          <button type="button" onClick={() => setPaused(!paused)}>{paused ? "Reanudar" : "Pausar"}</button>
+        <div className={styles.campaignControls} role="group" aria-label="Controles del carrusel">
+          {count > 1 && (
+            <div className={styles.campaignDots} role="group" aria-label="Elegir portada">
+              {slides.map((slide, position) => (
+                <button key={slide.id} type="button" aria-label={slide.title + ", " + (position + 1) + " de " + count}
+                  aria-current={position === index ? "true" : undefined}
+                  onClick={() => selectSlide(position, position < index ? -1 : 1)} />
+              ))}
+            </div>
+          )}
+          <button type="button" className={styles.campaignRotation} onClick={() => setPaused(!paused)}>
+            {paused ? "Reanudar" : "Pausar"}
+          </button>
         </div>
       )}
       <dialog ref={videoDialog} className={styles.campaignVideoDialog}

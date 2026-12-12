@@ -1190,31 +1190,78 @@
   max-height: none;
   object-fit: contain;
 }
+.campaignFrame { position: relative; }
+.campaignPrev, .campaignNext {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0 0 4px;
+  border: 1px solid #fff3e374;
+  border-radius: 50%;
+  background: #30221ce8;
+  color: #fff6eb;
+  font: 29px/1 Georgia, serif;
+  cursor: pointer;
+}
+.campaignPrev { left: 10px; }
+.campaignNext { right: 10px; }
+.campaignPrev:hover, .campaignNext:hover { background: #51362a; }
+
 .campaignControls {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 8px;
+  gap: 8px 12px;
+  padding: 0 10px;
   background: #faf5ed;
   color: #35251d;
   font-size: 13px;
 }
-.campaignControls button {
-  min-width: 44px;
+.campaignDots {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: min(75vw, 360px);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.campaignDots button, .campaignRotation {
   min-height: 44px;
-  padding: 0 8px;
   border: 0;
+  border-radius: 999px;
   background: transparent;
   color: inherit;
   font: inherit;
   cursor: pointer;
 }
-.campaignControls button {
-  border-radius: 999px;
+.campaignDots button {
+  flex: 0 0 25px;
+  display: grid;
+  place-items: center;
+  padding: 0;
 }
+.campaignDots button::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #9b7864;
+}
+.campaignDots button[aria-current="true"]::before { width: 17px; background: #422d23; }
+.campaignRotation { padding: 0 10px; }
 .campaignControls button:hover { background: #efe4d7; }
-.campaignControls button:focus-visible { outline: 2px solid #744e37; outline-offset: -4px; }
-.campaignControls span { font-variant-numeric: tabular-nums; }
+.campaignControls button:focus-visible,
+.campaignFrame > button:focus-visible { outline: 2px solid #a67b55; outline-offset: -3px; }
+
+@media (max-width: 960px) {
+  .campaignPrev, .campaignNext { top: 10px; transform: none; }
+}
+
 .campaignSlide[data-state="exit"] { visibility: hidden; }
 
 @media (prefers-reduced-motion: no-preference), (max-width: 640px) {
@@ -1240,7 +1287,7 @@
   text-align: center;
 }
 .campaignHeadline :is(h1, p) {
-  padding: 10px 0;
+  padding: 8px 0;
   overflow-wrap: anywhere;
 }
 .campaignHeadline h1 {
