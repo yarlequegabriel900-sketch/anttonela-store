@@ -194,17 +194,24 @@
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scroll-behavior: smooth;
+  scrollbar-width: none;
 }
 .collectionGrid > a { scroll-snap-align: start; }
 .collectionGrid > a:focus-visible { outline: 3px solid #fff3e7; outline-offset: -5px; }
 .collections h2 em { color: #883e53; }
+.collectionFrame { position: relative; }
 .collectionNavigation {
+  position: absolute;
+  inset-inline: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
   display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-bottom: 12px;
+  justify-content: space-between;
+  pointer-events: none;
 }
 .collectionNavigation button {
+  pointer-events: auto;
   width: 44px;
   height: 44px;
   border: 1px solid #ba8c96;
@@ -215,8 +222,18 @@
   cursor: pointer;
 }
 .collectionNavigation button:disabled { opacity: .45; cursor: default; }
+.collectionPlayback { text-align: center; }
+.collectionPlayback button {
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: #62283d;
+  font: inherit;
+  cursor: pointer;
+}
 @media (prefers-reduced-motion: reduce) {
   .collectionGrid { scroll-behavior: auto; }
+  .collectionPlayback { display: none; }
 }
 .collectionCard {
   position: relative;
