@@ -5,6 +5,9 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import styles from "./page.module.css";
 
+const ROTATION_MS = 4000;
+const FADE_MS = 600;
+
 type Card = { href: string; name: string } & (
   { photoClass: string } | { id: string; image: string; unoptimized: boolean }
 );
@@ -22,6 +25,7 @@ export default function CircularRail({ id, label, className, cards }: {
   const frame = useRef<HTMLDivElement>(null);
   const rail = useRef<HTMLDivElement>(null);
   const touching = useRef(false);
+  const fade = useRef<Animation | null>(null);
   const scrollFinished = useRef<() => void>(() => {});
   const [paused, setPaused] = useState(false);
   const [loop, setLoop] = useState(false);
@@ -72,6 +76,7 @@ export default function CircularRail({ id, label, className, cards }: {
       observer.disconnect();
       window.clearTimeout(settleTimer);
       track.removeEventListener("scroll", settle);
+      fade.current?.cancel();
     };
   }, [count]);
 
@@ -80,7 +85,17 @@ export default function CircularRail({ id, label, className, cards }: {
     if (!track || track.dataset.loop !== "true") return;
     const first = track.children[0];
     const second = track.children[1];
-    track.scrollBy({ left: direction * (leftWithin(track, second) - leftWithin(track, first)) });
+    const left = direction * (leftWithin(track, second) - leftWithin(track, first));
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      track.scrollBy({ left, behavior: "instant" });
+      return;
+    }
+    fade.current?.cancel();
+    fade.current = track.animate(
+      [{ opacity: 1 }, { opacity: 0.72, offset: 0.4 }, { opacity: 1 }],
+      { duration: FADE_MS, easing: "ease-in-out" },
+    );
+    track.scrollBy({ left, behavior: "smooth" });
   }
 
   useEffect(() => {
@@ -93,7 +108,7 @@ export default function CircularRail({ id, label, className, cards }: {
         container.matches(":focus-within") || (hover.matches && container.matches(":hover"))) return;
       const { top, bottom } = container.getBoundingClientRect();
       if (top < window.innerHeight && bottom > 0) move(1);
-    }, 4000);
+    }, ROTATION_MS);
     return () => window.clearInterval(timer);
   }, [loop, paused]);
 
@@ -135,7 +150,8 @@ export default function CircularRail({ id, label, className, cards }: {
           </div>
         )}
         <div id={id} className={className + " " + styles.circularTrack} ref={rail}
-          onTouchStart={() => { touching.current = true; }} onTouchEnd={finishTouch} onTouchCancel={finishTouch}>
+          onTouchStart={() => { touching.current = true; fade.current?.cancel(); }}
+          onTouchEnd={finishTouch} onTouchCancel={finishTouch}>
           {count > 1 && renderCards("before")}
           {renderCards("original")}
           {count > 1 && renderCards("after")}

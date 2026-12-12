@@ -126,6 +126,35 @@ export default async function Home() {
         <Link href="/carrito">Cotizar con un asesor <span aria-hidden="true">↗</span></Link>
       </nav>
 
+      <section className={styles.aboutAnttonela} aria-label="Conoce Anttonela">
+        <div id="nuestra-historia" className={styles.anttonelaStory}>
+          <div>
+            <p className={styles.anttonelaEyebrow}>Prendas Anttonela · Gamarra</p>
+            <h2>Nuestra historia</h2>
+            <p>Desde Gamarra, acercamos la moda mayorista a quienes venden ropa en todo el Perú. Reunimos prendas para toda la familia y te acompañamos desde la elección de los modelos hasta la coordinación de tu pedido.</p>
+            <Link href="/catalogo" className={styles.textLink}>Conoce nuestras prendas ↗</Link>
+          </div>
+          <div className={styles.anttonelaStoryPhoto}>
+            <Image src="/colecciones/dama.webp" alt="Una prenda de la colección Dama de Anttonela"
+              fill sizes="(max-width: 700px) 90vw, 35vw" />
+          </div>
+        </div>
+        <div id="nuestro-equipo" className={styles.anttonelaTeam}>
+          <h2>Nuestro equipo</h2>
+          <div className={styles.anttonelaTeamRoles}>
+            <div>
+              <h3>Asesoría mayorista</h3>
+              <p>Te ayuda a elegir modelos y resolver dudas sobre cantidades y precios.</p>
+            </div>
+            <div>
+              <h3>Atención de pedidos</h3>
+              <p>Te orienta al enviar tu cotización y coordinar la compra.</p>
+            </div>
+          </div>
+          <Link href="#como-comprar" className={styles.textLink}>Cómo comprar ↗</Link>
+        </div>
+      </section>
+
       <footer className={styles.homeFooter}>
         <div>
           <Link href="/" className={styles.footerBrand}>Prendas Anttonela</Link>
@@ -134,6 +163,8 @@ export default async function Home() {
         <nav aria-label="Explorar la tienda">
           <Link href="/catalogo">Catálogo</Link>
           <Link href="/mis-pedidos">Mis pedidos</Link>
+          <Link href="#nuestra-historia">Nuestra historia</Link>
+          <Link href="#nuestro-equipo">Nuestro equipo</Link>
         </nav>
         <LegalLinks />
       </footer>
