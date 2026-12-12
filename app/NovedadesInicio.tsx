@@ -1,6 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
 import { unstable_cache } from "next/cache";
-import Image from "next/image";
 import Link from "next/link";
 import { canOptimizeProductImage, productImageSource } from "@/utils/product-image";
 import styles from "./page.module.css";
@@ -42,14 +41,13 @@ export default async function NovedadesInicio() {
         </div>
       </div>
       <CircularRail id="novedades-fotos" label="recién llegados" className={styles.novedadesFotos}
-        cards={novedades.map(prenda => (
-            <Link key={prenda.id} id={"novedad-" + prenda.id} href={"/producto/" + prenda.id + "?origen=inicio"}
-              aria-label={"Ver " + prenda.name}>
-              <Image src={prenda.imagen} alt={prenda.name} fill
-                sizes="(max-width: 640px) 72vw, (max-width: 1000px) 30vw, 16vw"
-                loading="lazy" unoptimized={!canOptimizeProductImage(prenda.imagen)} />
-            </Link>
-        ))} />
+        cards={novedades.map(prenda => ({
+          id: "novedad-" + prenda.id,
+          href: "/producto/" + prenda.id + "?origen=inicio",
+          name: prenda.name,
+          image: prenda.imagen,
+          unoptimized: !canOptimizeProductImage(prenda.imagen),
+        }))} />
     </section>
   );
 }

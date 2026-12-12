@@ -1,9 +1,13 @@
 "use client";
 
-import { cloneElement, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import styles from "./page.module.css";
 
-type Card = ReactElement<{ id?: string; tabIndex?: number; "aria-hidden"?: boolean; "data-copy"?: boolean }>;
+type Card = { href: string; name: string } & (
+  { photoClass: string } | { id: string; image: string; unoptimized: boolean }
+);
 
 function leftWithin(track: HTMLDivElement, card: Element) {
   return card.getBoundingClientRect().left - track.getBoundingClientRect().left + track.scrollLeft;
@@ -93,9 +97,28 @@ export default function CircularRail({ id, label, className, cards }: {
     return () => window.clearInterval(timer);
   }, [loop, paused]);
 
-  const copy = (side: string) => cards.map(card => cloneElement(card, {
-    key: side + card.key, id: undefined, tabIndex: -1, "aria-hidden": true, "data-copy": true,
-  }));
+  function renderCards(group: "before" | "original" | "after") {
+    const copy = group !== "original";
+    return cards.map(card => (
+      <Link key={group + card.href} href={card.href}
+        id={!copy && "id" in card ? card.id : undefined}
+        tabIndex={copy ? -1 : undefined} aria-hidden={copy || undefined} data-copy={copy || undefined}
+        className={"photoClass" in card ? styles.collectionCard : undefined}
+        aria-label={"image" in card ? "Ver " + card.name : undefined}>
+        {"photoClass" in card ? (
+          <>
+            <span aria-hidden="true" className={styles.collectionPhoto + " " + card.photoClass} />
+            <h3>{card.name}</h3>
+            <span aria-hidden="true" className={styles.collectionArrow}>↗</span>
+          </>
+        ) : (
+          <Image src={card.image} alt={card.name} fill
+            sizes="(max-width: 640px) 72vw, (max-width: 1000px) 30vw, 16vw"
+            loading="lazy" unoptimized={card.unoptimized} />
+        )}
+      </Link>
+    ));
+  }
 
   function finishTouch() {
     touching.current = false;
@@ -113,9 +136,9 @@ export default function CircularRail({ id, label, className, cards }: {
         )}
         <div id={id} className={className + " " + styles.circularTrack} ref={rail}
           onTouchStart={() => { touching.current = true; }} onTouchEnd={finishTouch} onTouchCancel={finishTouch}>
-          {count > 1 && copy("before")}
-          {cards}
-          {count > 1 && copy("after")}
+          {count > 1 && renderCards("before")}
+          {renderCards("original")}
+          {count > 1 && renderCards("after")}
         </div>
       </div>
       {loop && (
