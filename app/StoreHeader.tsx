@@ -13,10 +13,9 @@ type Props = {
   campaign?: string;
   sort?: string;
   categories?: ReadonlyArray<{ name: string; href: string; image?: string }>;
-  activeHref?: string;
 };
 
-export default function StoreHeader({ catalog, query, activeCategory, campaign, sort, categories = categoryLinks, activeHref }: Props) {
+export default function StoreHeader({ catalog, query, activeCategory, campaign, sort, categories = categoryLinks }: Props) {
   return (
     <div className={catalog ? styles.catalogStoreHeader : undefined}>
       <div className={styles.announcement}>
@@ -51,11 +50,6 @@ export default function StoreHeader({ catalog, query, activeCategory, campaign, 
           <Link href="/carrito">Mi carrito</Link>
         </div>
 
-        {catalog && <nav className={styles.navigation} aria-label="Categorías del catálogo">
-          {categories.map(category => (
-            <Link key={category.href} href={category.href} aria-current={category.href === activeHref ? "page" : undefined}>{category.name}</Link>
-          ))}
-        </nav>}
       </header>
     </div>
   );

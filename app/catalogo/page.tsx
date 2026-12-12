@@ -144,7 +144,6 @@ export default async function CatalogoPage({
         catalog
         query={busqueda}
         activeCategory={categoriaSeleccionada?.slug}
-        activeHref={categoriaSeleccionada && catalogHref(categoriaSeleccionada.slug)}
         campaign={campaign?.slug}
         sort={orden}
         categories={navCategories}

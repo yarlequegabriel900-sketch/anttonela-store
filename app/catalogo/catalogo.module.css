@@ -303,10 +303,11 @@
 .catalogSort :is(select, button) {
   min-height: 44px;
   padding: 6px 10px;
-  border: 1px solid #cbb7a6;
+  border: 1px solid var(--store-dark-border);
   border-radius: 6px;
-  background: #fffaf3;
-  color: #241b15;
+  background: var(--store-dark-panel);
+  color: var(--store-on-dark);
+  color-scheme: dark;
   font-size: 16px;
 }
 .catalogSort button { cursor: pointer; }
