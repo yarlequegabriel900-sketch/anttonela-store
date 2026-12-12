@@ -84,7 +84,7 @@ function openGallery(card) {
 }
 
 document.querySelector(".productos").addEventListener("click", (event) => {
-  if (event.target.closest("details, a, .agregar-cotizacion")) return;
+  if (event.target.closest("details, a, .agregar-cotizacion, .ver-detalles")) return;
   const card = event.target.closest(".card");
   if (card) openGallery(card);
 });
@@ -270,3 +270,91 @@ galleryDialog.addEventListener("keydown", (event) => {
     showPhoto(galleryIndex + (event.key === "ArrowLeft" ? -1 : 1));
   }
 });
+
+// Ver detalles: ventana informativa, independiente de la galeria y el carrito.
+const detallesDialog = document.createElement("dialog");
+detallesDialog.id = "detalles-prenda";
+detallesDialog.setAttribute("aria-labelledby", "detalle-nombre");
+detallesDialog.innerHTML = `
+  <div class="detalle-cabecera">
+    <strong>PRENDAS ANTTONELA · DETALLES</strong>
+    <form method="dialog"><button type="submit">Cerrar</button></form>
+  </div>
+  <img id="detalle-foto" alt="" hidden>
+  <div id="detalle-miniaturas"></div>
+  <p id="detalle-codigo" class="codigo"></p>
+  <h2 id="detalle-nombre"></h2>
+  <p id="detalle-precio" class="precio"></p>
+  <div class="detalle-datos">
+    <p><strong>Tela / composición</strong><span id="detalle-tela"></span></p>
+    <p><strong>Disponibilidad</strong><span id="detalle-stock"></span></p>
+  </div>
+  <p class="detalle-etiqueta">DESCRIPCIÓN</p>
+  <p id="detalle-descripcion"></p>
+`;
+document.body.append(detallesDialog);
+let detalleConsulta = 0;
+for (const card of cards) {
+  const verDetalles = document.createElement("button");
+  verDetalles.type = "button";
+  verDetalles.className = "ver-detalles";
+  verDetalles.textContent = "Ver detalles";
+  verDetalles.addEventListener("click", async () => {
+    const consulta = ++detalleConsulta;
+    const element = card.element;
+    const poner = (id, value) => { document.getElementById(id).textContent = value; };
+    poner("detalle-codigo", "Código " + card.code);
+    poner("detalle-nombre", element.querySelector("h2").textContent);
+    poner("detalle-precio", element.querySelector(".precio").textContent);
+    poner("detalle-tela", element.dataset.tela?.trim() || "No especificada");
+    poner("detalle-descripcion", element.dataset.descripcion?.trim() || "Sin descripción");
+    poner("detalle-stock", "Consultando disponibilidad…");
+
+    const fotos = (element.dataset.fotos || "").split(/\s+/).filter(Boolean);
+    const principal = document.getElementById("detalle-foto");
+    const miniaturas = document.getElementById("detalle-miniaturas");
+    miniaturas.replaceChildren();
+    principal.hidden = fotos.length === 0;
+    if (fotos.length) {
+      principal.src = "./fotos/" + fotos[0];
+      principal.alt = element.querySelector("h2").textContent;
+    } else {
+      principal.removeAttribute("src");
+    }
+    for (const foto of fotos) {
+      const miniatura = document.createElement("button");
+      miniatura.type = "button";
+      const imagen = document.createElement("img");
+      imagen.src = "./fotos/" + foto;
+      imagen.alt = "Ver otra fotografía";
+      miniatura.append(imagen);
+      miniatura.addEventListener("click", () => { principal.src = imagen.src; });
+      miniaturas.append(miniatura);
+    }
+    detallesDialog.showModal();
+
+    // Solo lectura: consulta la API vinculada a Entradas!T; no toca el carrito.
+    const rawCode = String(card.code).trim().toUpperCase();
+    const code = /^\d{3,4}$/.test(rawCode) ? "A" + rawCode.padStart(4, "0") : rawCode;
+    try {
+      if (!/^A\d{4}$/.test(code)) throw new Error("Código inválido");
+      const response = await fetch(`/api/stock?codes=${encodeURIComponent(code)}`, {
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+        credentials: "same-origin",
+      });
+      if (!response.ok) throw new Error("No se pudo consultar el stock");
+      const datos = await response.json();
+      if (consulta !== detalleConsulta || !detallesDialog.open) return;
+      const item = datos?.items?.[code];
+      const unidades = Number(item?.units);
+      poner("detalle-stock", item?.found === true && Number.isSafeInteger(unidades) && unidades >= 0
+        ? `${unidades} unidades` : "Disponibilidad por confirmar");
+    } catch {
+      if (consulta === detalleConsulta && detallesDialog.open) {
+        poner("detalle-stock", "Disponibilidad por confirmar");
+      }
+    }
+  });
+  card.element.querySelector(".datos").append(verDetalles);
+}
