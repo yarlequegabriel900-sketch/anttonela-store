@@ -178,7 +178,7 @@ function EncabezadoPedido({
           style={{
             fontSize: 11,
             letterSpacing: 2,
-            color: "#a88858",
+            color: "#e6bc9d",
             margin: "0 0 10px",
           }}
         >
@@ -204,11 +204,11 @@ function EncabezadoPedido({
           style={{
             display: "inline-flex",
             alignItems: "center",
-            border: "1px solid #d6c7b5",
+            border: "1px solid var(--store-dark-border)",
             borderRadius: 999,
             padding: "10px 13px",
-            color: "#30231c",
-            background: "#faf8f5",
+            color: "var(--store-on-dark)",
+            background: "var(--store-dark-panel)",
             fontSize: 11,
             fontWeight: 700,
             textDecoration: "none",
@@ -497,15 +497,15 @@ async function cerrarSesionCliente() {
       style={{
         minHeight: "100vh",
         background: "var(--store-backdrop)",
-        color: "#30231c",
+        color: "var(--store-on-dark)",
         padding: "32px 18px 70px",
       }}
     >
-      <section className="store-account-panel" style={{ maxWidth: 760, margin: "0 auto" }}>
+      <section className="store-account-panel store-account-dark" style={{ maxWidth: 760, margin: "0 auto" }}>
         <Link
           href="/catalogo"
           style={{
-            color: "#30231c",
+            color: "var(--store-on-dark)",
             textDecoration: "none",
             fontWeight: 600,
           }}
@@ -518,7 +518,7 @@ async function cerrarSesionCliente() {
             marginTop: 45,
             fontSize: 12,
             letterSpacing: 3,
-            color: "#a88858",
+            color: "#e6bc9d",
           }}
         >
           PRENDAS ANTTONELA
@@ -536,7 +536,7 @@ async function cerrarSesionCliente() {
 
         <p
           style={{
-            color: "#776c64",
+            color: "var(--store-muted-on-dark)",
             lineHeight: 1.7,
           }}
         >
@@ -550,8 +550,8 @@ async function cerrarSesionCliente() {
     style={{
       marginTop: 24,
       padding: "22px 24px",
-      background: "#ffffff",
-      border: "1px solid #e0d4c9",
+      background: "#281f37",
+      border: "1px solid var(--store-dark-border)",
       display: "flex",
       alignItems: "center",
       justifyContent: "space-between",
@@ -564,7 +564,7 @@ async function cerrarSesionCliente() {
         style={{
           fontSize: 11,
           letterSpacing: 2,
-          color: "#a88858",
+          color: "#e6bc9d",
           margin: "0 0 10px",
         }}
       >
@@ -584,7 +584,7 @@ async function cerrarSesionCliente() {
       <p
         style={{
           fontSize: 14,
-          color: "#776c64",
+          color: "var(--store-muted-on-dark)",
           margin: "0 0 8px",
           overflowWrap: "anywhere",
         }}
@@ -595,7 +595,7 @@ async function cerrarSesionCliente() {
       <p
         style={{
           fontSize: 12,
-          color: "#397452",
+          color: "#a7e2be",
           margin: 0,
         }}
       >
@@ -609,7 +609,7 @@ async function cerrarSesionCliente() {
       disabled={signingOut}
       style={{
         padding: "12px 18px",
-        background: "#30231c",
+        background: "#713456",
         color: "#ffffff",
         border: "none",
         cursor: signingOut ? "wait" : "pointer",
@@ -628,20 +628,22 @@ async function cerrarSesionCliente() {
     style={{
       marginTop: 24,
       padding: 22,
-      border: "1px solid #e0d4c9",
-      background: "#ffffff",
+      border: "1px solid var(--store-dark-border)",
+      background: "#281f37",
       borderRadius: 12,
     }}
   >
     <h2>Recuperar mi pedido</h2>
 
-    <p style={{ color: "#776c64", lineHeight: 1.6 }}>
+    <p style={{ color: "var(--store-muted-on-dark)", lineHeight: 1.6 }}>
       Recupera un pedido desde otro dispositivo
       utilizando su número y clave privada.
     </p>
 
     <input
       type="text"
+      name="numero-pedido"
+      aria-label="Número de pedido"
       placeholder="Número de pedido: ANT-0028"
       value={recoveryNumber}
       onChange={(e) => setRecoveryNumber(e.target.value)}
@@ -656,10 +658,12 @@ async function cerrarSesionCliente() {
 
     <input
       type="password"
+      name="clave-recuperacion-pedido"
+      aria-label="Clave privada del pedido"
       placeholder="Clave privada del pedido"
       value={recoveryKey}
       onChange={(e) => setRecoveryKey(e.target.value)}
-      autoComplete="off"
+      autoComplete="new-password"
       style={{
         width: "100%",
         padding: 14,
@@ -675,7 +679,7 @@ async function cerrarSesionCliente() {
       style={{
         width: "100%",
         padding: 14,
-        background: "#30231c",
+        background: "#713456",
         color: "#ffffff",
         border: 0,
         cursor: recoveryLoading ? "wait" : "pointer",
@@ -712,8 +716,8 @@ async function cerrarSesionCliente() {
             role="alert"
             style={{
               padding: 14,
-              background: "#fff1e9",
-              color: "#8b4428",
+              background: "#462936",
+              color: "#ffc1b4",
               marginTop: 22,
             }}
           >
@@ -729,9 +733,9 @@ async function cerrarSesionCliente() {
           <div
             style={{
               marginTop: 35,
-              border: "1px solid #e0d4c9",
+              border: "1px solid var(--store-dark-border)",
               padding: 28,
-              background: "#ffffff",
+              background: "#281f37",
               textAlign: "center",
             }}
           >
@@ -798,8 +802,8 @@ async function cerrarSesionCliente() {
                 <article
                   key={order.order_id}
                   style={{
-                    background: "#ffffff",
-                    border: "1px solid #ded0c1",
+                    background: "#281f37",
+                    border: "1px solid var(--store-dark-border)",
                     padding: "24px 20px",
                   }}
                 >
@@ -819,7 +823,7 @@ async function cerrarSesionCliente() {
                   {order.items.length > 0 && (
                     <div
                       style={{
-                        borderTop: "1px solid #e9dfd3",
+                        borderTop: "1px solid var(--store-dark-border)",
                         marginTop: 18,
                         paddingTop: 12,
                       }}
@@ -828,7 +832,7 @@ async function cerrarSesionCliente() {
                         <p
                           key={`${item.code}-${index}`}
                           style={{
-                            color: "#76665b",
+                            color: "var(--store-muted-on-dark)",
                             fontSize: 14,
                           }}
                         >
@@ -847,8 +851,8 @@ async function cerrarSesionCliente() {
                       href={detailUrl}
                       style={{
                         ...buttonStyle,
-                        background: "#eee6dd",
-                        color: "#30231c",
+                        background: "#3e2d49",
+                        color: "var(--store-on-dark)",
                         marginTop: 22,
                       }}
                     >
@@ -900,8 +904,8 @@ async function cerrarSesionCliente() {
                 <article
                   key={order.orderId}
                   style={{
-                    background: "#ffffff",
-                    border: "1px solid #ded0c1",
+                    background: "#281f37",
+                    border: "1px solid var(--store-dark-border)",
                     padding: "24px 20px",
                   }}
                 >
@@ -914,14 +918,14 @@ async function cerrarSesionCliente() {
 />
 
 
-                  <p style={{ color: "#76665b" }}>
+                  <p style={{ color: "var(--store-muted-on-dark)" }}>
                     Asesor: {advisor?.name ?? "Por verificar"}
                   </p>
 
                   <p
                     style={{
                       fontSize: 13,
-                      color: "#76665b",
+                      color: "var(--store-muted-on-dark)",
                     }}
                   >
                     Consulta el detalle para conocer el
@@ -932,8 +936,8 @@ async function cerrarSesionCliente() {
                     href={detailUrl}
                     style={{
                       ...buttonStyle,
-                      background: "#eee6dd",
-                      color: "#30231c",
+                      background: "#3e2d49",
+                      color: "var(--store-on-dark)",
                       marginTop: 22,
                     }}
                   >

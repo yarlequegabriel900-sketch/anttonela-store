@@ -48,12 +48,12 @@ export default function SeguimientoPedido({ status }: { status: string }) {
         style={{
           margin: "20px 0",
           padding: 18,
-          border: "1px solid #e2cfc5",
-          background: "#faf3ed",
+          border: "1px solid #73566d",
+          background: "#462936",
           borderRadius: 10,
         }}
       >
-        <strong style={{ color: "#8b4428" }}>
+        <strong style={{ color: "#ffc1b4" }}>
           {estadoPedido(status)}
         </strong>
         <p style={{ margin: "8px 0 0", fontSize: 13 }}>
@@ -73,9 +73,9 @@ export default function SeguimientoPedido({ status }: { status: string }) {
       style={{
         margin: "22px 0",
         padding: "20px 16px",
-        border: "1px solid #e9dfd5",
+        border: "1px solid #73566d",
         borderRadius: 12,
-        background: "#fcfaf7",
+        background: "#241d31",
       }}
     >
       <div
@@ -92,14 +92,14 @@ export default function SeguimientoPedido({ status }: { status: string }) {
           style={{
             fontSize: 11,
             letterSpacing: 1.4,
-            color: "#927853",
+            color: "#e6bc9d",
             fontWeight: 700,
           }}
         >
           SEGUIMIENTO DEL PEDIDO
         </span>
 
-        <strong style={{ fontSize: 12, color: "#30231c" }}>
+        <strong style={{ fontSize: 12, color: "#eac4db" }}>
           {estadoPedido(status)}
         </strong>
       </div>
@@ -138,14 +138,14 @@ export default function SeguimientoPedido({ status }: { status: string }) {
                       display: "grid",
                       placeItems: "center",
                       background: alcanzada
-                        ? "#30231c"
-                        : "#ffffff",
+                        ? "#713456"
+                        : "#332741",
                       color: alcanzada
                         ? "#ffffff"
-                        : "#a99b8e",
+                        : "#d8bfd4",
                       border: alcanzada
-                        ? "1px solid #30231c"
-                        : "1px solid #dccfc2",
+                        ? "1px solid #a96f92"
+                        : "1px solid #73566d",
                       fontSize: 12,
                       fontWeight: 700,
                     }}
@@ -160,7 +160,7 @@ export default function SeguimientoPedido({ status }: { status: string }) {
                         flex: 1,
                         background: completada
                           ? "#a88858"
-                          : "#e5dacf",
+                          : "#73566d",
                       }}
                     />
                   )}
@@ -173,8 +173,8 @@ export default function SeguimientoPedido({ status }: { status: string }) {
                     lineHeight: 1.5,
                     fontWeight: actual ? 700 : 500,
                     color: alcanzada
-                      ? "#30231c"
-                      : "#9b9087",
+                      ? "#eac4db"
+                      : "#d8bfd4",
                   }}
                 >
                   {etapa}
@@ -189,7 +189,7 @@ export default function SeguimientoPedido({ status }: { status: string }) {
         <p
           style={{
             fontSize: 12,
-            color: "#776c64",
+            color: "#e0c9da",
             margin: "18px 0 0",
           }}
         >

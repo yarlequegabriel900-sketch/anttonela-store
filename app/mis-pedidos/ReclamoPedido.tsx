@@ -76,7 +76,7 @@ export default function ReclamoPedido({
   }
 
   return (
-    <section style={{ marginTop: 18, borderTop: "1px solid #e9dfd3", paddingTop: 14 }}>
+    <section style={{ marginTop: 18, borderTop: "1px solid var(--store-dark-border)", paddingTop: 14 }}>
       <h3 style={{ margin: "0 0 8px", fontSize: 15 }}>¿Tienes un inconveniente?</h3>
       {loadingClaim ? (
         <p>Consultando el estado del reclamo…</p>
@@ -122,7 +122,7 @@ export default function ReclamoPedido({
             disabled={sending}
             style={{
               border: "1px solid #a88858",
-              background: "#30231c",
+              background: "#713456",
               color: "#fff",
               padding: "12px 18px",
               fontWeight: 700,

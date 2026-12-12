@@ -17,10 +17,10 @@ type CustomerProfile = {
 const inputStyle: React.CSSProperties = {
   width: "100%",
   padding: "14px 16px",
-  border: "1px solid #d9ccbd",
+  border: "1px solid var(--store-dark-border)",
   borderRadius: 4,
-  background: "#ffffff",
-  color: "#30231c",
+  background: "#281f37",
+  color: "var(--store-on-dark)",
   fontSize: 15,
   boxSizing: "border-box",
 };
@@ -31,7 +31,7 @@ const labelStyle: React.CSSProperties = {
   fontWeight: 700,
   letterSpacing: 1,
   marginBottom: 9,
-  color: "#6c5b50",
+  color: "var(--store-muted-on-dark)",
 };
 
 export default function MiCuentaPage() {
@@ -230,11 +230,11 @@ export default function MiCuentaPage() {
       style={{
         minHeight: "100vh",
         background: "var(--store-backdrop)",
-        color: "#30231c",
+        color: "var(--store-on-dark)",
         padding: "32px 18px 80px",
       }}
     >
-      <section className="store-account-panel"
+      <section className="store-account-panel store-account-dark"
         style={{
           maxWidth: 760,
           margin: "0 auto",
@@ -243,7 +243,7 @@ export default function MiCuentaPage() {
         <Link
           href="/mis-pedidos"
           style={{
-            color: "#30231c",
+            color: "var(--store-on-dark)",
             textDecoration: "none",
             fontWeight: 700,
           }}
@@ -256,7 +256,7 @@ export default function MiCuentaPage() {
             marginTop: 45,
             fontSize: 12,
             letterSpacing: 3,
-            color: "#a88858",
+            color: "#e6bc9d",
           }}
         >
           PRENDAS ANTTONELA
@@ -274,7 +274,7 @@ export default function MiCuentaPage() {
 
         <p
           style={{
-            color: "#776c64",
+            color: "var(--store-muted-on-dark)",
             lineHeight: 1.7,
             marginBottom: 30,
           }}
@@ -288,8 +288,8 @@ export default function MiCuentaPage() {
         ) : (
           <div
             style={{
-              background: "#ffffff",
-              border: "1px solid #e0d4c9",
+              background: "#281f37",
+              border: "1px solid var(--store-dark-border)",
               padding: "28px 24px",
             }}
           >
@@ -297,7 +297,7 @@ export default function MiCuentaPage() {
               style={{
                 fontSize: 12,
                 letterSpacing: 2,
-                color: "#a88858",
+                color: "#e6bc9d",
                 marginTop: 0,
               }}
             >
@@ -307,7 +307,7 @@ export default function MiCuentaPage() {
             <div
               style={{
                 padding: 16,
-                background: "#f7f2ec",
+                background: "#211a30",
                 marginBottom: 28,
               }}
             >
@@ -315,7 +315,7 @@ export default function MiCuentaPage() {
                 style={{
                   margin: "0 0 5px",
                   fontSize: 12,
-                  color: "#776c64",
+                  color: "var(--store-muted-on-dark)",
                 }}
               >
                 CORREO DE MI CUENTA
@@ -420,8 +420,8 @@ export default function MiCuentaPage() {
                   role="alert"
                   style={{
                     padding: 14,
-                    background: "#fff1e9",
-                    color: "#8b4428",
+                    background: "#462936",
+                    color: "#ffc1b4",
                     lineHeight: 1.5,
                   }}
                 >
@@ -434,8 +434,8 @@ export default function MiCuentaPage() {
                   role="status"
                   style={{
                     padding: 14,
-                    background: "#eef6ef",
-                    color: "#27633d",
+                    background: "#20372f",
+                    color: "#a7e2be",
                     lineHeight: 1.5,
                   }}
                 >
@@ -453,7 +453,7 @@ export default function MiCuentaPage() {
                   width: "100%",
                   padding: 17,
                   border: "none",
-                  background: "#30231c",
+                  background: "#713456",
                   color: "#ffffff",
                   fontWeight: 700,
                   fontSize: 14,
@@ -472,7 +472,7 @@ export default function MiCuentaPage() {
         <p
           style={{
             fontSize: 13,
-            color: "#776c64",
+            color: "var(--store-muted-on-dark)",
             lineHeight: 1.7,
             marginTop: 25,
           }}
