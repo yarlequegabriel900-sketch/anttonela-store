@@ -1615,40 +1615,33 @@
 .collectionPhoto img { object-fit: cover; object-position: center 25%; }
 
 .novedadesInicio[id], .collections[id] { scroll-margin-top: 180px; }
+.site .novedadesInicio { padding-block: clamp(12px, 2vw, 28px) 8px; }
+.site .collections { padding-block-start: clamp(12px, 2vw, 28px); }
 .collectionBanners { display: grid; gap: clamp(12px, 2vw, 24px); }
 .collectionBannerCard {
-  display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  position: relative; display: grid; align-items: end;
   min-height: clamp(230px, 23vw, 345px); overflow: hidden; isolation: isolate;
   border: 1px solid var(--store-dark-border); border-radius: 12px;
   background: linear-gradient(115deg, #572144, #252039 60%, #19263f);
-  color: var(--store-on-dark); text-decoration: none;
+  color: #fff5fa; text-decoration: none;
 }
-.collectionBannerCard[data-category="varon"],
-.collectionBannerCard[data-category="nino"] {
-  background: linear-gradient(115deg, #222340, #273555 60%, #172034);
+.collectionBannerImage { object-fit: cover; object-position: center 26%; z-index: -2; }
+.collectionBannerCard::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(90deg, #170d24a8, transparent 64%),
+    linear-gradient(0deg, #170d24a8, transparent 62%);
 }
-.collectionBannerCopy {
-  align-self: center; display: grid; justify-items: start;
-  gap: clamp(10px, 2vw, 20px); padding: clamp(16px, 5vw, 70px);
+.collectionBannerCard h3 {
+  margin: 0; padding: clamp(16px, 4vw, 56px);
+  font: 400 clamp(30px, 6vw, 86px)/1 Georgia, serif;
 }
-.collectionBannerCopy h3 { margin: 0; font: 400 clamp(28px, 6vw, 86px)/1 Georgia, serif; }
-.collectionBannerCopy > span {
-  display: inline-flex; align-items: center; min-height: 44px; gap: 8px;
-  border: 1px solid #f5c8df80; border-radius: 6px; padding: 6px clamp(8px, 2vw, 20px);
-  font-size: clamp(12px, 1.4vw, 16px); background: #21162785;
-}
-.collectionBannerCard:is(:hover, :focus-visible) .collectionBannerCopy > span { background: #59324d; }
 .collectionBannerCard:focus-visible { outline: 2px solid #ffd0e7; outline-offset: 3px; }
-.collectionBannerImage { position: relative; overflow: hidden; min-width: 0; }
-.collectionBannerImage img { object-fit: contain; }
-.collectionBannerImage .collectionBannerBackdrop {
-  object-fit: cover; transform: scale(1.12); filter: blur(20px) brightness(.6);
-}
 @media (prefers-reduced-motion: no-preference) {
-  .collectionBannerCopy > span { transition: background .2s ease; }
+  .collectionBannerImage { transition: transform .35s ease; }
+  .collectionBannerCard:hover .collectionBannerImage { transform: scale(1.025); }
 }
 @media (max-width: 640px) {
-  .collectionBannerCard { grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); min-height: clamp(142px, 48vw, 230px); }
-  .collectionBannerCopy h3 { font-size: clamp(21px, 6vw, 40px); }
+  .collectionBannerCard { min-height: clamp(142px, 48vw, 230px); }
+  .collectionBannerCard h3 { font-size: clamp(28px, 8vw, 46px); }
   .novedadesInicio[id], .collections[id] { scroll-margin-top: 210px; }
 }

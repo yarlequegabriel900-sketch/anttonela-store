@@ -31,18 +31,11 @@ export default async function CollectionBanners() {
         const image = category.image ?? accessoryImage;
         return (
           <Link className={styles.collectionBannerCard} key={slug} href={href} data-category={slug}>
-            <div className={styles.collectionBannerCopy}>
-              <h3>{category.name}</h3>
-              <span>Ver colección <span aria-hidden="true">↗</span></span>
-            </div>
             {image && (
-              <div className={styles.collectionBannerImage} aria-hidden="true">
-                <Image src={image} alt="" fill sizes="(max-width: 640px) 54vw, 60vw"
-                  unoptimized={!image.startsWith("/") && !canOptimizeProductImage(image)} className={styles.collectionBannerBackdrop} />
-                <Image src={image} alt="" fill sizes="(max-width: 640px) 54vw, 60vw"
-                  unoptimized={!image.startsWith("/") && !canOptimizeProductImage(image)} />
-              </div>
+              <Image className={styles.collectionBannerImage} src={image} alt="" fill sizes="90vw"
+                unoptimized={!image.startsWith("/") && !canOptimizeProductImage(image)} />
             )}
+            <h3>{category.name}</h3>
           </Link>
         );
       })}
