@@ -12,17 +12,17 @@ const consultarNovedades = unstable_cache(async () => {
     { auth: { persistSession: false, autoRefreshToken: false } }
   );
   const { data } = await db.from("products")
-    .select("id, name, product_images!inner(image_url)")
+    .select("id, name, code, price_dozen, product_images!inner(image_url)")
     .eq("status", "published")
     .not("product_images.image_url", "is", null)
     .order("created_at", { ascending: false })
     .order("id")
     .order("sort_order", { referencedTable: "product_images" })
     .limit(1, { referencedTable: "product_images" })
-    .limit(12)
+    .limit(8)
     .throwOnError();
   return data;
-}, ["novedades-inicio-v2"], { revalidate: 300 });
+}, ["novedades-inicio-v3"], { revalidate: 300 });
 
 export default async function NovedadesInicio() {
   const prendas = await consultarNovedades().catch(() => []);
@@ -46,6 +46,8 @@ export default async function NovedadesInicio() {
           href: "/producto/" + prenda.id + "?origen=inicio",
           name: prenda.name,
           image: prenda.imagen,
+          code: prenda.code,
+          price: Number(prenda.price_dozen).toFixed(2),
           unoptimized: !canOptimizeProductImage(prenda.imagen),
         }))} />
     </section>

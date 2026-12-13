@@ -23,7 +23,7 @@ export default function CatalogCategoryField({ categories, category, subcategory
       {options.length > 0 && <label>
         <span>Tipo de prenda</span>
         <select key={selection} name="subcategoria" defaultValue={selection === category ? subcategory ?? "" : ""}>
-          <option value="">Todas las prendas</option>
+          <option value="todas">Todas las prendas</option>
           {options.map(option => <option key={option.slug} value={option.slug}>{option.name}</option>)}
         </select>
       </label>}

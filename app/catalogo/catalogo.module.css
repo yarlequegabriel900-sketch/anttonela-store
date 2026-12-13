@@ -447,3 +447,24 @@
 }
 
 .otherType { display: block; margin-bottom: 7px; color: #f7bcdd; font-size: .875rem; overflow-wrap: anywhere; }
+
+.compactCategories {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;
+}
+.compactCategories a, .collectionAll a {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 7px 12px;
+  border: 1px solid var(--store-dark-border); border-radius: 8px;
+  background: #201629d9; color: var(--store-on-dark); text-decoration: none;
+}
+.compactCategories a:is(:hover, [aria-current="page"]), .collectionAll a:hover {
+  border-color: #cc91b6; background: #49253f;
+}
+.collectionAll { padding: 0 6% 36px; }
+.filterStatus { flex-basis: 100%; color: var(--store-muted-on-dark); font-size: .8rem; }
+.filterStatus:empty { display: none; }
+.categoryNavigation a i { font: normal 1rem system-ui; }
+.catalogTile { box-shadow: 0 10px 22px #10091940; }
+@media (prefers-reduced-motion: no-preference) {
+  .catalogTile { transition: border-color 180ms ease, box-shadow 180ms ease; }
+}
+.catalogTile:focus-within, .catalogTile:hover { border-color: #a871a0; box-shadow: 0 13px 26px #10091966; }

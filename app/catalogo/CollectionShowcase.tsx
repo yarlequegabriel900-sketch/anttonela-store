@@ -4,6 +4,7 @@ import { canOptimizeProductImage } from "@/utils/product-image";
 import { MINIMO_POR_PEDIDO } from "@/utils/pricing";
 import CollectionBannerPhotos from "./CollectionBannerPhotos";
 import SubcategoryRail from "./SubcategoryRail";
+import { categoryIcon } from "@/utils/category-icons";
 import styles from "./catalogo.module.css";
 
 const headlines: Record<string, string> = {
@@ -38,7 +39,7 @@ export default function CollectionShowcase({ category, photos, links, active }: 
             <Link key={link.slug} href={link.href} aria-current={link.slug === active ? "page" : undefined}>
               {link.image && <Image src={link.image} alt="" fill sizes="(max-width: 640px) 55vw, 27vw"
                 unoptimized={!link.image.startsWith("/") && !canOptimizeProductImage(link.image)} />}
-              <span>{link.name}</span>
+              <span><i aria-hidden="true">{categoryIcon(link.slug)}</i> {link.name}</span>
             </Link>
           ))}</SubcategoryRail>
         </nav>

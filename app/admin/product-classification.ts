@@ -1,4 +1,5 @@
 import "server-only";
+import { canonicalSubcategories, subcategoryKey } from "@/utils/catalog-classification";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export async function loadProductCategories(supabase: SupabaseClient) {
@@ -26,10 +27,14 @@ export async function validateProductClassification(
   if (!category) throw new Error("La categoría seleccionada no es válida.");
 
   const preserveLegacy = !subcategorySlug && category.category_subcategories.length > 0;
+  let canonicalSlug = subcategorySlug;
   if (subcategorySlug) {
-    if (!category.category_subcategories.some(option => option.slug === subcategorySlug)) {
+    const chosen = category.category_subcategories.find(option => option.slug === subcategorySlug);
+    if (!chosen) {
       throw new Error("La subcategoría no pertenece a la categoría seleccionada.");
     }
+    canonicalSlug = canonicalSubcategories(category.category_subcategories)
+      .find(option => subcategoryKey(option.name) === subcategoryKey(chosen.name))?.slug ?? subcategorySlug;
   } else if (preserveLegacy) {
     if (!productId) throw new Error("Debes seleccionar una subcategoría.");
     const { data: current, error } = await supabase.from("products")
@@ -46,8 +51,12 @@ export async function validateProductClassification(
   if (subcategorySlug === "otros" && !otherType) throw new Error("Escribe el tipo de prenda.");
   if ([...otherType].length > 60) throw new Error("El tipo de prenda admite hasta 60 caracteres.");
 
+  const matchingOption = otherType && canonicalSubcategories(category.category_subcategories)
+    .find(option => option.slug !== "otros" && subcategoryKey(option.name) === subcategoryKey(otherType));
+  if (matchingOption) canonicalSlug = matchingOption.slug;
+
   return {
-    classification: { category_id: categoryId, subcategory_slug: subcategorySlug || null, other_product_type: otherType || null },
+    classification: { category_id: categoryId, subcategory_slug: canonicalSlug || null, other_product_type: matchingOption ? null : otherType || null },
     preserveLegacy,
   };
 }

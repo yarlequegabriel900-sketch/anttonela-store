@@ -12,6 +12,7 @@ import { canOptimizeProductImage, productImageSource } from "@/utils/product-ima
 import styles from "./catalogo.module.css";
 import CatalogCategoryField from "./CatalogCategoryField";
 import CollectionShowcase from "./CollectionShowcase";
+import { canonicalSubcategories, classificationKey, subcategoryKey } from "@/utils/catalog-classification";
 import AutoCatalogFilters from "./AutoCatalogFilters";
 
 
@@ -95,23 +96,35 @@ export default async function CatalogoPage({
   const error = productsResult.status === "rejected";
   const products = productsResult.status === "fulfilled" ? productsResult.value ?? [] : [];
 
-  function publicSubcategory(product: (typeof products)[number]) {
-    const type = normalizar(product.other_product_type ?? "");
-    return product.subcategory_slug === "otros" && type ? `tipo:${type}` : product.subcategory_slug;
-  }
-
+  const publicSlugs = new Map<(typeof products)[number], string>();
+  const storedSlugs = new Map<string, Map<string, string>>();
   const categories = baseCategories.map(category => {
-    const others = category.category_subcategories.find(option => option.slug === "otros");
-    if (!others) return category;
-    const options = new Map(category.category_subcategories
-      .filter(option => option.slug !== "otros").map(option => [option.slug, option]));
+    const canonical = canonicalSubcategories(category.category_subcategories);
+    const byName = new Map(canonical.map(option => [subcategoryKey(option.name), option]));
+    const bySlug = new Map(category.category_subcategories.map(option => [
+      option.slug, byName.get(subcategoryKey(option.name))?.slug ?? option.slug,
+    ]));
+    storedSlugs.set(category.id, bySlug);
+    const available = new Map<string, (typeof canonical)[number]>();
     for (const product of products) {
-      if (product.category_id !== category.id || product.subcategory_slug !== "otros") continue;
-      const slug = publicSubcategory(product);
-      if (!slug || options.has(slug)) continue;
-      options.set(slug, { ...others, slug, name: product.other_product_type || others.name });
+      if (product.category_id !== category.id) continue;
+      const stored = product.subcategory_slug;
+      const type = stored === "otros" ? product.other_product_type?.trim() : "";
+      const named = type ? byName.get(subcategoryKey(type)) : undefined;
+      const slug = named?.slug ?? (type ? "tipo:" + subcategoryKey(type)
+        : stored ? bySlug.get(stored) ?? stored : "sin-clasificar");
+      publicSlugs.set(product, slug);
+      if (available.has(slug)) continue;
+      const option = named ?? canonical.find(item => item.slug === slug);
+      const lowerType = type?.toLocaleLowerCase("es-PE");
+      const label = lowerType && type === type.toLocaleUpperCase("es-PE")
+        ? lowerType.charAt(0).toLocaleUpperCase("es-PE") + lowerType.slice(1)
+        : type;
+      available.set(slug, option ?? {
+        slug, name: label || (stored ? "Otros" : "Sin subcategoría"), sort_order: 999,
+      });
     }
-    return { ...category, category_subcategories: [...options.values()] };
+    return { ...category, category_subcategories: [...available.values()] };
   });
 
   const categoriaSeleccionada = categories.find(
@@ -120,10 +133,17 @@ export default async function CatalogoPage({
   const subcategorias = (categoriaSeleccionada?.category_subcategories ?? [])
     .slice()
     .sort((a, b) => a.sort_order - b.sort_order);
-  const subcategoria = subcategorias.find(option => option.slug === params.subcategoria);
+  const requestedSubcategory = params.subcategoria ?? "";
+  const canonicalSlug = categoriaSeleccionada && storedSlugs.get(categoriaSeleccionada.id)?.get(requestedSubcategory);
+  const requestedType = requestedSubcategory.startsWith("tipo:") ? requestedSubcategory.slice(5) : "";
+  const subcategoria = subcategorias.find(option => option.slug === (canonicalSlug || requestedSubcategory))
+    ?? (requestedType ? subcategorias.find(option => subcategoryKey(option.name) === subcategoryKey(requestedType)) : undefined);
+  const allCategoryProducts = Boolean(categoriaSeleccionada && requestedSubcategory === "todas");
+  const compactCategory = Boolean(categoriaSeleccionada && (requestedSubcategory || busqueda));
+  const activeSubcategory = subcategoria?.slug ?? (allCategoryProducts ? "todas" : undefined);
   const collectionTitle = subcategoria ? `${subcategoria.name} · ${categoriaSeleccionada?.name}`
     : `Colección ${categoriaSeleccionada?.name}`;
-  if (subcategoria) regreso.set("subcategoria", subcategoria.slug);
+  if (activeSubcategory) regreso.set("subcategoria", activeSubcategory);
 
   function catalogHref(category?: string, subcategory?: string) {
     const query = new URLSearchParams();
@@ -147,22 +167,41 @@ export default async function CatalogoPage({
       if (!image) continue;
       const source = productImageSource(image);
       if (categoryPhotos.size < 4) categoryPhotos.add(source);
-      const slug = publicSubcategory(product);
+      const slug = publicSlugs.get(product);
       if (slug && !subcategoryCovers.has(slug)) {
         subcategoryCovers.set(slug, source);
       }
     }
   }
-  const showResults = error || !categoriaSeleccionada || !subcategorias.length || Boolean(subcategoria || busqueda);
+  const showResults = error || !categoriaSeleccionada || !subcategorias.length || Boolean(requestedSubcategory || busqueda);
 
   const navCategories = categoriesError ? categoryLinks : categories.map(({ name, slug }) => ({
     name,
     href: catalogHref(slug),
     image: categoryLinks.find((entry) => entry.href === "/catalogo?categoria=" + slug)?.image,
   }));
-  const fabrics = [...new Set(products.map(product => product.fabric?.trim())
-    .filter((value): value is string => Boolean(value) && !/^por definir$/i.test(value ?? "")))]
-    .sort((a, b) => a.localeCompare(b, "es-PE"));
+  const fabricsByCategory = new Map<string, Set<string>>();
+  const categorySlugs = new Map(categories.map(option => [option.id, option.slug]));
+  const fabricNames = new Map<string, string>();
+  for (const product of products) {
+    const label = product.fabric?.trim();
+    const key = classificationKey(label ?? "");
+    if (!label || key === "por definir") continue;
+    const categorySlug = categorySlugs.get(product.category_id);
+    if (categorySlug) {
+      const keys = fabricsByCategory.get(categorySlug) ?? new Set<string>();
+      keys.add(key);
+      fabricsByCategory.set(categorySlug, keys);
+    }
+    if (categoriaSeleccionada && product.category_id !== categoriaSeleccionada.id) continue;
+    if (subcategoria && publicSlugs.get(product) !== subcategoria.slug) continue;
+    if (!fabricNames.has(key)) {
+      const lower = label.toLocaleLowerCase("es-PE");
+      fabricNames.set(key, lower.charAt(0).toLocaleUpperCase("es-PE") + lower.slice(1));
+    }
+  }
+  const fabrics = [...fabricNames].sort(([, a], [, b]) => a.localeCompare(b, "es-PE"));
+  const fabricKey = classificationKey(tela);
 
 
   const filtrados = products.filter((producto) => {
@@ -186,8 +225,8 @@ export default async function CatalogoPage({
     const base = Number(producto.price_dozen);
     const coincidePrecio = !precio || (precio === "hasta-10" ? base <= 10 : precio === "10-a-15" ? base > 10 && base <= 15 : base > 15);
     return coincideBusqueda && coincideCategoria && coincidePrecio
-      && (!tela || normalizar(producto.fabric?.trim() ?? "") === normalizar(tela))
-      && (!subcategoria || publicSubcategory(producto) === subcategoria.slug);
+      && (!tela || classificationKey(producto.fabric ?? "") === fabricKey)
+      && (!requestedSubcategory || allCategoryProducts || !categoriaSeleccionada || publicSlugs.get(producto) === subcategoria?.slug);
   });
 
   if (orden === "nombre") filtrados.sort((a, b) => a.name.localeCompare(b.name, "es-PE"));
@@ -207,24 +246,40 @@ export default async function CatalogoPage({
         catalog
         query={busqueda}
         activeCategory={categoriaSeleccionada?.slug}
-        activeSubcategory={subcategoria?.slug}
+        activeSubcategory={activeSubcategory}
         campaign={campaign?.slug}
         sort={orden}
         categories={navCategories}
       />
       <WholesalePriceNotice />
 
-      {categoriaSeleccionada && <CollectionShowcase category={categoriaSeleccionada} photos={[...categoryPhotos]}
+      {categoriaSeleccionada && !compactCategory && <CollectionShowcase category={categoriaSeleccionada} photos={[...categoryPhotos]}
         active={subcategoria?.slug} links={subcategorias.map(option => ({
           image: subcategoryCovers.get(option.slug),
           slug: option.slug, name: option.name,
           href: catalogHref(categoriaSeleccionada.slug, option.slug) + "#prendas-del-catalogo",
         }))} />}
 
+      {categoriaSeleccionada && !compactCategory && subcategorias.length > 0 && (
+        <div className={styles.collectionAll}>
+          <Link href={catalogHref(categoriaSeleccionada.slug, "todas")}>Ver todas las prendas de {categoriaSeleccionada.name} →</Link>
+        </div>
+      )}
+
       {showResults && <>
       <section className={styles.catalogIntro} id="prendas-del-catalogo">
         {campaign && categoriaSeleccionada && <p>{campaign.title}</p>}
-        {categoriaSeleccionada ? <h2 className={styles.resultsTitle}>{collectionTitle}</h2>
+        {categoriaSeleccionada && compactCategory && (
+          <nav className={styles.compactCategories} aria-label="Subcategorías">
+            <Link href={catalogHref(categoriaSeleccionada.slug)}>{categoriaSeleccionada.name}</Link>
+            <Link href={catalogHref(categoriaSeleccionada.slug, "todas")} aria-current={allCategoryProducts ? "page" : undefined}>Todas las prendas</Link>
+            {subcategorias.map(option => (
+              <Link key={option.slug} href={catalogHref(categoriaSeleccionada.slug, option.slug)}
+                aria-current={option.slug === subcategoria?.slug ? "page" : undefined}>{option.name}</Link>
+            ))}
+          </nav>
+        )}
+        {categoriaSeleccionada ? <h1 className={styles.resultsTitle}>{collectionTitle}</h1>
           : <h1>{campaign?.title ?? "Catálogo mayorista"}</h1>}
         <p>Precio publicado por prenda desde 12 del mismo modelo. De {MINIMO_POR_CODIGO} a 11, se suman S/ {RECARGO_UNIDAD.toFixed(2)} por prenda.</p>
         {slug && !campaign && <p>Esta campaña ya no está disponible. Puedes seguir explorando el catálogo.</p>}
@@ -235,18 +290,19 @@ export default async function CatalogoPage({
           {categoriaSeleccionada && subcategoria && (
             <Link href={catalogHref(categoriaSeleccionada.slug) + "#subcategorias"}>Volver a subcategorías</Link>
           )}
-          <AutoCatalogFilters>
+          <AutoCatalogFilters fabricsByCategory={Object.fromEntries([...fabricsByCategory].map(([key, values]) => [key, [...values]]))}>
             {campaign && <input type="hidden" name="campana" value={campaign.slug} />}
             {categories.length > 0 && (
-              <CatalogCategoryField key={(categoriaSeleccionada?.slug ?? "") + "/" + (subcategoria?.slug ?? "")} categories={categories}
-                category={categoriaSeleccionada?.slug ?? ""} subcategory={subcategoria?.slug} />
+              <CatalogCategoryField key={(categoriaSeleccionada?.slug ?? "") + "/" + (activeSubcategory ?? "")} categories={categories}
+                category={categoriaSeleccionada?.slug ?? ""} subcategory={activeSubcategory} />
             )}
             {busqueda && <input type="hidden" name="q" value={busqueda} />}
             {fabrics.length > 0 && <label>
               <span>Tela</span>
-              <select key={tela} name="tela" defaultValue={tela}>
+              <select key={fabricKey} name="tela" defaultValue={fabricKey}>
                 <option value="">Todas</option>
-                {fabrics.map(fabric => <option key={fabric} value={fabric}>{fabric}</option>)}
+                {fabricKey && !fabricNames.has(fabricKey) && <option value={fabricKey}>{tela}</option>}
+                {fabrics.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
               </select>
             </label>}
             <label>

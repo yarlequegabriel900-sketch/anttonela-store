@@ -2,13 +2,14 @@
 
 import { useId, useRef, useState } from "react";
 import { categoryIcon } from "@/utils/category-icons";
+import { canonicalSubcategories, subcategoryKey, type SubcategoryOption } from "@/utils/catalog-classification";
 import styles from "./product-classification.module.css";
 
 type Category = {
   id: string;
   name: string;
   slug: string;
-  category_subcategories: { slug: string; name: string }[];
+  category_subcategories: SubcategoryOption[];
 };
 
 const order = ["varon", "dama", "nino", "nina", "accesorios"];
@@ -25,7 +26,13 @@ export default function ProductClassification({ categories, initialCategory = ""
   editing?: boolean;
 }) {
   const [categoryId, setCategoryId] = useState(initialCategory);
-  const [subcategory, setSubcategory] = useState(initialSubcategory);
+  const [subcategory, setSubcategory] = useState(() => {
+    const options = categories.find(item => item.id === initialCategory)?.category_subcategories ?? [];
+    const stored = options.find(option => option.slug === initialSubcategory);
+    return stored
+      ? canonicalSubcategories(options).find(option => subcategoryKey(option.name) === subcategoryKey(stored.name))?.slug ?? initialSubcategory
+      : initialSubcategory;
+  });
   const disclosure = useRef<HTMLDetailsElement>(null);
   const groupId = useId();
   const category = categories.find(option => option.id === categoryId);
@@ -60,7 +67,7 @@ export default function ProductClassification({ categories, initialCategory = ""
       {Boolean(category?.category_subcategories.length) && (
         <fieldset className={styles.subcategories} key={categoryId}>
           <legend>Subcategoría {required && <span aria-hidden="true">*</span>}</legend>
-          {category?.category_subcategories.map(option => (
+          {canonicalSubcategories(category?.category_subcategories ?? []).map(option => (
             <label className={styles.option} key={option.slug}>
               <input type="radio" name="subcategory_slug" value={option.slug}
                 checked={subcategory === option.slug} required={required}

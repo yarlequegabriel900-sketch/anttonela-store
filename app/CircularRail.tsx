@@ -9,7 +9,7 @@ const ROTATION_MS = 4000;
 const FADE_MS = 600;
 
 type Card = { href: string; name: string } & (
-  { photoClass: string } | { id: string; image: string; unoptimized: boolean }
+  { photoClass: string } | { id: string; image?: string; unoptimized: boolean; code?: string; price?: string }
 );
 
 function leftWithin(track: HTMLDivElement, card: Element) {
@@ -118,8 +118,8 @@ export default function CircularRail({ id, label, className, cards }: {
       <Link key={group + card.href} href={card.href}
         id={!copy && "id" in card ? card.id : undefined}
         tabIndex={copy ? -1 : undefined} aria-hidden={copy || undefined} data-copy={copy || undefined}
-        className={"photoClass" in card ? styles.collectionCard : undefined}
-        aria-label={"image" in card ? "Ver " + card.name : undefined}>
+        className={"photoClass" in card ? styles.collectionCard : card.price ? styles.recentCard : styles.collectionCard}
+        aria-label={"photoClass" in card || card.price ? undefined : "Ver " + card.name}>
         {"photoClass" in card ? (
           <>
             <span aria-hidden="true" className={styles.collectionPhoto + " " + card.photoClass} />
@@ -127,9 +127,21 @@ export default function CircularRail({ id, label, className, cards }: {
             <span aria-hidden="true" className={styles.collectionArrow}>↗</span>
           </>
         ) : (
-          <Image src={card.image} alt={card.name} fill
-            sizes="(max-width: 640px) 72vw, (max-width: 1000px) 30vw, 16vw"
-            loading="lazy" unoptimized={card.unoptimized} />
+          <>
+            <span className={card.price ? styles.recentPhoto : styles.collectionPhoto}>
+              {card.image && <Image src={card.image} alt="" fill
+                sizes="(max-width: 640px) 72vw, (max-width: 1000px) 30vw, 22vw"
+                loading="lazy" unoptimized={card.unoptimized} />}
+            </span>
+            {card.price ? (
+              <span className={styles.recentDetails}>
+                <small>{card.code}</small>
+                <span>{card.name}</span>
+                <strong>S/ {card.price}</strong>
+                <small>Por prenda desde 12 del mismo modelo</small>
+              </span>
+            ) : <h3>{card.name}</h3>}
+          </>
         )}
       </Link>
     ));

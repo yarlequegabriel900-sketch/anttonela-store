@@ -11,7 +11,8 @@ import {
 } from "./actions";
 import EliminarProductoButton from "./EliminarProductoButton";
 
-export default async function AdminPage() {
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ clasificacion?: string }> }) {
+  const pendingOnly = (await searchParams).clasificacion === "pendientes";
   const { supabase, user } = await requireAdmin();
   const profileName = user.user_metadata.full_name;
   const adminName =
@@ -35,6 +36,9 @@ export default async function AdminPage() {
   price_dozen,
  stock_units,
   status,
+  category_id,
+  subcategory_slug,
+  other_product_type,
   product_images (
     image_url,
     sort_order
@@ -42,6 +46,9 @@ export default async function AdminPage() {
 `)
     .order("created_at", { ascending: false });
 
+  const pendingProducts = (products ?? []).filter(product =>
+    !product.category_id || !product.subcategory_slug || (product.subcategory_slug === "otros" && !product.other_product_type));
+  const displayedProducts = pendingOnly ? pendingProducts : products ?? [];
   const totalProductos = products?.length || 0;
 
   const publicados =
@@ -246,6 +253,9 @@ export default async function AdminPage() {
   <div className="admin-products-title">
     <div className="admin-products-icon">◆</div>
     <h2>Productos</h2>
+    <Link className="admin-sidebar-link" href={pendingOnly ? "/admin" : "/admin?clasificacion=pendientes"}>
+      {pendingOnly ? "Ver todos los productos" : `Pendientes de clasificación (${pendingProducts.length})`}
+    </Link>
   </div>
 
   <div className="admin-products-search">
@@ -262,7 +272,9 @@ export default async function AdminPage() {
             <p className="admin-error">
               Error al cargar los productos.
             </p>
-          ) : products && products.length > 0 ? (
+          ) : pendingOnly && pendingProducts.length === 0 ? (
+            <p>No hay productos pendientes de clasificación.</p>
+          ) : displayedProducts.length > 0 ? (
             <table className="admin-table">
               <thead>
                 <tr>
@@ -276,7 +288,7 @@ export default async function AdminPage() {
               </thead>
 
               <tbody>
-                {products.map((product) => (
+                {displayedProducts.map((product) => (
                   <tr key={product.id}>
                    <td>
   <div className="admin-product-cell">
