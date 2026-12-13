@@ -4,6 +4,7 @@ import { requireAdmin } from "@/utils/require-admin";
 import { revalidatePath } from "next/cache";
 import { prepareUploadedProductPhotos } from "@/utils/prepare-uploaded-product-photos";
 import { refreshPublicCatalog } from "@/utils/refresh-pilot-catalog";
+import { validateProductClassification } from "../product-classification";
 
 export async function crearProducto(formData: FormData) {
   const { supabase } = await requireAdmin();
@@ -24,6 +25,7 @@ if (!/^A\d{4}$/.test(code)) {
   const description = String(formData.get("description") || "").trim();
   const fabric = String(formData.get("fabric") || "").trim();
   const price_dozen = Number(formData.get("price_dozen"));
+  const { classification } = await validateProductClassification(supabase, formData);
   
 
 const stockData = await consultarDetalleStockERP([code]);
@@ -42,24 +44,6 @@ if (
 const stock_units = stockItem.units;
 
 
-const category_id = String(
-  formData.get("category_id") || ""
-).trim();
-
-if (!category_id) {
-  throw new Error("Debes seleccionar una categoría.");
-}
-
-const { data: categoria, error: categoriaError } = await supabase
-  .from("categories")
-  .select("id")
-  .eq("id", category_id)
-  .eq("active", true)
-  .single();
-
-if (categoriaError || !categoria) {
-  throw new Error("La categoría seleccionada no es válida.");
-}
   const slug = `${name}-${code}`
     .toLowerCase()
     .normalize("NFD")
@@ -78,7 +62,7 @@ if (categoriaError || !categoria) {
   fabric,
   price_dozen,
   stock_units,
-  category_id,
+  ...classification,
   status: "published",
   featured: false,
 })

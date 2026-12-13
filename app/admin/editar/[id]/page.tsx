@@ -7,6 +7,8 @@ import {
 import "../../admin.css";
 import { consultarStockERP, normalizarCodigoERP } from "@/utils/erp-stock";
 import ImageUploader from "../../nuevo/ImageUploader";
+import ProductClassification from "../../ProductClassification";
+import { loadProductCategories } from "../../product-classification";
 
 type Props = {
   params: Promise<{
@@ -32,6 +34,7 @@ export default async function EditarProductoPage({ params }: Props) {
     status,
     featured,
     category_id,
+    subcategory_slug,
     product_images (
       id,
       image_url,
@@ -44,17 +47,7 @@ export default async function EditarProductoPage({ params }: Props) {
     notFound();
   }
 
-const { data: categories, error: categoriesError } = await supabase
-  .from("categories")
-  .select("id, name")
-  .eq("active", true)
-  .order("name");
-
-if (categoriesError) {
-  throw new Error(
-    `No se pudieron cargar las categorías: ${categoriesError.message}`
-  );
-}
+  const categories = await loadProductCategories(supabase);
 
   const stockERP = (await consultarStockERP([product.code])).get(normalizarCodigoERP(product.code));
 
@@ -144,27 +137,9 @@ if (categoriesError) {
             </label>
           </div>
 
-<div className="admin-form-grid">
-  <label>
-    <span>CATEGORÍA *</span>
-
-    <select
-      name="category_id"
-      defaultValue={product.category_id || ""}
-      required
-    >
-      <option value="" disabled>
-        Selecciona una categoría
-      </option>
-
-      {(categories || []).map((category) => (
-        <option key={category.id} value={category.id}>
-          {category.name}
-        </option>
-      ))}
-    </select>
-  </label>
-</div>
+          <ProductClassification categories={categories} editing
+            initialCategory={product.category_id ?? ""}
+            initialSubcategory={product.subcategory_slug ?? ""} />
 
           <div className="admin-edit-images">
             <div className="admin-edit-images-heading">

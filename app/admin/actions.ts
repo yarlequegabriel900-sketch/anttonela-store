@@ -8,6 +8,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prepareUploadedProductPhotos } from "@/utils/prepare-uploaded-product-photos";
 import { refreshPublicCatalog } from "@/utils/refresh-pilot-catalog";
+import { validateProductClassification } from "./product-classification";
 
 
 export async function cerrarSesion() {
@@ -28,22 +29,6 @@ export async function actualizarProducto(formData: FormData) {
   const fabric = String(formData.get("fabric") || "").trim();
   const description = String(formData.get("description") || "").trim();
   const status = String(formData.get("status") || "draft");
-const categoryId = String(formData.get("category_id") || "").trim();
-
-if (!categoryId) {
-  throw new Error("Debes seleccionar una categoría.");
-}
-
-const { data: category, error: categoryError } = await supabase
-  .from("categories")
-  .select("id")
-  .eq("id", categoryId)
-  .eq("active", true)
-  .single();
-
-if (categoryError || !category) {
-  throw new Error("La categoría seleccionada no es válida.");
-}
   const priceDozen = Number(formData.get("price_dozen"));
 
   if (!id || !code || !name) {
@@ -52,6 +37,7 @@ if (categoryError || !category) {
   if (!Number.isFinite(priceDozen) || priceDozen < 0) {
     throw new Error("Precio inválido.");
   }
+  const { classification, preserveLegacy } = await validateProductClassification(supabase, formData, id);
 
   const images = await prepareUploadedProductPhotos(formData);
   const orden: unknown = JSON.parse(String(formData.get("image_order") ?? "null"));
@@ -72,7 +58,7 @@ if (categoryError || !category) {
     throw new Error("La galería cambió. Recarga el producto antes de guardar.");
   }
   // ACTUALIZAR DATOS DEL PRODUCTO
-  const { error } = await supabase
+  let update = supabase
     .from("products")
     .update({
   code,
@@ -81,13 +67,18 @@ if (categoryError || !category) {
   description,
   price_dozen: priceDozen,
   status,
-  category_id: categoryId,
+  ...classification,
 })
     .eq("id", id);
+  if (preserveLegacy) {
+    update = update.eq("category_id", classification.category_id).is("subcategory_slug", null);
+  }
+  const { data: savedProduct, error } = await update.select("id").maybeSingle();
 
   if (error) {
     throw new Error(`No se pudo actualizar el producto: ${error.message}`);
   }
+  if (!savedProduct) throw new Error("El producto cambió. Recárgalo antes de guardarlo.");
 
   let nueva = 0;
   for (let posicion = 0; posicion < orden.length; posicion++) {
