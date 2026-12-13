@@ -1622,8 +1622,20 @@
 .collectionBannerCard {
   position: relative; display: grid; align-items: end;
   min-height: clamp(380px, 44vw, 690px); overflow: hidden; isolation: isolate;
-  background: linear-gradient(115deg, #3e203f, #241c37 55%, #192841);
-  color: #fff5fa; text-decoration: none;
+  background: var(--collection-surface, #e1cdb9);
+  color: #31221d; text-decoration: none;
+}
+.collectionBannerCard[data-category="dama"] {
+  --collection-surface: linear-gradient(110deg, #c0a18d, #d7baa5);
+}
+.collectionBannerCard[data-category="varon"] {
+  --collection-surface: linear-gradient(105deg, #dfc1a7, #d0b298);
+}
+.collectionBannerCard[data-category="nino"] {
+  --collection-surface: linear-gradient(105deg, #dcc4b1, #eee2d7);
+}
+.collectionBannerCard[data-category="nina"] {
+  --collection-surface: linear-gradient(105deg, #dac0ac, #ecd4c0);
 }
 .collectionBannerImage { object-fit: contain; z-index: -1; }
 .collectionBannerCard h3 {
@@ -1639,7 +1651,7 @@
   .collectionBannerCard { min-height: clamp(265px, 92vw, 505px); }
   .collectionBannerCard h3 {
     justify-self: start; margin: 12px; padding: 7px 12px; border-radius: 6px;
-    background: #21172e; font-size: clamp(28px, 8vw, 46px);
+    background: #f1dfce; font-size: clamp(28px, 8vw, 46px);
   }
   .novedadesInicio[id], .collections[id] { scroll-margin-top: 210px; }
 }
