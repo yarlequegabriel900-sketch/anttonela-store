@@ -32,13 +32,9 @@ export default async function CollectionBanners() {
         return (
           <Link className={styles.collectionBannerCard} key={slug} href={href} data-category={slug}>
             {image && (
-              <>
-                <Image className={styles.collectionBannerBackdrop} src={image} alt="" fill sizes="100vw"
-                  unoptimized={!image.startsWith("/") && !canOptimizeProductImage(image)} />
-                <Image className={styles.collectionBannerImage} src={image} alt="" fill
-                  sizes="(max-width: 640px) 80vw, 580px"
-                  unoptimized={!image.startsWith("/") && !canOptimizeProductImage(image)} />
-              </>
+              <Image className={styles.collectionBannerImage} src={image} alt="" fill
+                sizes="(max-width: 640px) 85vw, 560px"
+                unoptimized={!image.startsWith("/") && !canOptimizeProductImage(image)} />
             )}
             <h3>{category.name}</h3>
           </Link>
