@@ -372,6 +372,7 @@
   display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin;
   padding: 4px; margin: -4px; scrollbar-color: #9b6190 #20162d;
 }
+.subcategoryTrack[data-sliding="true"] { scroll-snap-type: none; }
 .subcategoryTrack > a { flex: 0 0 clamp(150px, 25%, 320px); scroll-snap-align: start; }
 .subcategoryControls { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 .subcategoryControls button {
