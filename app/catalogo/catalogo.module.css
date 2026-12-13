@@ -331,8 +331,9 @@
   border: 1px solid #db9abe; border-radius: 6px; padding: 8px 15px; background: #421d3d;
 }
 .bannerCopy a:hover { background: #753353; }
-.bannerPhoto { position: relative; min-height: clamp(230px, 28vw, 400px); }
-.bannerPhoto img { object-fit: cover; object-position: center 24%; opacity: 0; transition: opacity 600ms ease; }
+.bannerPhoto { position: relative; min-height: clamp(230px, 28vw, 400px); background: linear-gradient(135deg, #33203e, #171e33); }
+.bannerPhoto img { object-fit: contain; padding: 12px; opacity: 0; transition: opacity 600ms ease; }
+.bannerPhoto:has(.bannerPhotoControls) img { padding-bottom: 72px; }
 .bannerPhoto img[data-active="true"] { opacity: 1; }
 .bannerPhotoControls { position: absolute; inset: auto 12px 12px; display: flex; gap: 6px; justify-content: flex-end; }
 .bannerPhotoControls button {
@@ -351,7 +352,7 @@
   border: 1px solid var(--store-dark-border); border-radius: 10px;
   background: linear-gradient(145deg, #432742, #20243c); color: #fff5fc;
 }
-.categoryNavigation a img { object-fit: cover; object-position: center 34%; z-index: -2; }
+.categoryNavigation a img { object-fit: contain; z-index: -2; }
 .categoryNavigation a::before {
   content: ""; position: absolute; inset: 0; z-index: -1;
   background: linear-gradient(transparent 45%, #151023ed 100%);
@@ -374,7 +375,7 @@
 .catalogIntro[id] { scroll-margin-top: 180px; }
 @media (max-width: 640px) {
   .collectionBanner[data-photo="true"] { grid-template-columns: minmax(0, 1fr); }
-  .bannerPhoto { min-height: clamp(160px, 53vw, 270px); }
+  .bannerPhoto { min-height: clamp(300px, 92vw, 420px); }
   .collectionBenefits { grid-template-columns: minmax(0, 1fr); margin-bottom: 22px; }
   .collectionBenefits li { padding: 6px 8px; }
   .collectionBenefits li + li { border-inline-start: 0; border-top: 1px solid #b181a045; }
