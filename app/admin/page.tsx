@@ -11,8 +11,8 @@ import {
 } from "./actions";
 import EliminarProductoButton from "./EliminarProductoButton";
 
-export default async function AdminPage({ searchParams }: { searchParams: Promise<{ clasificacion?: string }> }) {
-  const classification = (await searchParams).clasificacion;
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ clasificacion?: string; guardado?: string }> }) {
+  const { clasificacion: classification, guardado } = await searchParams;
   const pendingOnly = classification === "pendientes";
   const classifiedOnly = classification === "subcategorizadas";
   const { supabase, user } = await requireAdmin();
@@ -64,6 +64,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     (!pendingOnly || pendingIds.has(product.id)) && (!classifiedOnly || !pendingIds.has(product.id))
   );
 
+  const savedIndex = pendingOnly && guardado
+    ? productList.findIndex(product => product.id === guardado) : -1;
+  const nextPending = savedIndex >= 0
+    ? productList.slice(savedIndex + 1).find(product => pendingIds.has(product.id))
+      ?? productList.find(product => pendingIds.has(product.id))
+    : undefined;
   const totalProductos = products?.length || 0;
 
   const publicados =
@@ -264,7 +270,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   </ProductStatusButton>
 </section>
 
-        <section className="admin-products">
+        <section className="admin-products" id="productos">
           <div className="admin-products-header">
   <div className="admin-products-title">
     <div className="admin-products-icon">◆</div>
@@ -282,6 +288,18 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
   <ProductSearch />
 </div>
+
+          {savedIndex >= 0 && (
+            <div className="admin-classification-progress">
+              <p role="status">Cambios guardados. {pendingIds.size === 0
+                ? "Ya no hay prendas pendientes de clasificación."
+                : pendingIds.size === 1 ? "Queda 1 prenda pendiente." : `Quedan ${pendingIds.size} prendas pendientes.`}</p>
+              {nextPending && <Link className="admin-action-button"
+                href={`/admin/editar/${nextPending.id}?origen=pendientes`}>
+                Editar siguiente · {nextPending.code} →
+              </Link>}
+            </div>
+          )}
 
           {error ? (
             <p className="admin-error">
@@ -357,7 +375,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                       <div className="admin-actions">
                         <Link
                           className="admin-action-button"
-                          href={`/admin/editar/${product.id}`}
+                          href={`/admin/editar/${product.id}${pendingOnly ? "?origen=pendientes" : ""}`}
                         >
                          <span className="admin-action-content">
   <svg

@@ -2627,3 +2627,10 @@
   background: #513a27; border-color: #d9a66c;
 }
 .admin-product-classification { margin-top: 3px; font-size: .8rem; color: #e5bf98; }
+
+#productos.admin-products { scroll-margin-top: 88px; }
+.admin-classification-progress {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px;
+  padding: 10px 20px; color: #f1dcb8; border-bottom: 1px solid #8f6a4269;
+}
+.admin-classification-progress p { margin: 0; }

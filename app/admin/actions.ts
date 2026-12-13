@@ -122,6 +122,10 @@ export async function actualizarProducto(formData: FormData) {
   revalidatePath(`/admin/editar/${id}`);
 
   refreshPublicCatalog();
+  if (formData.get("origen") === "pendientes") {
+    const query = new URLSearchParams({ clasificacion: "pendientes", guardado: id });
+    redirect("/admin?" + query.toString() + "#productos");
+  }
   redirect("/admin");
 }
 export async function eliminarProducto(formData: FormData) {

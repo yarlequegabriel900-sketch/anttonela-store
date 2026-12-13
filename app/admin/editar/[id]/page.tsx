@@ -13,13 +13,16 @@ import { loadProductCategories } from "../../product-classification";
 import { visibleProductDetail } from "@/utils/product-detail";
 
 type Props = {
+  searchParams: Promise<{ origen?: string }>;
   params: Promise<{
     id: string;
   }>;
 };
 
-export default async function EditarProductoPage({ params }: Props) {
-  const { id } = await params;
+export default async function EditarProductoPage({ params, searchParams }: Props) {
+  const [{ id }, { origen }] = await Promise.all([params, searchParams]);
+  const fromPending = origen === "pendientes";
+  const backHref = fromPending ? "/admin?clasificacion=pendientes#productos" : "/admin";
 
   const { supabase } = await requireAdmin();
 
@@ -77,8 +80,8 @@ export default async function EditarProductoPage({ params }: Props) {
           </p>
         </div>
 
-        <Link href="/admin" className="admin-back-button">
-          ← VOLVER AL ADMINISTRADOR
+        <Link href={backHref} className="admin-back-button">
+          {fromPending ? "← VOLVER A PENDIENTES" : "← VOLVER AL ADMINISTRADOR"}
         </Link>
       </div>
 
@@ -97,6 +100,7 @@ export default async function EditarProductoPage({ params }: Props) {
         <form action={actualizarProducto} className="admin-product-form">
           {missingDetails.length > 0 && <p>Información pendiente de revisar para el catálogo: {missingDetails.join(", ")}.</p>}
           <input type="hidden" name="id" value={product.id} />
+          {fromPending && <input type="hidden" name="origen" value="pendientes" />}
 
           <div className="admin-form-grid">
             <label>
@@ -185,7 +189,7 @@ export default async function EditarProductoPage({ params }: Props) {
           </div>
 
           <div className="admin-form-actions">
-            <Link href="/admin" className="admin-cancel-button">
+            <Link href={backHref} className="admin-cancel-button">
               CANCELAR
             </Link>
 
