@@ -2602,3 +2602,18 @@
 .admin-history-table {
   overflow-x: auto;
 }
+
+.admin-stats button.admin-stat {
+  width: 100%; text-align: start; font: inherit; cursor: pointer;
+}
+.admin-stats button.admin-stat[aria-pressed="true"] {
+  outline: 2px solid #e2b981; outline-offset: -2px;
+}
+.admin-stats button.admin-stat:focus-visible,
+.admin-actions-disclosure summary:focus-visible {
+  outline: 2px solid #f0a6cf; outline-offset: 2px;
+}
+.admin-result-count { margin: 0 0 12px; font-size: .9rem; }
+.admin-filter-results { overflow-x: auto; }
+.admin-actions-disclosure summary { cursor: pointer; min-height: 34px; padding: 6px 8px; color: #edd3aa; }
+.admin-actions-disclosure[open] .admin-actions { margin-top: 6px; }

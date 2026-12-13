@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { requireAdmin } from "@/utils/require-admin";
 import { notFound } from "next/navigation";
@@ -59,8 +60,6 @@ export default async function EditarProductoPage({ params }: Props) {
     variants.data && !variants.data.some(variant => visibleProductDetail(variant.size)) && "tallas",
     variants.data && !variants.data.some(variant => visibleProductDetail(variant.color)) && "colores",
   ].filter(Boolean);
-
-  const stockERP = (await consultarStockERP([product.code])).get(normalizarCodigoERP(product.code));
 
   return (
   <main className="admin-new-product admin-edit-product">
@@ -178,7 +177,9 @@ export default async function EditarProductoPage({ params }: Props) {
 
             <label>
               <span>STOCK ERP EN UNIDADES</span>
-              <input readOnly value={stockERP ?? "No se pudo consultar"} />
+              <Suspense fallback={<input readOnly value="Consultando stock…" />}>
+                <ProductStock code={product.code} />
+              </Suspense>
               <small>El stock se gestiona en el ERP.</small>
             </label>
           </div>
@@ -200,4 +201,9 @@ export default async function EditarProductoPage({ params }: Props) {
     </div>
   </main>
 );
+}
+
+async function ProductStock({ code }: { code: string }) {
+  const stock = (await consultarStockERP([code])).get(normalizarCodigoERP(code));
+  return <input readOnly value={stock ?? "No se pudo consultar"} />;
 }

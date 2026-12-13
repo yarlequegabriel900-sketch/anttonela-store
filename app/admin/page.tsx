@@ -1,7 +1,7 @@
 import "./admin.css";
 import Link from "next/link";
-import { createClient } from "@/utils/supabase/server";
-import { redirect } from "next/navigation";
+import { classificationKey } from "@/utils/catalog-classification";
+import AdminProductFilters, { ProductResults, ProductSearch, ProductStatusButton } from "./AdminProductFilters";
 import AdminSessionGuard from "./AdminSessionGuard";
 import { requireAdmin } from "@/utils/require-admin";
 import {
@@ -44,7 +44,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     sort_order
   )
 `)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .order("sort_order", { referencedTable: "product_images" })
+    .limit(1, { referencedTable: "product_images" });
 
   const pendingProducts = (products ?? []).filter(product =>
     !product.category_id || !product.subcategory_slug || (product.subcategory_slug === "otros" && !product.other_product_type));
@@ -155,8 +157,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           </Link>
         </section>
 
+       <AdminProductFilters>
        <section className="admin-stats">
-  <div className="admin-stat admin-stat-total">
+  <ProductStatusButton className="admin-stat admin-stat-total" value="all">
     <div className="admin-stat-icon">
   <svg
     viewBox="0 0 24 24"
@@ -185,9 +188,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <path d="M0 58 C35 58, 42 38, 72 42 C105 47, 115 63, 145 45 C170 30, 181 13, 220 22" />
       </svg>
     </div>
-  </div>
+  </ProductStatusButton>
 
-  <div className="admin-stat admin-stat-published">
+  <ProductStatusButton className="admin-stat admin-stat-published" value="published">
     <div className="admin-stat-icon">
   <svg
     viewBox="0 0 24 24"
@@ -215,9 +218,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <path d="M0 58 C35 58, 42 38, 72 42 C105 47, 115 63, 145 45 C170 30, 181 13, 220 22" />
       </svg>
     </div>
-  </div>
+  </ProductStatusButton>
 
-  <div className="admin-stat admin-stat-hidden">
+  <ProductStatusButton className="admin-stat admin-stat-hidden" value="hidden">
     <div className="admin-stat-icon">
   <svg
     viewBox="0 0 24 24"
@@ -245,7 +248,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <path d="M0 58 C35 58, 42 38, 72 42 C105 47, 115 63, 145 45 C170 30, 181 13, 220 22" />
       </svg>
     </div>
-  </div>
+  </ProductStatusButton>
 </section>
 
         <section className="admin-products">
@@ -258,37 +261,18 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     </Link>
   </div>
 
-  <div className="admin-products-search">
-    <span>⌕</span>
-    <input
-      type="text"
-      placeholder="Buscar producto, código o tela..."
-      aria-label="Buscar productos"
-    />
-  </div>
+  <ProductSearch />
 </div>
 
           {error ? (
             <p className="admin-error">
               Error al cargar los productos.
             </p>
-          ) : pendingOnly && pendingProducts.length === 0 ? (
-            <p>No hay productos pendientes de clasificación.</p>
-          ) : displayedProducts.length > 0 ? (
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>Producto</th>
-                  <th>Tela</th>
-                  <th>Precio unitario</th>
-                  <th>Stock</th>
-                  <th>Estado</th>
-                  <th>Acciones</th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {displayedProducts.map((product) => (
+          ) : <ProductResults pendingOnly={pendingOnly} rows={displayedProducts.map(product => ({
+            id: product.id,
+            search: classificationKey([product.code, product.name, product.fabric].filter(Boolean).join(" ")),
+            published: product.status === "published",
+            content: (
                   <tr key={product.id}>
                    <td>
   <div className="admin-product-cell">
@@ -297,6 +281,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         src={product.product_images[0].image_url}
         alt={product.name}
         className="admin-product-thumbnail"
+        loading="lazy" decoding="async"
       />
     ) : (
       <div className="admin-product-thumbnail admin-product-thumbnail-empty">
@@ -339,6 +324,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                     </td>
 
                     <td>
+                      <details className="admin-actions-disclosure">
+                      <summary aria-label={"Acciones para " + product.code}>Acciones</summary>
                       <div className="admin-actions">
                         <Link
                           className="admin-action-button"
@@ -416,17 +403,13 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                           />
                         </form>
                       </div>
+                      </details>
                     </td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          ) : (
-            <p className="admin-empty">
-              No hay productos registrados.
-            </p>
-          )}
+            ),
+          }))} />}
         </section>
+        </AdminProductFilters>
       </div>
     </main>
   );

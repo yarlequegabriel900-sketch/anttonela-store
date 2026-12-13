@@ -177,7 +177,7 @@ export async function cambiarEstadoProducto(formData: FormData) {
 
   revalidatePath("/catalogo");
   refreshPublicCatalog();
-  redirect("/admin");
+  revalidatePath("/admin");
 }
 export async function eliminarImagenProducto(formData: FormData) {
    const { supabase } = await requireAdmin();
