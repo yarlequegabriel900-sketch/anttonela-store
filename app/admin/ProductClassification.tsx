@@ -74,7 +74,7 @@ export default function ProductClassification({ categories, initialCategory = ""
       {subcategory === "otros" && (
         <label className={styles.otherType}>
           <span>Tipo de prenda</span>
-          <input name="other_product_type" maxLength={60} defaultValue={categoryId === initialCategory ? initialOtherType : ""}
+          <input name="other_product_type" required maxLength={60} defaultValue={categoryId === initialCategory ? initialOtherType : ""}
             placeholder="Ejemplo: Enterizo" />
         </label>
       )}

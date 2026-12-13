@@ -91,9 +91,28 @@ export default async function CatalogoPage({
     campaign ? loadProducts(campaign.product_ids) : getCatalogProducts(),
   ]);
   const categoriesError = categoriesResult.status === "rejected";
-  const categories = categoriesResult.status === "fulfilled" ? categoriesResult.value ?? [] : [];
+  const baseCategories = categoriesResult.status === "fulfilled" ? categoriesResult.value ?? [] : [];
   const error = productsResult.status === "rejected";
   const products = productsResult.status === "fulfilled" ? productsResult.value ?? [] : [];
+
+  function publicSubcategory(product: (typeof products)[number]) {
+    const type = normalizar(product.other_product_type ?? "");
+    return product.subcategory_slug === "otros" && type ? `tipo:${type}` : product.subcategory_slug;
+  }
+
+  const categories = baseCategories.map(category => {
+    const others = category.category_subcategories.find(option => option.slug === "otros");
+    if (!others) return category;
+    const options = new Map(category.category_subcategories
+      .filter(option => option.slug !== "otros").map(option => [option.slug, option]));
+    for (const product of products) {
+      if (product.category_id !== category.id || product.subcategory_slug !== "otros") continue;
+      const slug = publicSubcategory(product);
+      if (!slug || options.has(slug)) continue;
+      options.set(slug, { ...others, slug, name: product.other_product_type || others.name });
+    }
+    return { ...category, category_subcategories: [...options.values()] };
+  });
 
   const categoriaSeleccionada = categories.find(
     (item) => item.slug === categoria || normalizar(item.name) === normalizar(categoria)
@@ -128,8 +147,9 @@ export default async function CatalogoPage({
       if (!image) continue;
       const source = productImageSource(image);
       if (categoryPhotos.size < 4) categoryPhotos.add(source);
-      if (product.subcategory_slug && !subcategoryCovers.has(product.subcategory_slug)) {
-        subcategoryCovers.set(product.subcategory_slug, source);
+      const slug = publicSubcategory(product);
+      if (slug && !subcategoryCovers.has(slug)) {
+        subcategoryCovers.set(slug, source);
       }
     }
   }
@@ -167,7 +187,7 @@ export default async function CatalogoPage({
     const coincidePrecio = !precio || (precio === "hasta-10" ? base <= 10 : precio === "10-a-15" ? base > 10 && base <= 15 : base > 15);
     return coincideBusqueda && coincideCategoria && coincidePrecio
       && (!tela || normalizar(producto.fabric?.trim() ?? "") === normalizar(tela))
-      && (!subcategoria || producto.subcategory_slug === subcategoria.slug);
+      && (!subcategoria || publicSubcategory(producto) === subcategoria.slug);
   });
 
   if (orden === "nombre") filtrados.sort((a, b) => a.name.localeCompare(b.name, "es-PE"));
@@ -281,7 +301,7 @@ export default async function CatalogoPage({
                 <div className={styles.catalogTileInfo}>
                   <h2><Link href={`/producto/${producto.id}?${regreso.toString()}`}><strong>{producto.code}</strong> · {producto.name}</Link></h2>
                   {producto.subcategory_slug === "otros" && (
-                    <span className={styles.otherType}>Otros{producto.other_product_type && " · " + producto.other_product_type}</span>
+                    <span className={styles.otherType}>{producto.other_product_type || "Otros"}</span>
                   )}
                   <p><strong>S/ {Number(producto.price_dozen).toFixed(2)}</strong><span>Por prenda desde 12 del mismo modelo</span></p>
                 </div>

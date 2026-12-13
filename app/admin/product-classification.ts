@@ -43,6 +43,7 @@ export async function validateProductClassification(
   const otherType = subcategorySlug === "otros"
     ? String(formData.get("other_product_type") ?? "").trim().replace(/\s+/gu, " ")
     : "";
+  if (subcategorySlug === "otros" && !otherType) throw new Error("Escribe el tipo de prenda.");
   if ([...otherType].length > 60) throw new Error("El tipo de prenda admite hasta 60 caracteres.");
 
   return {
