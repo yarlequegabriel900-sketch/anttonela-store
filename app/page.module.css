@@ -1027,13 +1027,19 @@
 .menuPanel nav a { display: flex; align-items: center; min-height: 44px; padding-inline: 5px; }
 .menuPanel nav a:is(:hover, :focus-visible) { background: #47304d; border-radius: 5px; }
 
-@media (max-width: 800px) {
+@media (max-width: 960px) {
   .header { grid-template-columns: minmax(0, 1fr) auto; gap: 9px 12px; }
   .homeSearch { grid-column: 1 / -1; grid-row: 2; }
 }
-@media (max-width: 480px) {
+@media (max-width: 600px) {
   .headerTools .ordersLink { display: none; }
-  .headerIdentity { flex-wrap: wrap; }
+  .headerBrand .brand { display: none; }
+}
+@media (max-width: 420px) {
+  .header { padding-inline: 4%; }
+  .headerIdentity { gap: 8px; }
+  .homeSearch button { min-width: 46px; justify-content: center; padding-inline: 0; }
+  .searchLabel { display: none; }
 }
 
 .menuPanel nav .menuCategory { gap: 12px; padding-block: 5px; }

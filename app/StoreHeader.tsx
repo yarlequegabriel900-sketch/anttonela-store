@@ -41,7 +41,10 @@ export default function StoreHeader({ catalog, query, activeCategory, campaign, 
           {sort && <input type="hidden" name="orden" value={sort} />}
           <input type="search" name="q" defaultValue={query} aria-label="Busca por código, prenda o tela"
             placeholder="Busca por código, prenda o tela" maxLength={100} required={!catalog} />
-          <button type="submit"><span className={styles.searchIcon} aria-hidden="true" />Buscar</button>
+          <button type="submit" aria-label="Buscar">
+            <span className={styles.searchIcon} aria-hidden="true" />
+            <span className={styles.searchLabel}>Buscar</span>
+          </button>
         </Form>
 
         <div className={styles.headerTools}>
