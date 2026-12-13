@@ -1620,31 +1620,45 @@
 .site .collections .sectionHeading { padding-inline: 5%; }
 .collectionBanners { display: grid; gap: 2px; }
 .site .collectionBannerCard {
-  display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center; gap: clamp(12px, 2vw, 26px);
-  min-height: clamp(60px, 6vw, 92px); padding: 10px 5%;
-  border-inline-start: 3px solid var(--collection-accent);
-  background: linear-gradient(105deg, var(--collection-tint), var(--collection-base));
+  display: grid; grid-template-columns: minmax(0, 1fr) clamp(66px, 13vw, 174px) auto;
+  align-items: center; gap: clamp(8px, 3vw, 38px);
+  min-height: clamp(108px, 11vw, 165px); padding: clamp(10px, 1.3vw, 18px) 5%;
+  background: linear-gradient(105deg, var(--collection-tint), #20182d 90%);
   color: #fff4e9; text-decoration: none;
 }
-.collectionBannerCard[data-category="dama"] { --collection-tint: #643354; --collection-base: #40243c; --collection-accent: #ffc1d5; }
-.collectionBannerCard[data-category="varon"] { --collection-tint: #304866; --collection-base: #202f4c; --collection-accent: #c5def6; }
-.collectionBannerCard[data-category="nino"] { --collection-tint: #315564; --collection-base: #23384d; --collection-accent: #bde7e7; }
-.collectionBannerCard[data-category="nina"] { --collection-tint: #5e3d70; --collection-base: #372649; --collection-accent: #e9cdf8; }
-.collectionBannerCard[data-category="accesorios"] { --collection-tint: #624545; --collection-base: #402e3d; --collection-accent: #ffdab4; }
-.collectionBannerCard h3 { margin: 0; font: 400 clamp(26px, 3.8vw, 46px)/1.1 Georgia, serif; }
-.collectionEmblem {
-  display: grid; place-items: center; width: clamp(37px, 4vw, 52px); aspect-ratio: 1;
-  color: var(--collection-accent); border: 1px solid currentColor; border-radius: 11px;
+.collectionBannerCard[data-category="dama"] { --collection-tint: #4b2947; --collection-accent: #ffc1d5; }
+.collectionBannerCard[data-category="varon"] { --collection-tint: #293b57; --collection-accent: #c5def6; }
+.collectionBannerCard[data-category="nino"] { --collection-tint: #28444f; --collection-accent: #bde7e7; }
+.collectionBannerCard[data-category="nina"] { --collection-tint: #49335a; --collection-accent: #e9cdf8; }
+.collectionBannerCard[data-category="accesorios"] { --collection-tint: #4b3439; --collection-accent: #ffdab4; }
+.collectionBannerContent { min-width: 0; }
+.collectionBannerContent h3 { font: 400 clamp(25px, 3.5vw, 45px)/1.08 Georgia, serif; }
+.site .collectionBannerContent p {
+  margin-top: 6px; color: var(--collection-accent); font-size: clamp(12px, 1.25vw, 16px); line-height: 1.3;
 }
-.collectionEmblem svg { width: 59%; height: 59%; }
-.collectionLinkArrow { color: var(--collection-accent); font-size: clamp(18px, 3vw, 24px); }
-.site .collectionBannerCard:hover { box-shadow: inset 0 0 0 100vmax #ffffff0d; }
+.collectionBannerMedia {
+  position: relative; display: grid; place-items: center;
+  width: 100%; height: clamp(78px, 8.5vw, 127px); overflow: hidden;
+  border-radius: 7px; background: #ffffff0d; color: var(--collection-accent);
+}
+.collectionThumbnail { object-fit: contain; }
+.collectionAccessoryIcon { width: min(52%, 54px); }
+.collectionLinkArrow { color: var(--collection-accent); font-size: clamp(17px, 2.4vw, 24px); }
+.site .collectionBannerCard:hover { box-shadow: inset 0 0 0 100vmax #ffffff0b; }
 .site .collectionBannerCard:focus-visible { outline: 2px solid var(--collection-accent); outline-offset: -4px; }
 @media (prefers-reduced-motion: no-preference) {
-  .collectionBannerCard { transition: box-shadow .22s ease; }
-  .collectionLinkArrow { transition: transform .22s ease; }
-  .collectionBannerCard:is(:hover, :focus-visible) .collectionLinkArrow { transform: translate(2px, -2px); }
+  .collectionBannerCard { transition: box-shadow .24s ease; }
+  .collectionThumbnail, .collectionLinkArrow { transition: transform .38s cubic-bezier(.2,.7,.25,1); }
+  .collectionBannerCard:is(:hover, :focus-visible) .collectionThumbnail { transform: scale(.95); }
+  .collectionBannerCard:is(:hover, :focus-visible) .collectionLinkArrow { transform: translate(3px, -3px); }
+  @supports (animation-timeline: view()) {
+    .collectionBannerContent, .collectionBannerMedia {
+      animation: collectionEntrance linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 85%;
+    }
+    @keyframes collectionEntrance { from { opacity: .5; translate: 0 12px; } }
+  }
 }
 @media (max-width: 640px) {
   .novedadesInicio[id], .collections[id] { scroll-margin-top: 210px; }

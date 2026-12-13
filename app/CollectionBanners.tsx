@@ -1,29 +1,58 @@
+import Image from "next/image";
 import Link from "next/link";
+import { unstable_cache } from "next/cache";
+import { canOptimizeProductImage, productImageSource } from "@/utils/product-image";
+import { storefrontClient } from "@/utils/store-campaigns";
 import { categoryLinks } from "./store-collections";
 import styles from "./page.module.css";
 
 const collectionDesigns = [
-  { slug: "dama", outline: "M8 3h2l2 4 2-4h2l-1 6 5 11a20 20 0 0 1-16 0L9 9 8 3ZM9 9h6" },
-  { slug: "varon", outline: "M8 4 3 7l2 5 3-1v9h8v-9l3 1 2-5-5-3c-2 2-6 2-8 0Z" },
-  { slug: "nino", outline: "M5 5h14l2 13h-7l-2-5-2 5H3L5 5Zm0 3h14M9 8v3m6-3v3" },
-  { slug: "nina", outline: "M12 10C8 5 3 4 3 9s5 6 9 2c4 4 9 3 9-2s-5-4-9 1Zm0 1-4 8-2-4m6-4 4 8 2-4" },
-  { slug: "accesorios", outline: "M5 8h14l2 13H3L5 8Zm4 2V6a3 3 0 0 1 6 0v4" },
+  { slug: "dama", description: "Polos, pantalones y vestidos" },
+  { slug: "varon", description: "Polos, shorts y prendas para diario" },
+  { slug: "nino", description: "Polos, shorts y conjuntos" },
+  { slug: "nina", description: "Polos, vestidos y conjuntos" },
+  { slug: "accesorios", description: "Gorras, medias y correas" },
 ] as const;
 
-export default function CollectionBanners() {
+const loadAccessoryPhoto = unstable_cache(async () => {
+  const { data } = await storefrontClient().from("products")
+    .select("categories!inner(slug), product_images!inner(image_url)")
+    .eq("status", "published").eq("categories.slug", "accesorios")
+    .not("product_images.image_url", "is", null)
+    .order("created_at", { ascending: false })
+    .order("sort_order", { referencedTable: "product_images" })
+    .limit(1, { referencedTable: "product_images" }).limit(1);
+  const image = data?.[0]?.product_images[0]?.image_url;
+  return image ? productImageSource(image) : undefined;
+}, ["home-accessory-photo"], { revalidate: 300 });
+
+export default async function CollectionBanners() {
+  const accessoryPhoto = await loadAccessoryPhoto().catch(() => undefined);
   return (
     <div className={styles.collectionBanners}>
-      {collectionDesigns.map(({ slug, outline }) => {
+      {collectionDesigns.map(({ slug, description }) => {
         const href = "/catalogo?categoria=" + slug;
         const category = categoryLinks.find(item => item.href === href);
         if (!category) return null;
+        const photo = category.image ?? accessoryPhoto;
         return (
           <Link className={styles.collectionBannerCard} key={slug} href={href + "#subcategorias"} data-category={slug}>
-            <span className={styles.collectionEmblem} aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.35"
-                strokeLinecap="round" strokeLinejoin="round"><path d={outline} /></svg>
-            </span>
-            <h3>{category.name}</h3>
+            <div className={styles.collectionBannerContent}>
+              <h3>{category.name}</h3>
+              <p>{description}</p>
+            </div>
+            <div className={styles.collectionBannerMedia} aria-hidden="true">
+              {photo ? (
+                <Image className={styles.collectionThumbnail} src={photo} alt="" fill
+                  sizes="(max-width: 640px) 90px, 174px"
+                  unoptimized={!photo.startsWith("/") && !canOptimizeProductImage(photo)} />
+              ) : (
+                <svg className={styles.collectionAccessoryIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M5 8h14l2 13H3L5 8Zm4 2V6a3 3 0 0 1 6 0v4" />
+                </svg>
+              )}
+            </div>
             <span className={styles.collectionLinkArrow} aria-hidden="true">↗</span>
           </Link>
         );
