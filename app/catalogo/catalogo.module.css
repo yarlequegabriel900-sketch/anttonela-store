@@ -444,3 +444,5 @@
   .catalogSort select { width: 100%; min-width: 0; }
   .categoryNavigation { scroll-margin-top: 210px; }
 }
+
+.otherType { display: block; margin-bottom: 7px; color: #f7bcdd; font-size: .875rem; overflow-wrap: anywhere; }

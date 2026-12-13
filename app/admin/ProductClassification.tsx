@@ -17,10 +17,11 @@ function normalizeSlug(slug: string) {
   return slug.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 }
 
-export default function ProductClassification({ categories, initialCategory = "", initialSubcategory = "", editing = false }: {
+export default function ProductClassification({ categories, initialCategory = "", initialSubcategory = "", initialOtherType = "", editing = false }: {
   categories: Category[];
   initialCategory?: string;
   initialSubcategory?: string;
+  initialOtherType?: string;
   editing?: boolean;
 }) {
   const [categoryId, setCategoryId] = useState(initialCategory);
@@ -69,6 +70,13 @@ export default function ProductClassification({ categories, initialCategory = ""
             </label>
           ))}
         </fieldset>
+      )}
+      {subcategory === "otros" && (
+        <label className={styles.otherType}>
+          <span>Tipo de prenda</span>
+          <input name="other_product_type" maxLength={60} defaultValue={categoryId === initialCategory ? initialOtherType : ""}
+            placeholder="Ejemplo: Enterizo" />
+        </label>
       )}
     </div>
   );

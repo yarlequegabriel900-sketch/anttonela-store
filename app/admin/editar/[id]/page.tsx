@@ -36,6 +36,7 @@ export default async function EditarProductoPage({ params }: Props) {
     featured,
     category_id,
     subcategory_slug,
+    other_product_type,
     product_images (
       id,
       image_url,
@@ -150,7 +151,8 @@ export default async function EditarProductoPage({ params }: Props) {
 
           <ProductClassification categories={categories} editing
             initialCategory={product.category_id ?? ""}
-            initialSubcategory={product.subcategory_slug ?? ""} />
+            initialSubcategory={product.subcategory_slug ?? ""}
+            initialOtherType={product.other_product_type ?? ""} />
 
           <div className="admin-edit-images">
             <div className="admin-edit-images-heading">

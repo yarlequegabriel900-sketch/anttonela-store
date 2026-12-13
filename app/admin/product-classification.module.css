@@ -90,3 +90,6 @@
 @media (prefers-reduced-motion: reduce) {
   .classification label.option { transition: none; transform: none; }
 }
+
+.otherType { display: grid; gap: 8px; }
+.otherType input { width: 100%; }

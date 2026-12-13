@@ -40,8 +40,13 @@ export async function validateProductClassification(
     }
   }
 
+  const otherType = subcategorySlug === "otros"
+    ? String(formData.get("other_product_type") ?? "").trim().replace(/\s+/gu, " ")
+    : "";
+  if ([...otherType].length > 60) throw new Error("El tipo de prenda admite hasta 60 caracteres.");
+
   return {
-    classification: { category_id: categoryId, subcategory_slug: subcategorySlug || null },
+    classification: { category_id: categoryId, subcategory_slug: subcategorySlug || null, other_product_type: otherType || null },
     preserveLegacy,
   };
 }

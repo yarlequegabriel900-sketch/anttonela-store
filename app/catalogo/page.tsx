@@ -52,7 +52,7 @@ const getCatalogCategories = unstable_cache(
 async function loadProducts(ids?: string[]) {
   let query = storefrontClient()
     .from("products")
-    .select("id, code, name, fabric, price_dozen, category_id, subcategory_slug, product_images(image_url)")
+    .select("id, code, name, fabric, price_dozen, category_id, subcategory_slug, other_product_type, product_images(image_url)")
     .eq("status", "published");
   if (ids) query = query.in("id", ids);
 
@@ -151,6 +151,7 @@ export default async function CatalogoPage({
         producto.code,
         producto.name,
         producto.fabric ?? "",
+        producto.other_product_type ?? "",
       ].join(" ")
     );
 
@@ -279,6 +280,9 @@ export default async function CatalogoPage({
                   sizes="(max-width: 760px) 50vw, (max-width: 1100px) 33vw, 25vw" />
                 <div className={styles.catalogTileInfo}>
                   <h2><Link href={`/producto/${producto.id}?${regreso.toString()}`}><strong>{producto.code}</strong> · {producto.name}</Link></h2>
+                  {producto.subcategory_slug === "otros" && (
+                    <span className={styles.otherType}>Otros{producto.other_product_type && " · " + producto.other_product_type}</span>
+                  )}
                   <p><strong>S/ {Number(producto.price_dozen).toFixed(2)}</strong><span>Por prenda desde 12 del mismo modelo</span></p>
                 </div>
               </article>
