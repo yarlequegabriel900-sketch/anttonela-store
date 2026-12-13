@@ -119,13 +119,18 @@ export default async function CatalogoPage({
   }
 
   const categoryPhoto = categoryLinks.find(entry => entry.href === "/catalogo?categoria=" + categoriaSeleccionada?.slug)?.image;
+  const subcategoryCovers = new Map<string, string>();
   const categoryPhotos = new Set(categoryPhoto ? [categoryPhoto] : []);
   if (categoriaSeleccionada) {
     for (const product of products) {
       if (product.category_id !== categoriaSeleccionada.id) continue;
       const image = product.product_images?.find(photo => photo.image_url)?.image_url;
-      if (image) categoryPhotos.add(productImageSource(image));
-      if (categoryPhotos.size >= 4) break;
+      if (!image) continue;
+      const source = productImageSource(image);
+      if (categoryPhotos.size < 4) categoryPhotos.add(source);
+      if (product.subcategory_slug && !subcategoryCovers.has(product.subcategory_slug)) {
+        subcategoryCovers.set(product.subcategory_slug, source);
+      }
     }
   }
   const showResults = error || !categoriaSeleccionada || !subcategorias.length || Boolean(subcategoria || busqueda);
@@ -190,6 +195,7 @@ export default async function CatalogoPage({
 
       {categoriaSeleccionada && <CollectionShowcase category={categoriaSeleccionada} photos={[...categoryPhotos]}
         active={subcategoria?.slug} links={subcategorias.map(option => ({
+          image: subcategoryCovers.get(option.slug),
           slug: option.slug, name: option.name,
           href: catalogHref(categoriaSeleccionada.slug, option.slug) + "#prendas-del-catalogo",
         }))} />}

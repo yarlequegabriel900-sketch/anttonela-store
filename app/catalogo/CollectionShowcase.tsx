@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { MINIMO_POR_PEDIDO } from "@/utils/pricing";
 import CollectionBannerPhotos from "./CollectionBannerPhotos";
@@ -14,7 +15,7 @@ const headlines: Record<string, string> = {
 export default function CollectionShowcase({ category, photos, links, active }: {
   category: { slug: string; name: string };
   photos: string[];
-  links: { slug: string; name: string; href: string }[];
+  links: { slug: string; name: string; href: string; image?: string }[];
   active?: string;
 }) {
   return (
@@ -39,7 +40,8 @@ export default function CollectionShowcase({ category, photos, links, active }: 
           <h2>Explora {category.name}</h2>
           <div>{links.map(link => (
             <Link key={link.slug} href={link.href} aria-current={link.slug === active ? "page" : undefined}>
-              {link.name}<span aria-hidden="true">↗</span>
+              {link.image && <Image src={link.image} alt="" fill sizes="(max-width: 640px) 50vw, 20vw" />}
+              <span>{link.name}</span>
             </Link>
           ))}</div>
         </nav>

@@ -342,12 +342,28 @@
 @media (prefers-reduced-motion: reduce) { .bannerPhoto img { transition: none; } }
 .categoryNavigation { padding: clamp(24px, 5vw, 56px) 6%; scroll-margin-top: 180px; }
 .categoryNavigation h2 { font: 400 clamp(26px, 4vw, 47px)/1.15 Georgia, serif; margin-bottom: 16px; }
-.categoryNavigation > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 10px; }
-.categoryNavigation a {
-  display: flex; justify-content: space-between; align-items: center; min-height: 52px; padding: 10px 14px;
-  border: 1px solid var(--store-dark-border); border-radius: 8px; background: #281d37; color: var(--store-on-dark);
+.categoryNavigation > div {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 12px;
 }
-.categoryNavigation a:is(:hover, [aria-current="page"]) { background: #543051; border-color: #e49fc9; }
+.categoryNavigation a {
+  position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: end;
+  aspect-ratio: 4 / 5; padding: clamp(10px, 1.5vw, 20px);
+  border: 1px solid var(--store-dark-border); border-radius: 10px;
+  background: linear-gradient(145deg, #432742, #20243c); color: #fff5fc;
+}
+.categoryNavigation a img { object-fit: cover; object-position: center 34%; z-index: -2; }
+.categoryNavigation a::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(transparent 45%, #151023ed 100%);
+}
+.categoryNavigation a span {
+  font: 400 clamp(18px, 2vw, 28px)/1.1 Georgia, serif; overflow-wrap: anywhere;
+}
+.categoryNavigation a:is(:hover, [aria-current="page"]) { border-color: #e49fc9; }
+.categoryNavigation a:focus-visible { outline: 2px solid #ffd1ea; outline-offset: 3px; }
+@media (max-width: 640px) {
+  .categoryNavigation > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .collectionBenefits {
   list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
   padding-inline: 5%; border-bottom: 1px solid #b181a078; background: #21152ecc;
