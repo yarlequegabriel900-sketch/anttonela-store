@@ -2617,3 +2617,13 @@
 .admin-filter-results { overflow-x: auto; }
 .admin-actions-disclosure summary { cursor: pointer; min-height: 34px; padding: 6px 8px; color: #edd3aa; }
 .admin-actions-disclosure[open] .admin-actions { margin-top: 6px; }
+
+.admin-classification-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.admin-classification-filters a {
+  padding: 7px 10px; border: 1px solid #90714a80; border-radius: 7px;
+  font-size: .78rem; color: #edd6b4; text-decoration: none;
+}
+.admin-classification-filters a:is(:hover, [aria-current="page"]) {
+  background: #513a27; border-color: #d9a66c;
+}
+.admin-product-classification { margin-top: 3px; font-size: .8rem; color: #e5bf98; }

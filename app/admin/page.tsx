@@ -12,7 +12,9 @@ import {
 import EliminarProductoButton from "./EliminarProductoButton";
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ clasificacion?: string }> }) {
-  const pendingOnly = (await searchParams).clasificacion === "pendientes";
+  const classification = (await searchParams).clasificacion;
+  const pendingOnly = classification === "pendientes";
+  const classifiedOnly = classification === "subcategorizadas";
   const { supabase, user } = await requireAdmin();
   const profileName = user.user_metadata.full_name;
   const adminName =
@@ -26,7 +28,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     .join("")
     .toUpperCase();
 
-  const { data: products, error } = await supabase
+  const [{ data: products, error }, { data: categories }] = await Promise.all([
+    supabase
     .from("products")
     .select(`
   id,
@@ -46,11 +49,21 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 `)
     .order("created_at", { ascending: false })
     .order("sort_order", { referencedTable: "product_images" })
-    .limit(1, { referencedTable: "product_images" });
+    .limit(1, { referencedTable: "product_images" }),
+    supabase.from("categories").select("id, name, category_subcategories(slug, name)"),
+  ]);
 
-  const pendingProducts = (products ?? []).filter(product =>
-    !product.category_id || !product.subcategory_slug || (product.subcategory_slug === "otros" && !product.other_product_type));
-  const displayedProducts = pendingOnly ? pendingProducts : products ?? [];
+  const categoryById = new Map((categories ?? []).map(category => [category.id, category]));
+  const productList = products ?? [];
+  const pendingIds = new Set(productList.filter(product =>
+    !product.category_id || !product.subcategory_slug ||
+    (product.subcategory_slug === "otros" && !product.other_product_type?.trim())
+  ).map(product => product.id));
+  const classifiedCount = productList.length - pendingIds.size;
+  const displayedProducts = productList.filter(product =>
+    (!pendingOnly || pendingIds.has(product.id)) && (!classifiedOnly || !pendingIds.has(product.id))
+  );
+
   const totalProductos = products?.length || 0;
 
   const publicados =
@@ -256,9 +269,15 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   <div className="admin-products-title">
     <div className="admin-products-icon">◆</div>
     <h2>Productos</h2>
-    <Link className="admin-sidebar-link" href={pendingOnly ? "/admin" : "/admin?clasificacion=pendientes"}>
-      {pendingOnly ? "Ver todos los productos" : `Pendientes de clasificación (${pendingProducts.length})`}
-    </Link>
+    <nav className="admin-classification-filters" aria-label="Filtrar por clasificación">
+      <Link href="/admin" aria-current={!pendingOnly && !classifiedOnly ? "page" : undefined}>Todas</Link>
+      <Link href="/admin?clasificacion=subcategorizadas" aria-current={classifiedOnly ? "page" : undefined}>
+        Subcategorizadas ({classifiedCount})
+      </Link>
+      <Link href="/admin?clasificacion=pendientes" aria-current={pendingOnly ? "page" : undefined}>
+        Pendientes de clasificación ({pendingIds.size})
+      </Link>
+    </nav>
   </div>
 
   <ProductSearch />
@@ -268,9 +287,14 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             <p className="admin-error">
               Error al cargar los productos.
             </p>
-          ) : <ProductResults pendingOnly={pendingOnly} rows={displayedProducts.map(product => ({
+          ) : <ProductResults pendingOnly={pendingOnly} rows={displayedProducts.map(product => {
+            const category = categoryById.get(product.category_id);
+            const subcategory = product.subcategory_slug === "otros" && product.other_product_type?.trim()
+              || category?.category_subcategories.find(option => option.slug === product.subcategory_slug)?.name
+              || product.subcategory_slug;
+            return {
             id: product.id,
-            search: classificationKey([product.code, product.name, product.fabric].filter(Boolean).join(" ")),
+            search: classificationKey([product.code, product.name, product.fabric, category?.name, subcategory].filter(Boolean).join(" ")),
             published: product.status === "published",
             content: (
                   <tr key={product.id}>
@@ -296,6 +320,10 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
       <div className="admin-code">
         Código {product.code}
+      </div>
+      <div className="admin-product-classification">
+        {category?.name && <>{category.name} · </>}
+        {pendingIds.has(product.id) ? "Pendiente de clasificación" : subcategory}
       </div>
     </div>
   </div>
@@ -407,7 +435,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                     </td>
                   </tr>
             ),
-          }))} />}
+            };
+          })} />}
         </section>
         </AdminProductFilters>
       </div>
