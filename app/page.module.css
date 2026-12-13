@@ -1619,18 +1619,32 @@
 .site .collections { padding-block-start: clamp(12px, 2vw, 28px); padding-inline: 0; }
 .site .collections .sectionHeading { padding-inline: 5%; }
 .collectionBanners { display: grid; gap: 2px; }
-.collectionBannerCard {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+.site .collectionBannerCard {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center; gap: clamp(12px, 2vw, 26px);
   min-height: clamp(60px, 6vw, 92px); padding: 10px 5%;
-  background: #e5d1bd; color: #31221d; text-decoration: none;
+  border-inline-start: 3px solid var(--collection-accent);
+  background: linear-gradient(105deg, var(--collection-tint), var(--collection-base));
+  color: #fff4e9; text-decoration: none;
 }
-.collectionBannerCard:nth-child(even) { background: #ead9c8; }
-.collectionBannerCard:is(:hover, :focus-visible) { background: #f0e1d3; }
-.collectionBannerCard h3 { margin: 0; font: 400 clamp(27px, 4vw, 48px)/1.1 Georgia, serif; }
-.collectionBannerCard > span { font-size: clamp(18px, 3vw, 24px); }
-.collectionBannerCard:focus-visible { outline: 2px solid #833b64; outline-offset: -4px; }
+.collectionBannerCard[data-category="dama"] { --collection-tint: #643354; --collection-base: #40243c; --collection-accent: #ffc1d5; }
+.collectionBannerCard[data-category="varon"] { --collection-tint: #304866; --collection-base: #202f4c; --collection-accent: #c5def6; }
+.collectionBannerCard[data-category="nino"] { --collection-tint: #315564; --collection-base: #23384d; --collection-accent: #bde7e7; }
+.collectionBannerCard[data-category="nina"] { --collection-tint: #5e3d70; --collection-base: #372649; --collection-accent: #e9cdf8; }
+.collectionBannerCard[data-category="accesorios"] { --collection-tint: #624545; --collection-base: #402e3d; --collection-accent: #ffdab4; }
+.collectionBannerCard h3 { margin: 0; font: 400 clamp(26px, 3.8vw, 46px)/1.1 Georgia, serif; }
+.collectionEmblem {
+  display: grid; place-items: center; width: clamp(37px, 4vw, 52px); aspect-ratio: 1;
+  color: var(--collection-accent); border: 1px solid currentColor; border-radius: 11px;
+}
+.collectionEmblem svg { width: 59%; height: 59%; }
+.collectionLinkArrow { color: var(--collection-accent); font-size: clamp(18px, 3vw, 24px); }
+.site .collectionBannerCard:hover { box-shadow: inset 0 0 0 100vmax #ffffff0d; }
+.site .collectionBannerCard:focus-visible { outline: 2px solid var(--collection-accent); outline-offset: -4px; }
 @media (prefers-reduced-motion: no-preference) {
-  .collectionBannerCard { transition: background-color .22s ease; }
+  .collectionBannerCard { transition: box-shadow .22s ease; }
+  .collectionLinkArrow { transition: transform .22s ease; }
+  .collectionBannerCard:is(:hover, :focus-visible) .collectionLinkArrow { transform: translate(2px, -2px); }
 }
 @media (max-width: 640px) {
   .novedadesInicio[id], .collections[id] { scroll-margin-top: 210px; }
