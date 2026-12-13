@@ -1,4 +1,4 @@
-import { MINIMO_POR_CODIGO } from "@/utils/pricing";
+import { MINIMO_POR_CODIGO, RECARGO_UNIDAD } from "@/utils/pricing";
 import StoreHeader from "../StoreHeader";
 import { categoryLinks } from "../store-collections";
 import WholesalePriceNotice from "../WholesalePriceNotice";
@@ -11,6 +11,7 @@ import Link from "next/link";
 import { canOptimizeProductImage, productImageSource } from "@/utils/product-image";
 import styles from "./catalogo.module.css";
 import CatalogCategoryField from "./CatalogCategoryField";
+import CollectionShowcase from "./CollectionShowcase";
 
 
 
@@ -90,13 +91,12 @@ export default async function CatalogoPage({
   const categoriaSeleccionada = categories.find(
     (item) => item.slug === categoria || normalizar(item.name) === normalizar(categoria)
   );
-  const subcategoriasEnCatalogo = new Set(products
-    .filter(product => product.category_id === categoriaSeleccionada?.id)
-    .map(product => product.subcategory_slug));
   const subcategorias = (categoriaSeleccionada?.category_subcategories ?? [])
-    .filter(option => subcategoriasEnCatalogo.has(option.slug))
+    .slice()
     .sort((a, b) => a.sort_order - b.sort_order);
   const subcategoria = subcategorias.find(option => option.slug === params.subcategoria);
+  const collectionTitle = subcategoria ? `${subcategoria.name} · ${categoriaSeleccionada?.name}`
+    : `Colección ${categoriaSeleccionada?.name}`;
   if (subcategoria) regreso.set("subcategoria", subcategoria.slug);
 
   function catalogHref(category?: string, subcategory?: string) {
@@ -107,6 +107,21 @@ export default async function CatalogoPage({
     if (category) query.set("categoria", category);
     if (subcategory) query.set("subcategoria", subcategory);
     return query.size ? "/catalogo?" + query : "/catalogo";
+  }
+
+  const photosBySubcategory = new Map<string, string>();
+  let categoryPhoto = categoryLinks.find(entry => entry.href === "/catalogo?categoria=" + categoriaSeleccionada?.slug)?.image;
+  if (categoriaSeleccionada) {
+    for (const product of products) {
+      if (product.category_id !== categoriaSeleccionada.id) continue;
+      const original = product.product_images?.find(image => image.image_url)?.image_url;
+      if (!original) continue;
+      const photo = productImageSource(original);
+      categoryPhoto ??= photo;
+      if (product.subcategory_slug && !photosBySubcategory.has(product.subcategory_slug)) {
+        photosBySubcategory.set(product.subcategory_slug, photo);
+      }
+    }
   }
 
   const navCategories = categoriesError ? categoryLinks : categories.map(({ name, slug }) => ({
@@ -160,26 +175,27 @@ export default async function CatalogoPage({
       />
       <WholesalePriceNotice />
 
-      <section className={styles.catalogIntro}>
+      {categoriaSeleccionada && <CollectionShowcase category={categoriaSeleccionada} photo={categoryPhoto}
+        active={subcategoria?.slug} entries={subcategorias.map(option => ({
+          slug: option.slug,
+          name: option.name,
+          href: catalogHref(categoriaSeleccionada.slug, option.slug) + "#prendas-del-catalogo",
+          photo: photosBySubcategory.get(option.slug),
+        }))} />}
+
+      <section className={styles.catalogIntro} id="prendas-del-catalogo">
         {campaign && categoriaSeleccionada && <p>{campaign.title}</p>}
-        <h1>{categoriaSeleccionada
-          ? subcategoria ? `${subcategoria.name} · ${categoriaSeleccionada.name}` : `Colección ${categoriaSeleccionada.name}`
-          : campaign?.title ?? "Catálogo mayorista"}</h1>
-        <p>Precio publicado por prenda desde 12 del mismo modelo. De {MINIMO_POR_CODIGO} a 11, se suman S/ 0.50 por prenda.</p>
+        {categoriaSeleccionada ? <h2 className={styles.resultsTitle}>{collectionTitle}</h2>
+          : <h1>{campaign?.title ?? "Catálogo mayorista"}</h1>}
+        <p>Precio publicado por prenda desde 12 del mismo modelo. De {MINIMO_POR_CODIGO} a 11, se suman S/ {RECARGO_UNIDAD.toFixed(2)} por prenda.</p>
         {slug && !campaign && <p>Esta campaña ya no está disponible. Puedes seguir explorando el catálogo.</p>}
         {campaign && <Link href="/catalogo">Ver todo el catálogo</Link>}
-        {categoriaSeleccionada && subcategorias.length > 0 && (
-          <nav className={styles.subcategoryLinks} aria-label={`Subcategorías de ${categoriaSeleccionada.name}`}>
-            <Link href={catalogHref(categoriaSeleccionada.slug)} aria-current={!subcategoria ? "page" : undefined}>Todas</Link>
-            {subcategorias.map(option => (
-              <Link key={option.slug} href={catalogHref(categoriaSeleccionada.slug, option.slug)}
-                aria-current={subcategoria?.slug === option.slug ? "page" : undefined}>{option.name}</Link>
-            ))}
-          </nav>
-        )}
         <div className={styles.catalogToolbar}>
           {!error && <p>{filtrados.length === 1 ? "1 prenda" : `${filtrados.length} prendas`}{busqueda && <> para «{busqueda}»</>}</p>}
           {categoriaSeleccionada && <Link href={catalogHref()}>Todas las categorías</Link>}
+          {categoriaSeleccionada && subcategoria && (
+            <Link href={catalogHref(categoriaSeleccionada.slug) + "#prendas-del-catalogo"}>Todas las prendas de {categoriaSeleccionada.name}</Link>
+          )}
           <form action="/catalogo" className={styles.catalogSort}>
             {campaign && <input type="hidden" name="campana" value={campaign.slug} />}
             {categories.length > 0 && (
@@ -207,8 +223,12 @@ export default async function CatalogoPage({
           <p>No se pudo cargar el catálogo.</p>
         ) : filtrados.length === 0 ? (
           <div className={styles.noResults}>
-            <p>No encontramos prendas con esos filtros.</p>
-            <Link href="/catalogo">Ver todo el catálogo ↗</Link>
+            <p>{subcategoria && !busqueda
+              ? `Todavía no hay prendas publicadas en ${subcategoria.name} para esta selección.`
+              : "No encontramos prendas con esos filtros."}</p>
+            <Link href={subcategoria && categoriaSeleccionada ? catalogHref(categoriaSeleccionada.slug) + "#prendas-del-catalogo" : "/catalogo"}>
+              {subcategoria && categoriaSeleccionada ? `Ver todas las prendas de ${categoriaSeleccionada.name}` : "Ver todo el catálogo"} ↗
+            </Link>
           </div>
         ) : (
           <div className={styles.productGrid}>
@@ -225,7 +245,7 @@ export default async function CatalogoPage({
                   })}
                   sizes="(max-width: 760px) 50vw, (max-width: 1100px) 33vw, 25vw" />
                 <div className={styles.catalogTileInfo}>
-                  <h2>{producto.name}</h2>
+                  <h2><Link href={`/producto/${producto.id}?${regreso.toString()}`}>{producto.name}</Link></h2>
                   <p><strong>S/ {Number(producto.price_dozen).toFixed(2)}</strong> por prenda desde 12 del mismo modelo</p>
                 </div>
               </article>

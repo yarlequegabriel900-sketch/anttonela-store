@@ -1,4 +1,5 @@
-import { MINIMO_POR_CODIGO } from "@/utils/pricing";
+import { MINIMO_POR_CODIGO, MINIMO_POR_PEDIDO, RECARGO_UNIDAD } from "@/utils/pricing";
+import { visibleProductDetail } from "@/utils/product-detail";
 
 import WholesalePriceNotice from "../../WholesalePriceNotice";
 import { Suspense } from "react";
@@ -63,6 +64,10 @@ export default async function ProductoPage({ params, searchParams }: Props) {
   const stock = consultarStockERP([product.code]).then(items =>
     items.get(normalizarCodigoERP(product.code))
   );
+  const variants = Promise.resolve(supabase.from("product_variants").select("size, color")
+    .eq("product_id", id).eq("active", true)).then(({ data }) => data ?? []);
+  const fabric = visibleProductDetail(product.fabric);
+  const description = visibleProductDetail(product.description);
   const images = [...(product.product_images || [])].sort(
     (a, b) => a.sort_order - b.sort_order
   );
@@ -111,9 +116,10 @@ export default async function ProductoPage({ params, searchParams }: Props) {
             </strong>
 
             <span className={styles.priceNote}>
-              Al llevar de {MINIMO_POR_CODIGO} a 11 del mismo modelo, se suman S/ 0.50 por prenda.
+              De {MINIMO_POR_CODIGO} a 11 del mismo modelo, se suman S/ {RECARGO_UNIDAD.toFixed(2)} por prenda.
+              Pedido mínimo de {MINIMO_POR_PEDIDO} prendas en total.
             </span>
-            <Link href="/#como-comprar" className={styles.buyingGuide}>Cómo funciona la compra mayorista ↗</Link>
+            <Link href="/compra-mayorista" className={styles.buyingGuide}>Cómo funciona la compra mayorista ↗</Link>
           </div>
 
           <Suspense fallback={<p className={styles.cartArea}>Comprobando disponibilidad para cotizar…</p>}>
@@ -121,14 +127,14 @@ export default async function ProductoPage({ params, searchParams }: Props) {
           </Suspense>
 
           <div className={styles.details}>
-            <div className={styles.detail}>
+            {fabric && <div className={styles.detail}>
               <span className={styles.detailLabel}>
                 COMPOSICIÓN / TELA
               </span>
               <strong className={styles.detailValue}>
-                {product.fabric || "Por definir"}
+                {fabric}
               </strong>
-            </div>
+            </div>}
 
             <div className={styles.detail}>
               <span className={styles.detailLabel}>
@@ -138,22 +144,42 @@ export default async function ProductoPage({ params, searchParams }: Props) {
                 <Disponibilidad stock={stock} />
               </Suspense>
             </div>
+            <Suspense fallback={null}><VariantDetails variants={variants} /></Suspense>
           </div>
 
-          <div className={styles.description}>
+          {description && <div className={styles.description}>
             <span className={styles.descriptionLabel}>
               DESCRIPCIÓN DEL PRODUCTO
             </span>
             <p>
-              {product.description ||
-                "Consulta los detalles de esta prenda con nuestro equipo de ventas."}
+              {description}
             </p>
-          </div>
+          </div>}
         </div>
       </section>
 
       <StoreFooter />
     </main>
+  );
+}
+
+async function VariantDetails({ variants }: {
+  variants: Promise<{ size: string | null; color: string | null }[]>;
+}) {
+  const entries = await variants;
+  const sizes = [...new Set(entries.map(item => visibleProductDetail(item.size)).filter(Boolean))];
+  const colors = [...new Set(entries.map(item => visibleProductDetail(item.color)).filter(Boolean))];
+  return (
+    <>
+      {sizes.length > 0 && <div className={styles.detail}>
+        <span className={styles.detailLabel}>TALLAS REGISTRADAS</span>
+        <strong className={styles.detailValue}>{sizes.join(", ")}</strong>
+      </div>}
+      {colors.length > 0 && <div className={styles.detail}>
+        <span className={styles.detailLabel}>COLORES REGISTRADOS</span>
+        <strong className={styles.detailValue}>{colors.join(", ")}</strong>
+      </div>}
+    </>
   );
 }
 

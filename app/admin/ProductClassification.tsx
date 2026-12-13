@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
+import { categoryIcon } from "@/utils/category-icons";
 import styles from "./product-classification.module.css";
 
 type Category = {
@@ -11,12 +12,6 @@ type Category = {
 };
 
 const order = ["varon", "dama", "nino", "nina", "accesorios"];
-const icons: Record<string, string> = {
-  varon: "👕", dama: "👗", nino: "👕", nina: "👗", accesorios: "🧢",
-  polos: "👕", pantalones: "👖", interiores: "🩲", shorts: "🩳",
-  camisas: "👔", "bividis-tank": "🎽", vestidos: "👗", blusas: "👚",
-  conjuntos: "🧥", gorras: "🧢", medias: "🧦", correas: "➰", otros: "🏷️",
-};
 
 function normalizeSlug(slug: string) {
   return slug.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
@@ -53,7 +48,7 @@ export default function ProductClassification({ categories, initialCategory = ""
                 required
                 onInvalid={() => { if (disclosure.current) disclosure.current.open = true; }}
                 onChange={() => { setCategoryId(option.id); setSubcategory(""); }} />
-              <span className={styles.icon} aria-hidden="true">{icons[normalizeSlug(option.slug)] ?? icons.otros}</span>
+              <span className={styles.icon} aria-hidden="true">{categoryIcon(option.slug)}</span>
               <span className={styles.optionName}>{option.name}</span>
             </label>
           ))}
@@ -69,7 +64,7 @@ export default function ProductClassification({ categories, initialCategory = ""
               <input type="radio" name="subcategory_slug" value={option.slug}
                 checked={subcategory === option.slug} required={required}
                 onChange={() => setSubcategory(option.slug)} />
-              <span className={styles.icon} aria-hidden="true">{icons[option.slug] ?? icons.otros}</span>
+              <span className={styles.icon} aria-hidden="true">{categoryIcon(option.slug)}</span>
               <span className={styles.optionName}>{option.name}</span>
             </label>
           ))}

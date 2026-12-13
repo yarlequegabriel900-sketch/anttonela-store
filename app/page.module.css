@@ -1047,6 +1047,7 @@
 .menuCategory span:last-child { margin-inline-start: auto; }
 
 .collections .sectionHeading { margin-bottom: clamp(16px, 3vw, 30px); }
+.collections .textLink { display: inline-flex; align-items: center; min-height: 44px; }
 
 @media (prefers-reduced-motion: no-preference) {
   .menuPanel {
@@ -1497,7 +1498,7 @@
   font: 400 clamp(23px, 3vw, 36px)/1.12 Georgia, serif;
   letter-spacing: -.025em;
   text-wrap: balance;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .editorialCopy .darkButton { margin-top: 0; padding: 13px 16px; gap: 16px; background: #733259; }
 .editorialCopy .darkButton:hover { background: #914269; }
@@ -1524,6 +1525,7 @@
 .shopShortcuts a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 13px; }
 .shopShortcuts a span { color: #e7bc98; }
 .shopShortcuts a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.shopShortcuts a:focus-visible { outline: 2px solid #f1b9d0; outline-offset: 2px; }
 
 .homeServices {
   display: grid;

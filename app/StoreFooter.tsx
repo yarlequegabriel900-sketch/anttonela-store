@@ -22,6 +22,7 @@ export default function StoreFooter() {
         <nav aria-label="Ayuda">
           <Link href="/mis-pedidos">Consultar mi pedido</Link>
           <Link href="/carrito">Cotizar con un asesor</Link>
+          <Link href="/compra-mayorista">Guía de compra mayorista</Link>
         </nav>
       </section>
       <section>

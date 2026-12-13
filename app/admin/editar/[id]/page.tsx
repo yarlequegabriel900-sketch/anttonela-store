@@ -9,6 +9,7 @@ import { consultarStockERP, normalizarCodigoERP } from "@/utils/erp-stock";
 import ImageUploader from "../../nuevo/ImageUploader";
 import ProductClassification from "../../ProductClassification";
 import { loadProductCategories } from "../../product-classification";
+import { visibleProductDetail } from "@/utils/product-detail";
 
 type Props = {
   params: Promise<{
@@ -47,7 +48,16 @@ export default async function EditarProductoPage({ params }: Props) {
     notFound();
   }
 
-  const categories = await loadProductCategories(supabase);
+  const [categories, variants] = await Promise.all([
+    loadProductCategories(supabase),
+    supabase.from("product_variants").select("size, color").eq("product_id", id).eq("active", true),
+  ]);
+  const missingDetails = [
+    !visibleProductDetail(product.fabric) && "tela",
+    !visibleProductDetail(product.description) && "descripción",
+    variants.data && !variants.data.some(variant => visibleProductDetail(variant.size)) && "tallas",
+    variants.data && !variants.data.some(variant => visibleProductDetail(variant.color)) && "colores",
+  ].filter(Boolean);
 
   const stockERP = (await consultarStockERP([product.code])).get(normalizarCodigoERP(product.code));
 
@@ -85,6 +95,7 @@ export default async function EditarProductoPage({ params }: Props) {
         </div>
 
         <form action={actualizarProducto} className="admin-product-form">
+          {missingDetails.length > 0 && <p>Información pendiente de revisar para el catálogo: {missingDetails.join(", ")}.</p>}
           <input type="hidden" name="id" value={product.id} />
 
           <div className="admin-form-grid">
