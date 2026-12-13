@@ -22,15 +22,9 @@ export default function CollectionShowcase({ category, photos, links, active }: 
 }) {
   return (
     <div className={styles.showcase}>
-      <section className={styles.collectionBanner} data-photo={photos.length > 0} aria-labelledby="collection-banner-title">
-        <div className={styles.bannerCopy}>
-          <p>COLECCIÓN 2026</p>
-          <h1 id="collection-banner-title">{headlines[category.slug] ?? category.name}</h1>
-          <p>Moda mayorista para impulsar tu negocio.</p>
-          <a href={links.length ? "#subcategorias" : "#prendas-del-catalogo"}>Explorar {category.name} <span aria-hidden="true">↓</span></a>
-        </div>
-        {photos.length > 0 && <CollectionBannerPhotos key={photos.join("|")} photos={photos} />}
-      </section>
+      <CollectionBannerPhotos key={category.slug + photos.join("|")} photos={photos}
+        title={headlines[category.slug] ?? category.name} category={category.name}
+        exploreHref={links.length ? "#subcategorias" : "#prendas-del-catalogo"} />
 
       <ul className={styles.collectionBenefits} aria-label="Beneficios mayoristas">
         <li><BenefitIcon path="M3 7l9-4 9 4-9 4-9-4Zm0 5 9 4 9-4M3 17l9 4 9-4" /> Mínimo {MINIMO_POR_PEDIDO} prendas por pedido</li>

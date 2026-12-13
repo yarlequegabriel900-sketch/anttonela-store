@@ -5,7 +5,9 @@ import { useCallback, useEffect, useState } from "react";
 import { canOptimizeProductImage } from "@/utils/product-image";
 import styles from "./catalogo.module.css";
 
-export default function CollectionBannerPhotos({ photos }: { photos: string[] }) {
+export default function CollectionBannerPhotos({ photos, title, category, exploreHref }: {
+  photos: string[]; title: string; category: string; exploreHref: string;
+}) {
   const [slide, setSlide] = useState({ index: 0, previous: -1, direction: 1, revision: 0 });
   const [paused, setPaused] = useState(false);
   const count = photos.length;
@@ -29,7 +31,14 @@ export default function CollectionBannerPhotos({ photos }: { photos: string[] })
   }, [count, move, paused]);
 
   return (
-    <div className={styles.bannerPhoto} data-backward={slide.direction < 0}>
+    <section className={styles.collectionBanner} data-photo={count > 0} aria-labelledby="collection-banner-title">
+      <div className={styles.bannerCopy}>
+        <p>COLECCIÓN 2026</p>
+        <h1 key={slide.revision} id="collection-banner-title">{title}</h1>
+        <p>Moda mayorista para impulsar tu negocio.</p>
+        <a href={exploreHref}>Explorar {category} <span aria-hidden="true">↓</span></a>
+      </div>
+      {count > 0 && <div className={styles.bannerPhoto} data-backward={slide.direction < 0}>
       {photos.map((photo, position) => (
         <div key={photo} className={styles.bannerSlide}
           data-state={position === slide.index ? (slide.revision ? "incoming" : "initial")
@@ -45,6 +54,7 @@ export default function CollectionBannerPhotos({ photos }: { photos: string[] })
         <button type="button" onClick={() => setPaused(current => !current)}>{paused ? "Reanudar" : "Pausar"}</button>
         <button type="button" aria-label="Siguiente foto" onClick={() => move(1)}>›</button>
       </div>}
-    </div>
+      </div>}
+    </section>
   );
 }
