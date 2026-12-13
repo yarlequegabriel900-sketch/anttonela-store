@@ -2,6 +2,12 @@ name: Actualizar catálogo público
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/catalog-pilot/**"
+      - "functions/api/stock.js"
+      - ".github/workflows/catalogo-piloto.yml"
 
 permissions:
   contents: read
@@ -36,6 +42,21 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
         run: node scripts/catalog-pilot/build.cjs . .catalogo-publico
+      - name: Proteger detalles y stock
+        run: |
+          set -euo pipefail
+          test -s .catalogo-publico/index.html
+          test -s .catalogo-publico/catalogo.js
+          test -s functions/api/stock.js
+          grep -Fq 'class="card"' .catalogo-publico/index.html
+          grep -Fq 'ver-detalles' .catalogo-publico/catalogo.js
+          grep -Fq 'detalles-prenda' .catalogo-publico/catalogo.js
+          grep -Fq '/api/stock' .catalogo-publico/catalogo.js
+          grep -Fq 'stockVerified' .catalogo-publico/catalogo.js
+          grep -Fq 'minimumCombined' .catalogo-publico/catalogo.js
+          grep -Fq 'row[12]' functions/api/stock.js
+          git fetch --quiet --no-tags origin main
+          test "$(git rev-parse HEAD)" = "$(git rev-parse FETCH_HEAD)"
       - name: Publicar en el catálogo público
         if: vars.CATALOG_PUBLIC_PUBLISH == 'true'
         env:
