@@ -177,3 +177,9 @@ h2 { margin-block: 4px 6px; overflow-wrap: anywhere; font-size: 1rem; line-heigh
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+/* Stock cotizacion Entradas T - v3 */
+.stock-status { margin: 2px 0 10px; font-size: .87rem; color: #20543d; }
+.stock-status--loading, .stock-status--unknown { color: #775d47; }
+.stock-status--soldout { color: #ae3434; font-weight: 700; }
+.cotizacion-stock { margin-top: 5px; color: #20543d; font-size: .84rem; line-height: 1.35; }
+.card--agotado .foto img { opacity: .65; }
