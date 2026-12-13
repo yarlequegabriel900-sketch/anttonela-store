@@ -1620,39 +1620,19 @@
 .site .collections .sectionHeading { padding-inline: 5%; }
 .collectionBanners { display: grid; gap: 2px; }
 .collectionBannerCard {
-  position: relative; display: grid; align-items: end;
-  min-height: clamp(380px, 44vw, 690px); overflow: hidden; isolation: isolate;
-  background: var(--collection-surface, #e1cdb9);
-  color: #31221d; text-decoration: none;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: clamp(60px, 6vw, 92px); padding: 10px 5%;
+  background: #e5d1bd; color: #31221d; text-decoration: none;
 }
-.collectionBannerCard[data-category="dama"] {
-  --collection-surface: linear-gradient(110deg, #c0a18d, #d7baa5);
-}
-.collectionBannerCard[data-category="varon"] {
-  --collection-surface: linear-gradient(105deg, #dfc1a7, #d0b298);
-}
-.collectionBannerCard[data-category="nino"] {
-  --collection-surface: linear-gradient(105deg, #dcc4b1, #eee2d7);
-}
-.collectionBannerCard[data-category="nina"] {
-  --collection-surface: linear-gradient(105deg, #dac0ac, #ecd4c0);
-}
-.collectionBannerImage { object-fit: contain; z-index: -1; }
-.collectionBannerCard h3 {
-  margin: 0; padding: clamp(16px, 4vw, 56px);
-  font: 400 clamp(30px, 6vw, 86px)/1 Georgia, serif;
-}
-.collectionBannerCard:focus-visible { outline: 2px solid #ffd0e7; outline-offset: 3px; }
+.collectionBannerCard:nth-child(even) { background: #ead9c8; }
+.collectionBannerCard:is(:hover, :focus-visible) { background: #f0e1d3; }
+.collectionBannerCard h3 { margin: 0; font: 400 clamp(27px, 4vw, 48px)/1.1 Georgia, serif; }
+.collectionBannerCard > span { font-size: clamp(18px, 3vw, 24px); }
+.collectionBannerCard:focus-visible { outline: 2px solid #833b64; outline-offset: -4px; }
 @media (prefers-reduced-motion: no-preference) {
-  .collectionBannerCard h3 { transition: transform .55s cubic-bezier(.22,.7,.24,1); }
-  .collectionBannerCard:is(:hover, :focus-visible) h3 { transform: translateX(7px); }
+  .collectionBannerCard { transition: background-color .22s ease; }
 }
 @media (max-width: 640px) {
-  .collectionBannerCard { min-height: clamp(265px, 92vw, 505px); }
-  .collectionBannerCard h3 {
-    justify-self: start; margin: 12px; padding: 7px 12px; border-radius: 6px;
-    background: #f1dfce; font-size: clamp(28px, 8vw, 46px);
-  }
   .novedadesInicio[id], .collections[id] { scroll-margin-top: 210px; }
 }
 

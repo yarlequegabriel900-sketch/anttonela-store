@@ -468,3 +468,6 @@
   .catalogTile { transition: border-color 180ms ease, box-shadow 180ms ease; }
 }
 .catalogTile:focus-within, .catalogTile:hover { border-color: #a871a0; box-shadow: 0 13px 26px #10091966; }
+
+.emptyCategoryAnchor { scroll-margin-top: 180px; }
+@media (max-width: 640px) { .emptyCategoryAnchor { scroll-margin-top: 210px; } }

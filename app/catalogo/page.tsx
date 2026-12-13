@@ -268,6 +268,7 @@ export default async function CatalogoPage({
 
       {showResults && <>
       <section className={styles.catalogIntro} id="prendas-del-catalogo">
+        {categoriaSeleccionada && !compactCategory && subcategorias.length === 0 && <div id="subcategorias" className={styles.emptyCategoryAnchor} />}
         {campaign && categoriaSeleccionada && <p>{campaign.title}</p>}
         {categoriaSeleccionada && compactCategory && (
           <nav className={styles.compactCategories} aria-label="Subcategorías">
