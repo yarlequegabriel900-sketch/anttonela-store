@@ -7,12 +7,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: catalogo-anttonela-publico
+  group: catalogo-anttonela-preview-recuperacion
   cancel-in-progress: false
 
 jobs:
   actualizar:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/recuperar-ver-detalles-20261212'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
@@ -37,7 +37,7 @@ jobs:
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
         run: node scripts/catalog-pilot/build.cjs . .catalogo-publico
       - name: Publicar en el catálogo público
-        if: vars.CATALOG_PUBLIC_PUBLISH == 'true'
+        if: github.ref == 'refs/heads/recuperar-ver-detalles-20261212'
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -54,4 +54,4 @@ jobs:
             const { result } = await response.json();
             if (result?.production_branch !== "main") throw Error("La rama de producción debe ser main.");
           '
-          npx --yes wrangler@4.165.0 pages deploy .catalogo-publico --project-name catalogo-anttonela --branch main
+          npx --yes wrangler@4.165.0 pages deploy .catalogo-publico --project-name catalogo-anttonela --branch recuperar-ver-detalles-20261212
