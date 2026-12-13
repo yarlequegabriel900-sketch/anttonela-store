@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import styles from "./page.module.css";
 
 const ROTATION_MS = 4000;
-const FADE_MS = 600;
+const SLIDE_MS = 1050;
 
 type Card = { href: string; name: string } & (
   { photoClass: string } | { id: string; image?: string; unoptimized: boolean; code?: string; price?: string }
@@ -25,7 +25,13 @@ export default function CircularRail({ id, label, className, cards }: {
   const frame = useRef<HTMLDivElement>(null);
   const rail = useRef<HTMLDivElement>(null);
   const touching = useRef(false);
-  const fade = useRef<Animation | null>(null);
+  const slide = useRef(0);
+
+  function stopSlide() {
+    cancelAnimationFrame(slide.current);
+    slide.current = 0;
+    if (rail.current) delete rail.current.dataset.sliding;
+  }
   const scrollFinished = useRef<() => void>(() => {});
   const [paused, setPaused] = useState(false);
   const [loop, setLoop] = useState(false);
@@ -52,7 +58,7 @@ export default function CircularRail({ id, label, className, cards }: {
     };
 
     const normalize = () => {
-      if (touching.current || track.dataset.loop !== "true") return;
+      if (touching.current || slide.current || track.dataset.loop !== "true") return;
       const firstPosition = leftWithin(track, first);
       const span = leftWithin(track, track.children[count * 2]) - firstPosition;
       if (span <= 0) return;
@@ -76,7 +82,7 @@ export default function CircularRail({ id, label, className, cards }: {
       observer.disconnect();
       window.clearTimeout(settleTimer);
       track.removeEventListener("scroll", settle);
-      fade.current?.cancel();
+      stopSlide();
     };
   }, [count]);
 
@@ -90,12 +96,25 @@ export default function CircularRail({ id, label, className, cards }: {
       track.scrollBy({ left, behavior: "instant" });
       return;
     }
-    fade.current?.cancel();
-    fade.current = track.animate(
-      [{ opacity: 1 }, { opacity: 0.72, offset: 0.4 }, { opacity: 1 }],
-      { duration: FADE_MS, easing: "ease-in-out" },
-    );
-    track.scrollBy({ left, behavior: "smooth" });
+    if (slide.current) return;
+    const start = track.scrollLeft;
+    const step = Math.abs(left);
+    if (step < 1) return;
+    const origin = leftWithin(track, first);
+    const target = origin + (Math.round((start - origin) / step) + direction) * step;
+    const started = performance.now();
+    track.dataset.sliding = "true";
+    const animate = (now: number) => {
+      const progress = Math.min(1, (now - started) / SLIDE_MS);
+      const eased = (1 - Math.cos(Math.PI * progress)) / 2;
+      track.scrollTo({ left: start + (target - start) * eased, behavior: "instant" });
+      if (progress < 1) slide.current = requestAnimationFrame(animate);
+      else {
+        stopSlide();
+        scrollFinished.current();
+      }
+    };
+    slide.current = requestAnimationFrame(animate);
   }
 
   useEffect(() => {
@@ -162,8 +181,8 @@ export default function CircularRail({ id, label, className, cards }: {
           </div>
         )}
         <div id={id} className={className + " " + styles.circularTrack} ref={rail}
-          onTouchStart={() => { touching.current = true; fade.current?.cancel(); }}
-          onTouchEnd={finishTouch} onTouchCancel={finishTouch}>
+          onTouchStart={() => { touching.current = true; stopSlide(); }}
+          onTouchEnd={finishTouch} onTouchCancel={finishTouch} onWheel={stopSlide}>
           {count > 1 && renderCards("before")}
           {renderCards("original")}
           {count > 1 && renderCards("after")}

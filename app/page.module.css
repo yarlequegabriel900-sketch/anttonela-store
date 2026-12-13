@@ -1616,16 +1616,20 @@
 
 .novedadesInicio[id], .collections[id] { scroll-margin-top: 180px; }
 .site .novedadesInicio { padding-block: clamp(12px, 2vw, 28px) 8px; }
-.site .collections { padding-block-start: clamp(12px, 2vw, 28px); }
-.collectionBanners { display: grid; gap: clamp(12px, 2vw, 24px); }
+.site .collections { padding-block-start: clamp(12px, 2vw, 28px); padding-inline: 0; }
+.site .collections .sectionHeading { padding-inline: 5%; }
+.collectionBanners { display: grid; gap: 2px; }
 .collectionBannerCard {
   position: relative; display: grid; align-items: end;
-  min-height: clamp(230px, 23vw, 345px); overflow: hidden; isolation: isolate;
-  border: 1px solid var(--store-dark-border); border-radius: 12px;
+  min-height: clamp(380px, 44vw, 690px); overflow: hidden; isolation: isolate;
   background: linear-gradient(115deg, #572144, #252039 60%, #19263f);
   color: #fff5fa; text-decoration: none;
 }
-.collectionBannerImage { object-fit: cover; object-position: center 26%; z-index: -2; }
+.collectionBannerBackdrop {
+  object-fit: cover; object-position: center 30%; z-index: -3;
+  filter: blur(34px) brightness(.59) saturate(.85); transform: scale(1.13);
+}
+.collectionBannerImage { object-fit: contain; z-index: -2; }
 .collectionBannerCard::before {
   content: ""; position: absolute; inset: 0; z-index: -1;
   background: linear-gradient(90deg, #170d24a8, transparent 64%),
@@ -1637,11 +1641,21 @@
 }
 .collectionBannerCard:focus-visible { outline: 2px solid #ffd0e7; outline-offset: 3px; }
 @media (prefers-reduced-motion: no-preference) {
-  .collectionBannerImage { transition: transform .35s ease; }
-  .collectionBannerCard:hover .collectionBannerImage { transform: scale(1.025); }
+  .collectionBannerCard h3 { transition: transform .55s cubic-bezier(.22,.7,.24,1); }
+  .collectionBannerCard:is(:hover, :focus-visible) h3 { transform: translateX(7px); }
+  @supports (animation-timeline: view()) {
+    .collectionBannerImage {
+      animation: collectionPhotoIn linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 90%;
+    }
+    @keyframes collectionPhotoIn { from { opacity: .55; } }
+  }
 }
 @media (max-width: 640px) {
-  .collectionBannerCard { min-height: clamp(142px, 48vw, 230px); }
+  .collectionBannerCard { min-height: clamp(265px, 92vw, 505px); }
   .collectionBannerCard h3 { font-size: clamp(28px, 8vw, 46px); }
   .novedadesInicio[id], .collections[id] { scroll-margin-top: 210px; }
 }
+
+.circularTrack[data-sliding="true"] { scroll-snap-type: none; }
