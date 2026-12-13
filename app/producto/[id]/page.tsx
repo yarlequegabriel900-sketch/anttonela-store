@@ -32,7 +32,7 @@ export default async function ProductoPage({ params, searchParams }: Props) {
   const filtros = await searchParams;
   const regreso = new URLSearchParams();
   for (const [clave, valor] of Object.entries(filtros)) {
-    if (["q", "categoria", "subcategoria", "orden", "campana"].includes(clave) && typeof valor === "string") regreso.set(clave, valor);
+    if (["q", "categoria", "subcategoria", "orden", "campana", "tela", "precio"].includes(clave) && typeof valor === "string") regreso.set(clave, valor);
   }
   const catalogoHref = regreso.size ? "/catalogo?" + regreso.toString() + "#prenda-" + encodeURIComponent(id) : "/catalogo";
   const supabase = await createClient();

@@ -22,6 +22,8 @@ type SearchParams = Promise<{
   subcategoria?: string;
   orden?: string;
   campana?: string;
+  tela?: string;
+  precio?: string;
 }>;
 
 function normalizar(texto: string) {
@@ -75,9 +77,13 @@ export default async function CatalogoPage({
   const busqueda = (params.q ?? "").trim().slice(0, 100);
   const termino = normalizar(busqueda);
   const categoria = params.categoria ?? "";
+  const tela = typeof params.tela === "string" ? params.tela.trim().slice(0, 80) : "";
+  const precio = ["hasta-10", "10-a-15", "mas-de-15"].find(value => value === params.precio) ?? "";
   const orden = ["precio-menor", "precio-mayor", "nombre"].includes(params.orden ?? "") ? params.orden! : "novedades";
   const regreso = new URLSearchParams({ q: busqueda, categoria, orden });
   if (campaign) regreso.set("campana", campaign.slug);
+  if (tela) regreso.set("tela", tela);
+  if (precio) regreso.set("precio", precio);
 
   const [categoriesResult, productsResult] = await Promise.allSettled([
     getCatalogCategories(),
@@ -106,22 +112,16 @@ export default async function CatalogoPage({
     if (orden !== "novedades") query.set("orden", orden);
     if (category) query.set("categoria", category);
     if (subcategory) query.set("subcategoria", subcategory);
+    if (tela) query.set("tela", tela);
+    if (precio) query.set("precio", precio);
     return query.size ? "/catalogo?" + query : "/catalogo";
   }
 
-  const photosBySubcategory = new Map<string, string>();
   let categoryPhoto = categoryLinks.find(entry => entry.href === "/catalogo?categoria=" + categoriaSeleccionada?.slug)?.image;
-  if (categoriaSeleccionada) {
-    for (const product of products) {
-      if (product.category_id !== categoriaSeleccionada.id) continue;
-      const original = product.product_images?.find(image => image.image_url)?.image_url;
-      if (!original) continue;
-      const photo = productImageSource(original);
-      categoryPhoto ??= photo;
-      if (product.subcategory_slug && !photosBySubcategory.has(product.subcategory_slug)) {
-        photosBySubcategory.set(product.subcategory_slug, photo);
-      }
-    }
+  if (categoriaSeleccionada && !categoryPhoto) {
+    const original = products.find(product => product.category_id === categoriaSeleccionada.id && product.product_images?.[0]?.image_url)
+      ?.product_images?.[0]?.image_url;
+    if (original) categoryPhoto = productImageSource(original);
   }
 
   const navCategories = categoriesError ? categoryLinks : categories.map(({ name, slug }) => ({
@@ -129,6 +129,9 @@ export default async function CatalogoPage({
     href: catalogHref(slug),
     image: categoryLinks.find((entry) => entry.href === "/catalogo?categoria=" + slug)?.image,
   }));
+  const fabrics = [...new Set(products.map(product => product.fabric?.trim())
+    .filter((value): value is string => Boolean(value) && !/^por definir$/i.test(value ?? "")))]
+    .sort((a, b) => a.localeCompare(b, "es-PE"));
 
 
   const filtrados = products.filter((producto) => {
@@ -148,7 +151,11 @@ export default async function CatalogoPage({
       (categoriaSeleccionada !== undefined &&
         producto.category_id === categoriaSeleccionada.id);
 
-    return coincideBusqueda && coincideCategoria && (!subcategoria || producto.subcategory_slug === subcategoria.slug);
+    const base = Number(producto.price_dozen);
+    const coincidePrecio = !precio || (precio === "hasta-10" ? base <= 10 : precio === "10-a-15" ? base > 10 && base <= 15 : base > 15);
+    return coincideBusqueda && coincideCategoria && coincidePrecio
+      && (!tela || normalizar(producto.fabric?.trim() ?? "") === normalizar(tela))
+      && (!subcategoria || producto.subcategory_slug === subcategoria.slug);
   });
 
   if (orden === "nombre") filtrados.sort((a, b) => a.name.localeCompare(b.name, "es-PE"));
@@ -175,13 +182,7 @@ export default async function CatalogoPage({
       />
       <WholesalePriceNotice />
 
-      {categoriaSeleccionada && <CollectionShowcase category={categoriaSeleccionada} photo={categoryPhoto}
-        active={subcategoria?.slug} entries={subcategorias.map(option => ({
-          slug: option.slug,
-          name: option.name,
-          href: catalogHref(categoriaSeleccionada.slug, option.slug) + "#prendas-del-catalogo",
-          photo: photosBySubcategory.get(option.slug),
-        }))} />}
+      {categoriaSeleccionada && <CollectionShowcase category={categoriaSeleccionada} photo={categoryPhoto} />}
 
       <section className={styles.catalogIntro} id="prendas-del-catalogo">
         {campaign && categoriaSeleccionada && <p>{campaign.title}</p>}
@@ -196,13 +197,29 @@ export default async function CatalogoPage({
           {categoriaSeleccionada && subcategoria && (
             <Link href={catalogHref(categoriaSeleccionada.slug) + "#prendas-del-catalogo"}>Todas las prendas de {categoriaSeleccionada.name}</Link>
           )}
-          <form action="/catalogo" className={styles.catalogSort}>
+          <form action="/catalogo#prendas-del-catalogo" className={styles.catalogSort}>
             {campaign && <input type="hidden" name="campana" value={campaign.slug} />}
             {categories.length > 0 && (
-              <CatalogCategoryField key={categoriaSeleccionada?.slug ?? ""} categories={categories}
+              <CatalogCategoryField key={(categoriaSeleccionada?.slug ?? "") + "/" + (subcategoria?.slug ?? "")} categories={categories}
                 category={categoriaSeleccionada?.slug ?? ""} subcategory={subcategoria?.slug} />
             )}
             {busqueda && <input type="hidden" name="q" value={busqueda} />}
+            {fabrics.length > 0 && <label>
+              <span>Tela</span>
+              <select key={tela} name="tela" defaultValue={tela}>
+                <option value="">Todas</option>
+                {fabrics.map(fabric => <option key={fabric} value={fabric}>{fabric}</option>)}
+              </select>
+            </label>}
+            <label>
+              <span>Precio por prenda</span>
+              <select key={precio} name="precio" defaultValue={precio}>
+                <option value="">Todos</option>
+                <option value="hasta-10">Hasta S/ 10</option>
+                <option value="10-a-15">Más de S/ 10 hasta S/ 15</option>
+                <option value="mas-de-15">Más de S/ 15</option>
+              </select>
+            </label>
             <label>
               <span>Ordenar por</span>
               <select name="orden" defaultValue={orden}>
@@ -245,8 +262,8 @@ export default async function CatalogoPage({
                   })}
                   sizes="(max-width: 760px) 50vw, (max-width: 1100px) 33vw, 25vw" />
                 <div className={styles.catalogTileInfo}>
-                  <h2><Link href={`/producto/${producto.id}?${regreso.toString()}`}>{producto.name}</Link></h2>
-                  <p><strong>S/ {Number(producto.price_dozen).toFixed(2)}</strong> por prenda desde 12 del mismo modelo</p>
+                  <h2><Link href={`/producto/${producto.id}?${regreso.toString()}`}><strong>{producto.code}</strong> · {producto.name}</Link></h2>
+                  <p><strong>S/ {Number(producto.price_dozen).toFixed(2)}</strong><span>Por prenda desde 12 del mismo modelo</span></p>
                 </div>
               </article>
             ))}

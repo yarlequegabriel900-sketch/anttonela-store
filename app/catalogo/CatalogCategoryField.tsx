@@ -3,11 +3,13 @@
 import { useState } from "react";
 
 export default function CatalogCategoryField({ categories, category, subcategory }: {
-  categories: { slug: string; name: string }[];
+  categories: { slug: string; name: string; category_subcategories: { slug: string; name: string; sort_order: number }[] }[];
   category: string;
   subcategory?: string;
 }) {
   const [selection, setSelection] = useState(category);
+  const options = [...(categories.find(item => item.slug === selection)?.category_subcategories ?? [])]
+    .sort((a, b) => a.sort_order - b.sort_order);
 
   return (
     <>
@@ -18,7 +20,13 @@ export default function CatalogCategoryField({ categories, category, subcategory
           {categories.map(({ slug, name }) => <option key={slug} value={slug}>{name}</option>)}
         </select>
       </label>
-      {subcategory && selection === category && <input type="hidden" name="subcategoria" value={subcategory} />}
+      {options.length > 0 && <label>
+        <span>Tipo de prenda</span>
+        <select key={selection} name="subcategoria" defaultValue={selection === category ? subcategory ?? "" : ""}>
+          <option value="">Todas las prendas</option>
+          {options.map(option => <option key={option.slug} value={option.slug}>{option.name}</option>)}
+        </select>
+      </label>}
     </>
   );
 }
