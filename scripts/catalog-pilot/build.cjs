@@ -69,7 +69,7 @@ async function getProducts(db) {
   const products = [];
   for (let offset = 0; ; offset += 100) {
     const { data, error } = await db.from("products")
-      .select("id,code,name,fabric,price_dozen,category_id,product_images(image_url)")
+      .select("id,code,name,fabric,description,price_dozen,category_id,product_images(image_url)")
       .eq("status", "published")
       .order("created_at", { ascending: false })
       .order("id")
@@ -131,7 +131,7 @@ async function build() {
       ...(filename ? ["", `*Foto del producto:* ${new URL(`fotos/${filename}`, catalogUrl).href}`] : []),
     ].join("\n");
     cards.push(`
-      <article class="card" data-categoria="${escape(product.category_id)}" data-busqueda="${escape([product.code, product.name, product.fabric].join(" "))}" data-fotos="${gallery.join(" ")}">
+      <article class="card" data-tela="${escape(product.fabric ?? "")}" data-descripcion="${escape(product.description ?? "")}" data-categoria="${escape(product.category_id)}" data-busqueda="${escape([product.code, product.name, product.fabric].join(" "))}" data-fotos="${gallery.join(" ")}">
         <div class="foto">${photo}</div>
         <div class="datos">
           <p class="codigo">Código ${escape(product.code)}</p>
