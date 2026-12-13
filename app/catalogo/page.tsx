@@ -79,14 +79,6 @@ export default async function CatalogoPage({
   const busqueda = (params.q ?? "").trim().slice(0, 100);
   const termino = normalizar(busqueda);
   const categoria = params.categoria ?? "";
-  const tela = typeof params.tela === "string" ? params.tela.trim().slice(0, 80) : "";
-  const precio = ["hasta-10", "10-a-15", "mas-de-15"].find(value => value === params.precio) ?? "";
-  const orden = ["precio-menor", "precio-mayor", "nombre"].includes(params.orden ?? "") ? params.orden! : "novedades";
-  const regreso = new URLSearchParams({ q: busqueda, categoria, orden });
-  if (campaign) regreso.set("campana", campaign.slug);
-  if (tela) regreso.set("tela", tela);
-  if (precio) regreso.set("precio", precio);
-
   const [categoriesResult, productsResult] = await Promise.allSettled([
     getCatalogCategories(),
     campaign ? loadProducts(campaign.product_ids) : getCatalogProducts(),
@@ -143,17 +135,25 @@ export default async function CatalogoPage({
   const activeSubcategory = subcategoria?.slug ?? (allCategoryProducts ? "todas" : undefined);
   const collectionTitle = subcategoria ? `${subcategoria.name} · ${categoriaSeleccionada?.name}`
     : `Colección ${categoriaSeleccionada?.name}`;
+  const tela = !subcategoria && typeof params.tela === "string" ? params.tela.trim().slice(0, 80) : "";
+  const precio = (!subcategoria && ["hasta-10", "10-a-15", "mas-de-15"].find(value => value === params.precio)) || "";
+  const orden = !subcategoria && ["precio-menor", "precio-mayor", "nombre"].includes(params.orden ?? "") ? params.orden! : "novedades";
+  const regreso = new URLSearchParams({ q: busqueda, categoria, orden });
+  if (campaign) regreso.set("campana", campaign.slug);
+  if (tela) regreso.set("tela", tela);
+  if (precio) regreso.set("precio", precio);
   if (activeSubcategory) regreso.set("subcategoria", activeSubcategory);
 
   function catalogHref(category?: string, subcategory?: string) {
     const query = new URLSearchParams();
     if (campaign) query.set("campana", campaign.slug);
     if (busqueda) query.set("q", busqueda);
-    if (orden !== "novedades") query.set("orden", orden);
+    const general = !subcategory || subcategory === "todas";
+    if (general && orden !== "novedades") query.set("orden", orden);
     if (category) query.set("categoria", category);
     if (subcategory) query.set("subcategoria", subcategory);
-    if (tela) query.set("tela", tela);
-    if (precio) query.set("precio", precio);
+    if (general && tela) query.set("tela", tela);
+    if (general && precio) query.set("precio", precio);
     return query.size ? "/catalogo?" + query : "/catalogo";
   }
 
@@ -287,10 +287,7 @@ export default async function CatalogoPage({
         <div className={styles.catalogToolbar}>
           {!error && <p>{filtrados.length === 1 ? "1 prenda" : `${filtrados.length} prendas`}{busqueda && <> para «{busqueda}»</>}</p>}
           {categoriaSeleccionada && <Link href={catalogHref()}>Todas las categorías</Link>}
-          {categoriaSeleccionada && subcategoria && (
-            <Link href={catalogHref(categoriaSeleccionada.slug) + "#subcategorias"}>Volver a subcategorías</Link>
-          )}
-          <AutoCatalogFilters fabricsByCategory={Object.fromEntries([...fabricsByCategory].map(([key, values]) => [key, [...values]]))}>
+          {!subcategoria && <AutoCatalogFilters fabricsByCategory={Object.fromEntries([...fabricsByCategory].map(([key, values]) => [key, [...values]]))}>
             {campaign && <input type="hidden" name="campana" value={campaign.slug} />}
             {categories.length > 0 && (
               <CatalogCategoryField key={(categoriaSeleccionada?.slug ?? "") + "/" + (activeSubcategory ?? "")} categories={categories}
@@ -323,7 +320,7 @@ export default async function CatalogoPage({
                 <option value="nombre">Nombre A–Z</option>
               </select>
             </label>
-          </AutoCatalogFilters>
+          </AutoCatalogFilters>}
         </div>
       </section>
 
