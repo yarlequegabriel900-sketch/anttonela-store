@@ -12,6 +12,7 @@ import { canOptimizeProductImage, productImageSource } from "@/utils/product-ima
 import styles from "./catalogo.module.css";
 import CatalogCategoryField from "./CatalogCategoryField";
 import CollectionShowcase from "./CollectionShowcase";
+import AutoCatalogFilters from "./AutoCatalogFilters";
 
 
 
@@ -117,12 +118,17 @@ export default async function CatalogoPage({
     return query.size ? "/catalogo?" + query : "/catalogo";
   }
 
-  let categoryPhoto = categoryLinks.find(entry => entry.href === "/catalogo?categoria=" + categoriaSeleccionada?.slug)?.image;
-  if (categoriaSeleccionada && !categoryPhoto) {
-    const original = products.find(product => product.category_id === categoriaSeleccionada.id && product.product_images?.[0]?.image_url)
-      ?.product_images?.[0]?.image_url;
-    if (original) categoryPhoto = productImageSource(original);
+  const categoryPhoto = categoryLinks.find(entry => entry.href === "/catalogo?categoria=" + categoriaSeleccionada?.slug)?.image;
+  const categoryPhotos = new Set(categoryPhoto ? [categoryPhoto] : []);
+  if (categoriaSeleccionada) {
+    for (const product of products) {
+      if (product.category_id !== categoriaSeleccionada.id) continue;
+      const image = product.product_images?.find(photo => photo.image_url)?.image_url;
+      if (image) categoryPhotos.add(productImageSource(image));
+      if (categoryPhotos.size >= 4) break;
+    }
   }
+  const showResults = error || !categoriaSeleccionada || !subcategorias.length || Boolean(subcategoria || busqueda);
 
   const navCategories = categoriesError ? categoryLinks : categories.map(({ name, slug }) => ({
     name,
@@ -182,8 +188,13 @@ export default async function CatalogoPage({
       />
       <WholesalePriceNotice />
 
-      {categoriaSeleccionada && <CollectionShowcase category={categoriaSeleccionada} photo={categoryPhoto} />}
+      {categoriaSeleccionada && <CollectionShowcase category={categoriaSeleccionada} photos={[...categoryPhotos]}
+        active={subcategoria?.slug} links={subcategorias.map(option => ({
+          slug: option.slug, name: option.name,
+          href: catalogHref(categoriaSeleccionada.slug, option.slug) + "#prendas-del-catalogo",
+        }))} />}
 
+      {showResults && <>
       <section className={styles.catalogIntro} id="prendas-del-catalogo">
         {campaign && categoriaSeleccionada && <p>{campaign.title}</p>}
         {categoriaSeleccionada ? <h2 className={styles.resultsTitle}>{collectionTitle}</h2>
@@ -195,9 +206,9 @@ export default async function CatalogoPage({
           {!error && <p>{filtrados.length === 1 ? "1 prenda" : `${filtrados.length} prendas`}{busqueda && <> para «{busqueda}»</>}</p>}
           {categoriaSeleccionada && <Link href={catalogHref()}>Todas las categorías</Link>}
           {categoriaSeleccionada && subcategoria && (
-            <Link href={catalogHref(categoriaSeleccionada.slug) + "#prendas-del-catalogo"}>Todas las prendas de {categoriaSeleccionada.name}</Link>
+            <Link href={catalogHref(categoriaSeleccionada.slug) + "#subcategorias"}>Volver a subcategorías</Link>
           )}
-          <form action="/catalogo#prendas-del-catalogo" className={styles.catalogSort}>
+          <AutoCatalogFilters>
             {campaign && <input type="hidden" name="campana" value={campaign.slug} />}
             {categories.length > 0 && (
               <CatalogCategoryField key={(categoriaSeleccionada?.slug ?? "") + "/" + (subcategoria?.slug ?? "")} categories={categories}
@@ -222,15 +233,14 @@ export default async function CatalogoPage({
             </label>
             <label>
               <span>Ordenar por</span>
-              <select name="orden" defaultValue={orden}>
+              <select key={orden} name="orden" defaultValue={orden}>
                 <option value="novedades">Más recientes</option>
                 <option value="precio-menor">Menor precio</option>
                 <option value="precio-mayor">Mayor precio</option>
                 <option value="nombre">Nombre A–Z</option>
               </select>
             </label>
-            <button type="submit">Aplicar</button>
-          </form>
+          </AutoCatalogFilters>
         </div>
       </section>
 
@@ -243,8 +253,8 @@ export default async function CatalogoPage({
             <p>{subcategoria && !busqueda
               ? `Todavía no hay prendas publicadas en ${subcategoria.name} para esta selección.`
               : "No encontramos prendas con esos filtros."}</p>
-            <Link href={subcategoria && categoriaSeleccionada ? catalogHref(categoriaSeleccionada.slug) + "#prendas-del-catalogo" : "/catalogo"}>
-              {subcategoria && categoriaSeleccionada ? `Ver todas las prendas de ${categoriaSeleccionada.name}` : "Ver todo el catálogo"} ↗
+            <Link href={subcategoria && categoriaSeleccionada ? catalogHref(categoriaSeleccionada.slug) + "#subcategorias" : "/catalogo"}>
+              {subcategoria && categoriaSeleccionada ? "Volver a subcategorías" : "Ver todo el catálogo"} ↗
             </Link>
           </div>
         ) : (
@@ -270,6 +280,7 @@ export default async function CatalogoPage({
           </div>
         )}
       </section>
+      </>}
       <StoreFooter />
     </main>
   );

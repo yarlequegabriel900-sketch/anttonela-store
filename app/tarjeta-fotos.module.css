@@ -1,6 +1,6 @@
-.tarjeta { position: relative; min-width: 0; aspect-ratio: 4 / 5; background: #eee4da; scroll-margin-top: 14px; }
+.tarjeta { position: relative; min-width: 0; aspect-ratio: 4 / 5; background: #261c33; scroll-margin-top: 14px; }
 .foto { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; touch-action: pan-y pinch-zoom; }
-.foto img { object-fit: contain; background: #eee4da; }
+.foto img { object-fit: contain; background: #261c33; }
 .codigo {
   position: absolute; left: 8px; bottom: 8px;
   padding: 4px 8px; border-radius: 5px;
@@ -12,18 +12,18 @@
 @media (prefers-reduced-motion: reduce) {
   .fotoEntrante { animation-duration: 1ms; }
 }
-.sinFoto { color: #594437; padding: 12px; text-align: center; }
+.sinFoto { color: var(--store-muted-on-dark); padding: 12px; text-align: center; }
 .anterior, .siguiente {
   position: absolute; top: 50%; transform: translateY(-50%);
   display: grid; place-items: center; width: 44px; height: 44px;
-  border-radius: 50%; border: 1px solid #d4bfae; background: #fff7ee;
-  color: #39271f; font-size: 24px; line-height: 1; cursor: pointer;
+  border-radius: 50%; border: 1px solid var(--store-dark-border); background: #33233eed;
+  color: var(--store-on-dark); font-size: 24px; line-height: 1; cursor: pointer;
 }
 .anterior { left: 6px; }
 .siguiente { right: 6px; }
 .contador {
   position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
-  padding: 3px 8px; border-radius: 999px; background: #fff7ee; color: #39271f;
+  padding: 3px 8px; border-radius: 999px; background: #33233eed; color: var(--store-on-dark);
   font-size: 12px; pointer-events: none;
 }
 @media (hover: hover) {
@@ -56,9 +56,9 @@
     position: absolute;
     inset: 8px;
     z-index: -1;
-    border: 1px solid #d4bfae;
+    border: 1px solid var(--store-dark-border);
     border-radius: 50%;
-    background: #fff7ee;
+    background: #33233eed;
   }
 
   .contador { bottom: 12px; font-size: 11px; }
