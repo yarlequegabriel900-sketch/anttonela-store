@@ -12,7 +12,7 @@ import CampaignCarousel from "./CampaignCarousel";
 import CampaignFeature from "./CampaignFeature";
 import PortadaInteractiva from "./PortadaInteractiva";
 import StoreHeader from "./StoreHeader";
-import CollectionRail from "./CollectionRail";
+import CollectionBanners from "./CollectionBanners";
 import styles from "./page.module.css";
 
 
@@ -55,10 +55,12 @@ export default async function Home() {
       )}
 
       <nav className={styles.shopShortcuts} aria-label="Explorar Anttonela">
+        <Link href="#recién-llegados">Recién llegados <span aria-hidden="true">↓</span></Link>
         <Link href="#colecciones">Colecciones <span aria-hidden="true">↓</span></Link>
-        <Link href="/catalogo?orden=novedades">Ver prendas nuevas <span aria-hidden="true">↗</span></Link>
         {campaign && <Link href={campaign.href}>Prendas de la campaña <span aria-hidden="true">↗</span></Link>}
       </nav>
+
+      <Suspense fallback={null}><NovedadesInicio /></Suspense>
 
       <section className={styles.collections} id="colecciones" aria-labelledby="collections-title">
         <div className={styles.sectionHeading}>
@@ -68,7 +70,7 @@ export default async function Home() {
           </Link>
         </div>
 
-        <CollectionRail />
+        <CollectionBanners />
       </section>
 
       {campaign && (
@@ -91,8 +93,6 @@ export default async function Home() {
           </div>
         </CampaignFeature>
       )}
-
-      <Suspense fallback={null}><NovedadesInicio /></Suspense>
 
       <section className={styles.wholesale} id="como-comprar">
         <div className={styles.sectionHeading}>

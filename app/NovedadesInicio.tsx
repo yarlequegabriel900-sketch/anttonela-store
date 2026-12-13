@@ -33,7 +33,7 @@ export default async function NovedadesInicio() {
   if (!novedades.length) return null;
 
   return (
-    <section className={styles.novedadesInicio} aria-labelledby="novedades-titulo">
+    <section id="recién-llegados" className={styles.novedadesInicio} aria-labelledby="novedades-titulo">
       <div className={styles.novedadesCabecera}>
         <h2 id="novedades-titulo">Recién llegados</h2>
         <div className={styles.novedadesAcciones}>
