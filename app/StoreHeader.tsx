@@ -10,12 +10,13 @@ type Props = {
   catalog?: boolean;
   query?: string;
   activeCategory?: string;
+  activeSubcategory?: string;
   campaign?: string;
   sort?: string;
   categories?: ReadonlyArray<{ name: string; href: string; image?: string }>;
 };
 
-export default function StoreHeader({ catalog, query, activeCategory, campaign, sort, categories = categoryLinks }: Props) {
+export default function StoreHeader({ catalog, query, activeCategory, activeSubcategory, campaign, sort, categories = categoryLinks }: Props) {
   return (
     <div className={catalog ? styles.catalogStoreHeader : undefined}>
       <div className={styles.announcement}>
@@ -37,6 +38,7 @@ export default function StoreHeader({ catalog, query, activeCategory, campaign, 
 
         <Form action="/catalogo" role="search" aria-label="Buscar en Anttonela" className={styles.homeSearch} prefetch={false}>
           {activeCategory && <input type="hidden" name="categoria" value={activeCategory} />}
+          {activeSubcategory && <input type="hidden" name="subcategoria" value={activeSubcategory} />}
           {campaign && <input type="hidden" name="campana" value={campaign} />}
           {sort && <input type="hidden" name="orden" value={sort} />}
           <input type="search" name="q" defaultValue={query} aria-label="Busca por código, prenda o tela"

@@ -312,6 +312,23 @@
 }
 .catalogSort button { cursor: pointer; }
 
+.subcategoryLinks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.subcategoryLinks a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 1px solid var(--store-dark-border);
+  border-radius: 999px;
+  background: var(--store-dark-panel);
+  color: var(--store-on-dark);
+  font-size: 14px;
+}
+.subcategoryLinks a:hover, .subcategoryLinks a[aria-current="page"] {
+  border-color: #d993b9;
+  background: #713456;
+}
+
 .catalogTile {
   min-width: 0;
   overflow: hidden;

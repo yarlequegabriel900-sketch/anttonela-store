@@ -10,6 +10,7 @@ import TarjetaFotos from "@/app/TarjetaFotos";
 import Link from "next/link";
 import { canOptimizeProductImage, productImageSource } from "@/utils/product-image";
 import styles from "./catalogo.module.css";
+import CatalogCategoryField from "./CatalogCategoryField";
 
 
 
@@ -17,6 +18,7 @@ import styles from "./catalogo.module.css";
 type SearchParams = Promise<{
   q?: string;
   categoria?: string;
+  subcategoria?: string;
   orden?: string;
   campana?: string;
 }>;
@@ -32,21 +34,21 @@ const getCatalogCategories = unstable_cache(
   async () => {
     const { data } = await storefrontClient()
       .from("categories")
-      .select("id, name, slug")
+      .select("id, name, slug, category_subcategories(slug, name, sort_order)")
       .eq("active", true)
       .order("name")
       .throwOnError();
 
     return data;
   },
-  ["public-catalog-categories"],
+  ["public-catalog-categories-with-subcategories"],
   { revalidate: 60 }
 );
 
 async function loadProducts(ids?: string[]) {
   let query = storefrontClient()
     .from("products")
-    .select("id, code, name, fabric, price_dozen, category_id, product_images(image_url)")
+    .select("id, code, name, fabric, price_dozen, category_id, subcategory_slug, product_images(image_url)")
     .eq("status", "published");
   if (ids) query = query.in("id", ids);
 
@@ -59,7 +61,7 @@ async function loadProducts(ids?: string[]) {
   return data;
 }
 
-const getCatalogProducts = unstable_cache(() => loadProducts(), ["public-catalog-products-fotos"], { revalidate: 60 });
+const getCatalogProducts = unstable_cache(() => loadProducts(), ["public-catalog-classified-products"], { revalidate: 60 });
 
 export default async function CatalogoPage({
   searchParams,
@@ -88,13 +90,22 @@ export default async function CatalogoPage({
   const categoriaSeleccionada = categories.find(
     (item) => item.slug === categoria || normalizar(item.name) === normalizar(categoria)
   );
+  const subcategoriasEnCatalogo = new Set(products
+    .filter(product => product.category_id === categoriaSeleccionada?.id)
+    .map(product => product.subcategory_slug));
+  const subcategorias = (categoriaSeleccionada?.category_subcategories ?? [])
+    .filter(option => subcategoriasEnCatalogo.has(option.slug))
+    .sort((a, b) => a.sort_order - b.sort_order);
+  const subcategoria = subcategorias.find(option => option.slug === params.subcategoria);
+  if (subcategoria) regreso.set("subcategoria", subcategoria.slug);
 
-  function catalogHref(category?: string) {
+  function catalogHref(category?: string, subcategory?: string) {
     const query = new URLSearchParams();
     if (campaign) query.set("campana", campaign.slug);
     if (busqueda) query.set("q", busqueda);
     if (orden !== "novedades") query.set("orden", orden);
     if (category) query.set("categoria", category);
+    if (subcategory) query.set("subcategoria", subcategory);
     return query.size ? "/catalogo?" + query : "/catalogo";
   }
 
@@ -122,7 +133,7 @@ export default async function CatalogoPage({
       (categoriaSeleccionada !== undefined &&
         producto.category_id === categoriaSeleccionada.id);
 
-    return coincideBusqueda && coincideCategoria;
+    return coincideBusqueda && coincideCategoria && (!subcategoria || producto.subcategory_slug === subcategoria.slug);
   });
 
   if (orden === "nombre") filtrados.sort((a, b) => a.name.localeCompare(b.name, "es-PE"));
@@ -142,6 +153,7 @@ export default async function CatalogoPage({
         catalog
         query={busqueda}
         activeCategory={categoriaSeleccionada?.slug}
+        activeSubcategory={subcategoria?.slug}
         campaign={campaign?.slug}
         sort={orden}
         categories={navCategories}
@@ -150,23 +162,29 @@ export default async function CatalogoPage({
 
       <section className={styles.catalogIntro}>
         {campaign && categoriaSeleccionada && <p>{campaign.title}</p>}
-        <h1>{categoriaSeleccionada ? `Colección ${categoriaSeleccionada.name}` : campaign?.title ?? "Catálogo mayorista"}</h1>
+        <h1>{categoriaSeleccionada
+          ? subcategoria ? `${subcategoria.name} · ${categoriaSeleccionada.name}` : `Colección ${categoriaSeleccionada.name}`
+          : campaign?.title ?? "Catálogo mayorista"}</h1>
         <p>Precio publicado por prenda desde 12 del mismo modelo. De {MINIMO_POR_CODIGO} a 11, se suman S/ 0.50 por prenda.</p>
         {slug && !campaign && <p>Esta campaña ya no está disponible. Puedes seguir explorando el catálogo.</p>}
         {campaign && <Link href="/catalogo">Ver todo el catálogo</Link>}
+        {categoriaSeleccionada && subcategorias.length > 0 && (
+          <nav className={styles.subcategoryLinks} aria-label={`Subcategorías de ${categoriaSeleccionada.name}`}>
+            <Link href={catalogHref(categoriaSeleccionada.slug)} aria-current={!subcategoria ? "page" : undefined}>Todas</Link>
+            {subcategorias.map(option => (
+              <Link key={option.slug} href={catalogHref(categoriaSeleccionada.slug, option.slug)}
+                aria-current={subcategoria?.slug === option.slug ? "page" : undefined}>{option.name}</Link>
+            ))}
+          </nav>
+        )}
         <div className={styles.catalogToolbar}>
           {!error && <p>{filtrados.length === 1 ? "1 prenda" : `${filtrados.length} prendas`}{busqueda && <> para «{busqueda}»</>}</p>}
           {categoriaSeleccionada && <Link href={catalogHref()}>Todas las categorías</Link>}
           <form action="/catalogo" className={styles.catalogSort}>
             {campaign && <input type="hidden" name="campana" value={campaign.slug} />}
             {categories.length > 0 && (
-              <label>
-                <span>Categoría</span>
-                <select name="categoria" defaultValue={categoriaSeleccionada?.slug ?? ""}>
-                  <option value="">Todas</option>
-                  {categories.map(({ slug, name }) => <option key={slug} value={slug}>{name}</option>)}
-                </select>
-              </label>
+              <CatalogCategoryField key={categoriaSeleccionada?.slug ?? ""} categories={categories}
+                category={categoriaSeleccionada?.slug ?? ""} subcategory={subcategoria?.slug} />
             )}
             {busqueda && <input type="hidden" name="q" value={busqueda} />}
             <label>
