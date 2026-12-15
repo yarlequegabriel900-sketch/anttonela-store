@@ -107,6 +107,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   <span>▤</span>
   Pedidos
 </Link>
+<Link href="/admin/escaparates" className="admin-sidebar-link">Gestión de escaparates</Link>
 <Link href="/admin/campanas" className="admin-sidebar-link"><span aria-hidden="true">▧</span> Mis campañas</Link>
 <Link href="/admin/metricas" className="admin-sidebar-link"><span aria-hidden="true">▥</span> Métricas de venta</Link>
 <Link href="/admin/historial" className="admin-sidebar-link">

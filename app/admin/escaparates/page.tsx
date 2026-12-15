@@ -1,0 +1,91 @@
+import Link from "next/link";
+import { requireAdmin } from "@/utils/require-admin";
+import { PANORAMA_BUCKET } from "@/utils/collection-panoramas";
+import { reviewPanoramas, uploadPanoramas } from "./actions";
+import "../admin.css";
+
+type Panorama = { product_id: string; desktop_path: string; mobile_path: string; approved: boolean; enabled: boolean };
+
+export default async function EscaparatesPage({ searchParams }: {
+  searchParams: Promise<{ categoria?: string; estado?: string; error?: string; guardado?: string }>;
+}) {
+  const params = await searchParams;
+  const { supabase } = await requireAdmin();
+  const [{ data: categories }, { data: products, error }, { data: panoramas, error: panoramaError }] = await Promise.all([
+    supabase.from("categories").select("id,name").eq("active", true).order("name"),
+    supabase.from("products").select("id,code,name,category_id,product_images(image_url)")
+      .eq("status", "published").order("created_at", { ascending: false }),
+    supabase.from("collection_panoramas").select("product_id,desktop_path,mobile_path,approved,enabled").returns<Panorama[]>(),
+  ]);
+  const byId = new Map((panoramas ?? []).map(photo => [photo.product_id, photo]));
+  const storage = supabase.storage.from(PANORAMA_BUCKET);
+  const categoryProducts = (products ?? []).filter(product => !params.categoria || product.category_id === params.categoria);
+  const ready = categoryProducts.filter(product => byId.has(product.id)).length;
+  const approved = categoryProducts.filter(product => byId.get(product.id)?.approved).length;
+  const visible = categoryProducts.filter(product => {
+    const image = byId.get(product.id);
+    switch (params.estado) {
+      case "pendiente": return !image;
+      case "revision": return image && !image.approved;
+      case "aprobada": return image?.approved;
+      case "desactivada": return image && !image.enabled;
+      default: return true;
+    }
+  });
+
+  return <main className="admin-new-product">
+    <div className="admin-new-product-content">
+      <Link href="/admin" className="admin-back-button">← Volver al administrador</Link>
+      <h1>Gestión de escaparates</h1>
+      {params.error && <p role="alert">{params.error}</p>}
+      {params.guardado && <p role="status">Cambios guardados.</p>}
+      {error || panoramaError ? <p role="alert">No se pudo cargar el escaparate. Comprueba que la migración 013 esté aplicada.</p> : <>
+        <p>{categoryProducts.length} publicados · {ready} con panorámicas · {categoryProducts.length - ready} pendientes · {approved} aprobados</p>
+        <form className="admin-form-grid">
+          <label>Categoría <select name="categoria" defaultValue={params.categoria ?? ""}><option value="">Todas</option>
+            {categories?.map(category => <option value={category.id} key={category.id}>{category.name}</option>)}
+          </select></label>
+          <label>Estado <select name="estado" defaultValue={params.estado ?? ""}>
+            <option value="">Todos</option><option value="pendiente">Sin panorámicas</option><option value="revision">En revisión</option>
+            <option value="aprobada">Aprobadas</option><option value="desactivada">Desactivadas</option>
+          </select></label>
+          <button className="admin-action-button">Filtrar</button>
+        </form>
+        <form id="panorama-batch" action={reviewPanoramas} className="admin-actions">
+          <button className="admin-action-button" name="operation" value="approve">Aprobar selección</button>
+          <button className="admin-action-button" name="operation" value="reject">Volver a revisión</button>
+          <button className="admin-action-button" name="operation" value="enable">Activar selección</button>
+          <button className="admin-action-button" name="operation" value="disable">Desactivar selección</button>
+        </form>
+        {visible.map(product => {
+          const image = byId.get(product.id);
+          const original = product.product_images?.[0]?.image_url;
+          return <details key={product.id} className="admin-product-form-card">
+            <summary>{product.code} · {product.name} · {image ? (image.approved ? "Aprobada" : "En revisión") + (image.enabled ? "" : " · Desactivada") : "Sin panorámicas"}</summary>
+            {original && <p><a href={original}>Ver foto original</a></p>}
+            {image && <>
+              <label><input type="checkbox" form="panorama-batch" name="products" value={image.desktop_path} /> Seleccionar para revisión por lotes</label>
+              <div style={{ display: "grid", gap: 12, marginBlock: 12 }}>
+                {([["Escritorio", image.desktop_path, 1920, 430], ["Móvil", image.mobile_path, 780, 600]] as const).map(([label, path, width, height]) => (
+                  <figure key={label} style={{ margin: 0, maxWidth: label === "Móvil" ? 390 : 900 }}>
+                    <figcaption>{label}</figcaption>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={storage.getPublicUrl(path).data.publicUrl} alt={label + " · " + product.name}
+                      width={width} height={height} loading="lazy" style={{ width: "100%", height: "auto" }} />
+                  </figure>
+                ))}
+              </div>
+            </>}
+            <form action={uploadPanoramas} className="admin-form-grid">
+              <input type="hidden" name="product_id" value={product.id} />
+              <label>Escritorio · 1920 × 430 <input required name="desktop" type="file" accept="image/*" /></label>
+              <label>Móvil · 780 × 600 <input required name="mobile" type="file" accept="image/*" /></label>
+              <button className="admin-action-button">Guardar para revisión</button>
+            </form>
+          </details>;
+        })}
+        {!visible.length && <p>No hay productos para estos filtros.</p>}
+      </>}
+    </div>
+  </main>;
+}

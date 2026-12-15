@@ -1,25 +1,25 @@
 "use client";
 
-import Image from "next/image";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { canOptimizeProductImage } from "@/utils/product-image";
+import { useEffect, useRef, useState } from "react";
 import styles from "./page.module.css";
 
 const ROTATION_MS = 4000;
 
-export default function CollectionPhotoRail({ photos, framing }: {
-  photos: string[];
-  framing: Record<string, { desktop: string; mobile: string }>;
-}) {
+export default function CollectionPhotoRail({ photos, category }: { photos: { id: string; desktop: string; mobile: string }[]; category: string }) {
   const viewport = useRef<HTMLDivElement>(null);
   const nextImage = useRef<HTMLImageElement>(null);
+  const [paused, setPaused] = useState(false);
   const [visible, setVisible] = useState(false);
   const [reduced, setReduced] = useState(false);
   const [failed, setFailed] = useState<string[]>([]);
-  const [slide, setSlide] = useState({ current: photos[0], previous: "" });
-  const available = photos.filter(photo => !failed.includes(photo));
+  const [slide, setSlide] = useState({ current: photos[0]?.id, previous: "" });
+  const available = photos.map(photo => photo.id).filter(id => !failed.includes(id));
   const current = available.includes(slide.current) ? slide.current : available[0];
   const next = available.length > 1 ? available[(available.indexOf(current) + 1) % available.length] : undefined;
+
+  useEffect(() => {
+    setSlide({ current: photos[Math.floor(Math.random() * Math.min(5, photos.length))]?.id, previous: "" });
+  }, [photos]);
 
   useEffect(() => {
     const media = matchMedia("(prefers-reduced-motion: reduce)");
@@ -38,42 +38,37 @@ export default function CollectionPhotoRail({ photos, framing }: {
   }, []);
 
   useEffect(() => {
-    if (!next || !visible || reduced) return;
+    if (!next || !visible || reduced || paused) return;
     const timer = window.setInterval(() => {
       if (!document.hidden && nextImage.current?.complete && nextImage.current.naturalWidth > 0) {
         setSlide({ current: next, previous: current });
       }
     }, ROTATION_MS);
     return () => window.clearInterval(timer);
-  }, [current, next, reduced, visible]);
+  }, [current, next, reduced, visible, paused]);
 
   const frames = [...new Set([slide.previous, current, next].filter((photo): photo is string => Boolean(photo)))];
   return (
     <div ref={viewport} className={styles.collectionBannerMedia}>
       <div className={styles.collectionPhotoWindow} aria-hidden="true">
-        {frames.map(photo => (
-          <div className={styles.collectionPhotoFrame} key={photo}
-            data-state={photo === current ? (slide.previous ? "incoming" : "current") : photo === slide.previous ? "outgoing" : "waiting"}
-            style={{ "--photo-desktop": framing[photo]?.desktop, "--photo-mobile": framing[photo]?.mobile } as CSSProperties}>
-            <Image className={styles.collectionAmbientPhoto} src={photo} alt="" fill sizes="90vw"
-              unoptimized={!photo.startsWith("/") && !canOptimizeProductImage(photo)} />
-            <div className={styles.collectionPhotoSubject}>
-              <Image className={styles.collectionThumbnail} src={photo} alt="" fill sizes="90vw"
-                ref={photo === next ? nextImage : undefined}
-                onLoad={event => {
-                  const image = event.currentTarget;
-                  if (image.naturalHeight > 0) {
-                    image.closest<HTMLDivElement>("[data-state]")?.style.setProperty(
-                      "--subject-ratio", String(image.naturalWidth / image.naturalHeight),
-                    );
-                  }
-                }}
-                onError={() => setFailed(items => [...items, photo])}
-                unoptimized={!photo.startsWith("/") && !canOptimizeProductImage(photo)} />
-            </div>
-          </div>
-        ))}
+        {frames.map(id => {
+          const photo = photos.find(item => item.id === id);
+          if (!photo) return null;
+          return (
+            <picture className={styles.collectionPhotoFrame} key={id}
+              data-state={id === current ? (slide.previous ? "incoming" : "current") : id === slide.previous ? "outgoing" : "waiting"}>
+              <source media="(max-width: 640px)" srcSet={photo.mobile} />
+              {/* Files are already validated and converted to WebP on upload. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className={styles.collectionThumbnail} src={photo.desktop} alt="" loading="lazy" decoding="async"
+                ref={id === next ? nextImage : undefined} onError={() => setFailed(items => [...items, id])} />
+            </picture>
+          );
+        })}
       </div>
+      {next && !reduced && <button type="button" className={styles.collectionPanoramaPause}
+        aria-label={(paused ? "Reanudar" : "Pausar") + " el escaparate de " + category}
+        onClick={() => setPaused(value => !value)}>{paused ? "▶" : "Ⅱ"}</button>}
     </div>
   );
 }
