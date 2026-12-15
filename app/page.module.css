@@ -1622,7 +1622,7 @@
 .collectionBannerCard {
   position: relative; isolation: isolate; overflow: hidden; display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, min(34%, 460px)) clamp(165px, 15vw, 210px);
-  align-items: center; min-height: clamp(216px, 16vw, 242px);
+  align-items: center; min-height: clamp(230px, 20vw, 305px);
   border: 1px solid color-mix(in srgb, var(--collection-accent) 35%, transparent);
   border-radius: 16px; background: linear-gradient(110deg, var(--collection-tint), #1a192a 88%);
   color: #fff4e9; box-shadow: 0 7px 22px #10091626;
@@ -1661,7 +1661,7 @@
 .collectionBannerMedia { position: absolute; inset: 0; }
 .collectionBannerMedia::after {
   content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
-  background: linear-gradient(90deg, #191321ed, #191321bf 28%, transparent 63%, #19132128 77%, #191321bf);
+  background: linear-gradient(90deg, #19132191, #19132165 31%, transparent 56%, transparent 78%, #1913216b);
 }
 .collectionPhotoWindow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .collectionPhotoFrame { position: absolute; inset: 0; }
@@ -1674,7 +1674,10 @@
 @keyframes collectionPhotoExit {
   to { transform: translateX(-100%); opacity: 0; }
 }
-.collectionThumbnail { object-fit: cover; object-position: center 13%; }
+.collectionPhotoBackdrop {
+  object-fit: cover; object-position: center 25%; opacity: .14;
+}
+.collectionThumbnail { object-fit: contain; object-position: 69% center; }
 .site .collectionExplore {
   position: relative; z-index: 2; grid-column: 3; grid-row: 1; justify-self: start;
   display: inline-grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; min-height: 64px;
@@ -1723,7 +1726,8 @@
 }
 @media (max-width: 640px) {
   .collectionBanners { gap: 12px; }
-  .collectionBannerMedia::after { background: linear-gradient(90deg, #191321f2, #191321b3 53%, #19132125); }
+  .collectionThumbnail { object-position: right center; }
+  .collectionBannerMedia::after { background: linear-gradient(90deg, #191321f5, #191321c7 42%, #19132112 78%); }
   .collectionSubLinks { gap: 0 10px; }
   .site .collectionSubLinks a { min-height: 44px; }
   .site .collectionExplore { max-width: calc(100% - 20px); }
