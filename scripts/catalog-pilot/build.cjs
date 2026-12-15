@@ -95,6 +95,7 @@ async function build() {
   await fs.mkdir(path.join(output, "fotos"), { recursive: true });
   if (photoCache) await fs.mkdir(photoCache, { recursive: true });
   const cards = [];
+  const quotePrices = Object.create(null);
   let photos = 0;
   const cachedPhotos = new Map();
   let missing = 0;
@@ -118,18 +119,17 @@ async function build() {
     }
     const amount = Number(product.price_dozen);
     const price = amount > 0 ? `S/ ${amount.toFixed(2)}` : "Consultar precio";
-    const message = [
-      "Hola, me interesa hacer un pedido mayorista de Prendas Anttonela.",
-      "",
-      `*Producto:* ${product.name}`,
-      `*Código:* ${product.code}`,
-      ...(amount > 0 ? [`*Precio mayorista:* ${price} desde 12 unidades del mismo código. De 3 a 11, se suman S/ 0.50 por prenda.`] : []),
-      "",
-      amount > 0
-        ? "¿Qué tallas y colores tienen disponibles? Quisiera confirmar el stock para realizar mi pedido."
-        : "¿Me podría indicar el precio mayorista y qué tallas o colores tienen disponibles?",
-      ...(filename ? ["", `*Foto del producto:* ${new URL(`fotos/${filename}`, catalogUrl).href}`] : []),
-    ].join("\n");
+    const rawCode = String(product.code ?? "").trim().toUpperCase();
+    const quoteCode = /^\d{3,4}$/.test(rawCode) ? "A" + rawCode.padStart(4, "0") : rawCode;
+    if (/^A\d{4}$/.test(quoteCode)) {
+      const published = price.match(/^S\/\s*(\d+)\.(\d{2})$/);
+      const cents = published ? Number(published[1] + published[2]) : null;
+      const item = { name: String(product.name ?? ""), price: Number.isSafeInteger(cents) && cents > 0 ? cents : null };
+      const previous = quotePrices[quoteCode];
+      if (previous && (previous.ambiguous || previous.price !== item.price || previous.name !== item.name)) {
+        quotePrices[quoteCode] = { ambiguous: true };
+      } else quotePrices[quoteCode] = item;
+    }
     cards.push(`
       <article class="card" data-tela="${escape(product.fabric ?? "")}" data-descripcion="${escape(product.description ?? "")}" data-categoria="${escape(product.category_id)}" data-busqueda="${escape([product.code, product.name, product.fabric].join(" "))}" data-fotos="${gallery.join(" ")}">
         <div class="foto">${photo}</div>
@@ -137,14 +137,11 @@ async function build() {
           <p class="codigo">Código ${escape(product.code)}</p>
           <h2>${escape(product.name)}</h2>
           <p class="precio">${price}${amount > 0 ? "<small> precio mayorista</small>" : ""}</p>
-          <details class="asesores">
-            <summary class="contacto">Consultar disponibilidad</summary>
-            <p class="asesores-titulo">Elige un asesor de ventas</p>
+          <div class="asesores" hidden aria-hidden="true">
             <div class="opciones-asesor">${advisors.map(([name, phone]) =>
-              `<a href="https://wa.me/${phone}?text=${encodeURIComponent(message)}" target="_blank" rel="noopener noreferrer">${name}</a>`
+              `<a href="https://wa.me/${phone}">${name}</a>`
             ).join("")}</div>
-            ${filename ? `<a class="descargar-foto" href="./fotos/${filename}" download>Descargar foto para adjuntarla</a>` : ""}
-          </details>
+          </div>
         </div>
       </article>`);
   }
@@ -154,6 +151,7 @@ async function build() {
     ({ OPCIONES: options, PRODUCTOS: cards.join("\n"), TOTAL: String(cards.length) })[key]
   );
   await fs.writeFile(path.join(output, "index.html"), html);
+  await fs.writeFile(path.join(output, "cotizacion-precios.json"), JSON.stringify(quotePrices));
   for (const file of ["catalogo.css", "catalogo.js"]) {
     await fs.copyFile(path.join(__dirname, "catalog-launch", file), path.join(output, file));
   }

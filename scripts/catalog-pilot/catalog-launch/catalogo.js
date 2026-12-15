@@ -98,6 +98,7 @@ const quoteAmounts = document.querySelector("#cotizacion-importes");
 const minimumPerCode = 3;
 const maximumPerCode = 12;
 const minimumCombined = 12;
+const embalajeTraslado = 600n;
 const quote = new Map();
 // Stock en tiempo real, solo lectura de /api/stock (Entradas!H y Entradas!T).
 const STOCK_ENDPOINT = "/api/stock";
@@ -126,7 +127,7 @@ function aplicarStock(card, estado, unidades = 0) {
     : estado === "available" ? "Disponible online"
     : estado === "soldout" ? "Agotado" : "Disponibilidad por confirmar";
   const asesores = card.element.querySelector(".asesores");
-  if (asesores) asesores.hidden = estado !== "available";
+  if (asesores) asesores.hidden = true;
   if (card.quoteButton) card.quoteButton.hidden = estado !== "available";
   const item = quote.get(card.code);
   if (item) {
@@ -177,7 +178,14 @@ async function actualizarStock(codigos) {
   }
 }
 const sellers = cards[0]?.element.querySelectorAll(".opciones-asesor a") ?? [];
-const quoteLinks = [...sellers].map((seller) => seller.cloneNode(true));
+const quoteLinks = [...sellers].map(seller => {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "enviar-cotizacion";
+  button.textContent = seller.textContent;
+  button.disabled = true;
+  return button;
+});
 quoteAdvisors.replaceChildren(...quoteLinks);
 
 function formatSoles(cents) {
@@ -205,11 +213,19 @@ function updateQuote() {
     (sum, item) => sum + unitPrice(item) * BigInt(item.quantity),
     0n
   );
-  const amountLabel = invalid ? "Corrige las cantidades para calcular el total."
-    : priced.length === 0 ? "Total pendiente de confirmar."
-    : priced.length < items.length ? `Subtotal con precio publicado: ${formatSoles(amount)}. Hay precios por confirmar.`
-    : `Total estimado: ${formatSoles(amount)}`;
-  quoteAmounts.textContent = amountLabel;
+  const complete = priced.length === items.length;
+  if (invalid) {
+    quoteAmounts.textContent = "Corrige las cantidades para calcular el total.";
+  } else {
+    const lines = [
+      (complete ? "Subtotal prendas: " : "Subtotal con precio publicado: ") + formatSoles(amount),
+      "Embalaje y traslado: " + formatSoles(embalajeTraslado),
+      complete ? "Total estimado: " + formatSoles(amount + embalajeTraslado) : "Total pendiente de confirmar."
+    ];
+    quoteAmounts.replaceChildren(...lines.flatMap((line, i) =>
+      i ? [document.createElement("br"), document.createTextNode(line)] : [document.createTextNode(line)]
+    ));
+  }
   quoteAmounts.hidden = items.length === 0;
   for (const [index, row] of [...quoteList.children].entries()) {
     const item = items[index];
@@ -246,47 +262,7 @@ function updateQuote() {
       : `Total: ${total} prendas.`;
   if (sinConfirmar) quoteStatus.textContent += ` ${sinConfirmar.code}: stock sin confirmar. No se puede enviar.`;
   else if (stockInsuficiente) quoteStatus.textContent += ` ${stockInsuficiente.code}: solicitaste ${stockInsuficiente.quantity} y solo hay ${stockInsuficiente.availableUnits} unidades.`;
-  if (!canSend) {
-    for (const link of quoteLinks) link.removeAttribute("href");
-    return;
-  }
-  if (!combined) {
-    const { sellerLinks, quantity } = items[0];
-    for (const [index, link] of quoteLinks.entries()) {
-      const url = new URL(sellerLinks[index].href);
-      const message = url.searchParams.get("text").replace(
-        /^(\*Código:\* .+)$/m,
-        (_, code) => `${code}\n*Cantidad solicitada:* ${quantity} ${quantity === 1 ? "unidad" : "unidades"}\n${amountLabel}`
-      );
-      url.searchParams.set("text", message);
-      link.href = url.href;
-    }
-    return;
-  }
-  const gallery = new URL(window.location.pathname, window.location.origin);
-  gallery.hash = new URLSearchParams({ pedido: items.map(({ code }) => code).join(",") }).toString();
-  const message = [
-    "Hola, me interesa cotizar este pedido mayorista de Prendas Anttonela:",
-    "",
-    ...items.map((item) => {
-      const { code, name, quantity, price } = item;
-      const subtotal = price === null ? "precio por confirmar" : formatSoles(unitPrice(item) * BigInt(quantity));
-      return `• ${code} · ${name} · ${quantity} und. · ${subtotal}`;
-    }),
-    "",
-    `*Total:* ${total} prendas`,
-    amountLabel,
-    "Precio mayorista desde 12 unidades por código. De 3 a 11, se suman S/ 0.50 por prenda.",
-    "",
-    `*Fotos del pedido:* ${gallery.href}`,
-    "",
-    "¿Qué tallas y colores tienen disponibles? ¿Me confirman el stock y las condiciones mayoristas, por favor?",
-  ].join("\n");
-  for (const [index, link] of quoteLinks.entries()) {
-    const url = new URL(sellers[index].href);
-    url.searchParams.set("text", message);
-    link.href = url.href;
-  }
+  for (const button of quoteLinks) button.disabled = !canSend || validandoEnvio;
 }
 
 function renderQuote() {
@@ -363,30 +339,78 @@ for (const card of cards) {
 
 // Evita enviar cotizaciones sin confirmar el stock de Entradas!T.
 let validandoEnvio = false;
+const snapshotCotizacion = () => [...quote.values()].map(({ code, quantity }) => ({ code, quantity }));
+const dineroCotizacion = amount => formatSoles(BigInt(amount));
 quoteAdvisors.addEventListener("click", async (event) => {
-  const link = event.target.closest("a");
-  if (!quoteLinks.includes(link)) return;
+  const button = event.target.closest("button");
+  const index = quoteLinks.indexOf(button);
+  if (index < 0) return;
   event.preventDefault();
-  if (validandoEnvio || !link.hasAttribute("href") || quote.size === 0) return;
-  const index = quoteLinks.indexOf(link);
+  if (validandoEnvio || button.disabled || quote.size === 0) return;
+  const selected = snapshotCotizacion();
+  const fingerprint = JSON.stringify(selected);
   validandoEnvio = true;
+  for (const item of quoteLinks) item.disabled = true;
   quoteStatus.hidden = false;
-  quoteStatus.textContent = "Verificando Entradas!T antes de enviar…";
+  quoteStatus.textContent = "Verificando Entradas T y calculando la cotización segura…";
+  let errorMessage = "";
   try {
-    const verificado = await actualizarStock([...quote.keys()]);
-    updateQuote();
-    const destino = quoteLinks[index];
-    if (!verificado || document.querySelector("#cotizacion-envio").hidden || !destino?.hasAttribute("href")) {
-      quoteStatus.hidden = false;
-      quoteStatus.textContent = "Stock insuficiente o sin confirmar. No se envio la cotizacion.";
-      return;
+    const response = await fetch("/api/cotizacion", {
+      method: "POST", cache: "no-store", credentials: "same-origin",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ items: selected })
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      if (response.status === 409) await actualizarStock(selected.map(item => item.code));
+      throw new Error(data.error || "No se pudo verificar la cotización.");
     }
-    window.location.assign(destino.href);
-  } catch {
-    quoteStatus.hidden = false;
-    quoteStatus.textContent = "No se pudo comprobar Entradas!T. No se envio la cotizacion.";
+    if (fingerprint !== JSON.stringify(snapshotCotizacion())) {
+      throw new Error("La cotización cambió. Revisa las cantidades y vuelve a enviar.");
+    }
+    if (!Array.isArray(data.rows) || data.rows.length !== selected.length || data.fee !== 600 ||
+        data.rows.some((row, i) => row.code !== selected[i].code || row.quantity !== selected[i].quantity ||
+          (row.basePrice === null ? quote.get(row.code).price !== null :
+            quote.get(row.code).price !== BigInt(row.basePrice)))) {
+      throw new Error("El catálogo cambió. Recarga la página y revisa tu cotización.");
+    }
+    const verificable = new URL(data.verification);
+    if (verificable.origin !== location.origin || verificable.pathname !== "/api/cotizacion") {
+      throw new Error("No se pudo generar el enlace verificable.");
+    }
+    const gallery = new URL("/", location.origin);
+    gallery.hash = new URLSearchParams({ pedido: selected.map(({ code }) => code).join(",") }).toString();
+    const message = [
+      "Hola, quiero continuar con esta cotización mayorista de Prendas Anttonela:",
+      "",
+      ...data.rows.map(row => "• " + row.code + " · " + row.name + " · " + row.quantity + " und. · " +
+        (row.unitPrice === null ? "Precio por confirmar" : dineroCotizacion(row.unitPrice * row.quantity))),
+      "",
+      "*Total:* " + data.units + " prendas",
+      "*Subtotal" + (data.pending ? " conocido" : " prendas") + ":* " + dineroCotizacion(data.subtotal),
+      "*Embalaje y traslado:* " + dineroCotizacion(data.fee),
+      "*Total estimado:* " + (data.total === null ? "Pendiente de confirmar" : dineroCotizacion(data.total)),
+      "",
+      "Tallas y colores surtidos. Precio mayorista desde 12 unidades por código; de 3 a 11, recargo de S/ 0.50 por prenda.",
+      "Cotización estimada, no constituye una reserva.",
+      "",
+      "*Cotización verificable (importes originales):* " + verificable.href,
+      "*Fotos del pedido:* " + gallery.href,
+      "",
+      "Deseo continuar con mi pedido. Gracias."
+    ].join("\n");
+    const url = new URL(sellers[index].href);
+    url.searchParams.set("text", message);
+    window.location.assign(url.href);
+  } catch (err) {
+    errorMessage = err instanceof Error ? err.message : "No se pudo generar la cotización.";
   } finally {
     validandoEnvio = false;
+    updateQuote();
+    if (errorMessage) {
+      quoteStatus.hidden = false;
+      quoteStatus.textContent = errorMessage;
+    }
   }
 }, true);
 quoteButton.addEventListener("click", () => {

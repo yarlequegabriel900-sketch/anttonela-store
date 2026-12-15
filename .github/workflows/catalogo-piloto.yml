@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths:
       - "scripts/catalog-pilot/**"
-      - "functions/api/stock.js"
+      - "functions/api/**"
       - ".github/workflows/catalogo-piloto.yml"
 
 permissions:
@@ -48,6 +48,11 @@ jobs:
           test -s .catalogo-publico/index.html
           test -s .catalogo-publico/catalogo.js
           test -s functions/api/stock.js
+          test -s functions/api/cotizacion.js
+          test -s .catalogo-publico/cotizacion-precios.json
+          grep -Fq '/api/cotizacion' .catalogo-publico/catalogo.js
+          node --test scripts/catalog-pilot/test-cotizacion.cjs
+          if grep -Fq 'Consultar disponibilidad</summary>' .catalogo-publico/index.html; then exit 1; fi
           grep -Fq 'class="card"' .catalogo-publico/index.html
           grep -Fq 'ver-detalles' .catalogo-publico/catalogo.js
           grep -Fq 'detalles-prenda' .catalogo-publico/catalogo.js
@@ -74,5 +79,6 @@ jobs:
             if (!response.ok) throw Error("No se pudo verificar el proyecto de Cloudflare.");
             const { result } = await response.json();
             if (result?.production_branch !== "main") throw Error("La rama de producción debe ser main.");
+            if (result?.deployment_configs?.production?.env_vars?.COTIZACION_SIGNING_KEY?.type !== "secret_text") throw Error("Configurar COTIZACION_SIGNING_KEY como secreto de producción antes de publicar.");
           '
           npx --yes wrangler@4.165.0 pages deploy .catalogo-publico --project-name catalogo-anttonela --branch main
