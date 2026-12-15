@@ -1621,8 +1621,8 @@
 .collectionBanners { display: grid; gap: 14px; margin-inline: 5%; }
 .collectionBannerCard {
   position: relative; isolation: isolate; overflow: hidden; display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 47%) clamp(132px, 12.5vw, 174px);
-  align-items: center; min-height: clamp(185px, 15vw, 218px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 43%) clamp(165px, 14vw, 205px);
+  align-items: center; min-height: clamp(218px, 20vw, 320px);
   border: 1px solid color-mix(in srgb, var(--collection-accent) 35%, transparent);
   border-radius: 16px; background: linear-gradient(110deg, var(--collection-tint), #1a192a 88%);
   color: #fff4e9; box-shadow: 0 7px 22px #10091626;
@@ -1670,16 +1670,11 @@
 @keyframes collectionPhotoExit {
   to { transform: translateX(-100%); opacity: 0; }
 }
-.collectionPortrait {
-  position: absolute; inset: 8px clamp(132px, 12.5vw, 174px) 8px auto;
-  width: 47%; display: flex; justify-content: center; gap: clamp(8px, 1.8vw, 26px);
+.collectionBannerMedia::after {
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(90deg, #171120ef 0%, #171120cb 24%, #17112038 44%, transparent 56%, transparent 72%, #171120ad 100%);
 }
-.collectionPortrait .collectionThumbnail,
-.collectionPortrait .collectionCompanion {
-  position: relative !important; inset: auto !important;
-  width: min(43%, 190px) !important; height: 100% !important;
-  object-fit: contain; object-position: center; min-width: 0;
-}
+.collectionThumbnail { object-fit: cover; object-position: var(--photo-desktop, center 8%); }
 .site .collectionExplore {
   position: relative; z-index: 2; grid-column: 3; grid-row: 1; justify-self: start;
   display: inline-grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; min-height: 48px;
@@ -1688,8 +1683,8 @@
   border-radius: 7px; background: #181224bb; color: #fff4e9;
   font-size: 12px; font-weight: 650; letter-spacing: .025em; text-transform: uppercase;
 }
-.collectionExploreLabel { text-align: center; line-height: 1.4; }
-.collectionExploreLabel b { display: block; font-weight: inherit; }
+.collectionExploreLabel { text-align: center; line-height: 1.4; white-space: nowrap; }
+.collectionExploreLabel b { font-weight: inherit; }
 .collectionExploreArrow, .collectionSubLinks a span { color: var(--collection-accent); }
 .site .collectionExplore:is(:hover, :focus-visible) { background: var(--collection-accent); color: #252035; }
 .collectionExplore:is(:hover, :focus-visible) .collectionExploreArrow { color: inherit; }
@@ -1722,10 +1717,8 @@
 }
 @media (max-width: 850px) {
   .collectionBannerCard { grid-template-columns: minmax(0, 1fr) minmax(0, 38%); }
-  .collectionExploreLabel b { display: inline; }
-  .collectionPortrait { inset: 8px 8px 8px auto; width: 36%; }
-  .collectionPortrait .collectionThumbnail { width: 100% !important; }
-  .collectionPortrait .collectionCompanion { display: none; }
+  .collectionThumbnail { object-position: var(--photo-mobile, center 17%); }
+  .collectionBannerMedia::after { background: linear-gradient(90deg, #171120ee, #171120b5 39%, #17112017 78%), linear-gradient(0deg, #1711207d, transparent 45%); }
   .collectionBannerContent { padding-bottom: 8px; align-self: end; }
   .site .collectionExplore { grid-column: 1; grid-row: 2; justify-self: start; min-height: 44px; margin: 0 0 14px clamp(16px, 3vw, 38px); }
 }
@@ -1734,6 +1727,7 @@
   .collectionSubLinks { gap: 0 10px; }
   .site .collectionSubLinks a { min-height: 44px; }
   .site .collectionExplore { max-width: calc(100% - 20px); }
+  .collectionExploreLabel { white-space: normal; }
   .novedadesInicio[id], .collections[id] { scroll-margin-top: 210px; }
 }
 

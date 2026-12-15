@@ -1,13 +1,16 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { canOptimizeProductImage } from "@/utils/product-image";
 import styles from "./page.module.css";
 
 const ROTATION_MS = 4000;
 
-export default function CollectionPhotoRail({ photos }: { photos: string[] }) {
+export default function CollectionPhotoRail({ photos, framing }: {
+  photos: string[];
+  framing: Record<string, { desktop: string; mobile: string }>;
+}) {
   const viewport = useRef<HTMLDivElement>(null);
   const nextImage = useRef<HTMLImageElement>(null);
   const [visible, setVisible] = useState(false);
@@ -48,24 +51,16 @@ export default function CollectionPhotoRail({ photos }: { photos: string[] }) {
   return (
     <div ref={viewport} className={styles.collectionBannerMedia}>
       <div className={styles.collectionPhotoWindow} aria-hidden="true">
-        {frames.map(photo => {
-          const companion = available.length > 1 ? available[(available.indexOf(photo) + 1) % available.length] : undefined;
-          return (
+        {frames.map(photo => (
           <div className={styles.collectionPhotoFrame} key={photo}
-            data-state={photo === current ? (slide.previous ? "incoming" : "current") : photo === slide.previous ? "outgoing" : "waiting"}>
-            <div className={styles.collectionPortrait}>
-              <Image className={styles.collectionThumbnail} src={photo} alt="" fill
-                sizes="(max-width: 640px) 40vw, 190px"
-                ref={photo === next ? nextImage : undefined}
-                onError={() => setFailed(items => [...items, photo])}
-                unoptimized={!photo.startsWith("/") && !canOptimizeProductImage(photo)} />
-              {companion && <Image className={styles.collectionCompanion} src={companion} alt=""
-                width={160} height={200} loading="lazy" sizes="(max-width: 850px) 1px, 180px"
-                unoptimized={!companion.startsWith("/") && !canOptimizeProductImage(companion)} />}
-            </div>
+            data-state={photo === current ? (slide.previous ? "incoming" : "current") : photo === slide.previous ? "outgoing" : "waiting"}
+            style={{ "--photo-desktop": framing[photo]?.desktop, "--photo-mobile": framing[photo]?.mobile } as CSSProperties}>
+            <Image className={styles.collectionThumbnail} src={photo} alt="" fill sizes="90vw"
+              ref={photo === next ? nextImage : undefined}
+              onError={() => setFailed(items => [...items, photo])}
+              unoptimized={!photo.startsWith("/") && !canOptimizeProductImage(photo)} />
           </div>
-          );
-        })}
+        ))}
       </div>
     </div>
   );
