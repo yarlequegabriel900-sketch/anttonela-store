@@ -52,13 +52,15 @@ export default function CollectionPhotoRail({ photos }: { photos: string[] }) {
           <div className={styles.collectionPhotoFrame} key={photo}
             data-state={photo === current ? (slide.previous ? "incoming" : "current") : photo === slide.previous ? "outgoing" : "waiting"}>
             <Image className={styles.collectionPhotoBackdrop} src={photo} alt="" fill
-              sizes="(max-width: 640px) 90vw, 420px"
+              sizes="(max-width: 640px) 70vw, (max-width: 1320px) 51vw, 740px"
               unoptimized={!photo.startsWith("/") && !canOptimizeProductImage(photo)} />
-            <Image className={styles.collectionThumbnail} src={photo} alt="" fill
-              sizes="(max-width: 640px) 90vw, 420px"
-              ref={photo === next ? nextImage : undefined}
-              onError={() => setFailed(items => [...items, photo])}
-              unoptimized={!photo.startsWith("/") && !canOptimizeProductImage(photo)} />
+            <div className={styles.collectionPortrait}>
+              <Image className={styles.collectionThumbnail} src={photo} alt="" fill
+                sizes="(max-width: 640px) 70vw, (max-width: 1320px) 51vw, 740px"
+                ref={photo === next ? nextImage : undefined}
+                onError={() => setFailed(items => [...items, photo])}
+                unoptimized={!photo.startsWith("/") && !canOptimizeProductImage(photo)} />
+            </div>
           </div>
         ))}
       </div>
