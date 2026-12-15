@@ -37,6 +37,7 @@ export default async function EscaparatesPage({ searchParams }: {
     <div className="admin-new-product-content">
       <Link href="/admin" className="admin-back-button">← Volver al administrador</Link>
       <h1>Gestión de escaparates</h1>
+      <p>Al publicar una prenda, las fotos panorámicas compatibles y las verticales con fondo uniforme pueden generar ambos formatos para revisión. Las fotos con fondos complejos requieren una panorámica preparada aparte.</p>
       {params.error && <p role="alert">{params.error}</p>}
       {params.guardado && <p role="status">Cambios guardados.</p>}
       {error || panoramaError ? <p role="alert">No se pudo cargar el escaparate. Comprueba que la migración 013 esté aplicada.</p> : <>

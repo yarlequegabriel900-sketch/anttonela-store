@@ -9,6 +9,7 @@ import { revalidatePath } from "next/cache";
 import { prepareUploadedProductPhotos } from "@/utils/prepare-uploaded-product-photos";
 import { refreshPublicCatalog } from "@/utils/refresh-pilot-catalog";
 import { validateProductClassification } from "./product-classification";
+import { prepareAutomaticCollectionFromForm } from "@/utils/automatic-collection-panoramas";
 
 
 export async function cerrarSesion() {
@@ -115,6 +116,8 @@ export async function actualizarProducto(formData: FormData) {
     }
   }
 
+  if (status === "published") await prepareAutomaticCollectionFromForm(supabase, id, formData);
+  revalidatePath("/admin/escaparates");
   revalidatePath("/producto/" + id);
   revalidatePath("/");
   revalidatePath("/catalogo");
