@@ -61,13 +61,14 @@ export async function createAutomaticCollectionPanorama(supabase: SupabaseClient
   try {
     const { data: existing, error: lookupError } = await supabase.from("collection_panoramas")
       .select("product_id").eq("product_id", productId).maybeSingle();
-    if (lookupError || existing) return;
+    if (lookupError) return "error" as const;
+    if (existing) return "existing" as const;
     let pair: Awaited<ReturnType<typeof prepareCollectionPanorama>> = null;
     for (const source of sources) {
       pair = await prepareCollectionPanorama(source);
       if (pair) break;
     }
-    if (!pair) return;
+    if (!pair) return "unsupported" as const;
     const prefix = `${productId}/${crypto.randomUUID()}`;
     const paths = [`${prefix}/desktop.webp`, `${prefix}/mobile.webp`];
     for (let index = 0; index < paths.length; index++) {
@@ -81,9 +82,11 @@ export async function createAutomaticCollectionPanorama(supabase: SupabaseClient
       product_id: productId, desktop_path: paths[0], mobile_path: paths[1], approved: false,
     });
     if (error) throw error;
+    return "created" as const;
   } catch {
     if (uploaded.length) await bucket.remove(uploaded).catch(() => undefined);
     console.warn("No se pudo preparar el escaparate automático; queda pendiente de revisión.");
+    return "error" as const;
   }
 }
 

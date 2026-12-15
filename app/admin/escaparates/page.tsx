@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { requireAdmin } from "@/utils/require-admin";
 import { PANORAMA_BUCKET } from "@/utils/collection-panoramas";
-import { reviewPanoramas, uploadPanoramas } from "./actions";
+import { prepareExistingPanoramas, reviewPanoramas, uploadPanoramas } from "./actions";
+import styles from "./escaparates.module.css";
 import "../admin.css";
 
 type Panorama = { product_id: string; desktop_path: string; mobile_path: string; approved: boolean; enabled: boolean };
 
 export default async function EscaparatesPage({ searchParams }: {
-  searchParams: Promise<{ categoria?: string; estado?: string; error?: string; guardado?: string }>;
+  searchParams: Promise<{ categoria?: string; estado?: string; error?: string; guardado?: string; preparados?: string; existentes?: string; incompatibles?: string; fallidos?: string }>;
 }) {
   const params = await searchParams;
   const { supabase } = await requireAdmin();
@@ -33,16 +34,20 @@ export default async function EscaparatesPage({ searchParams }: {
     }
   });
 
-  return <main className="admin-new-product">
-    <div className="admin-new-product-content">
-      <Link href="/admin" className="admin-back-button">← Volver al administrador</Link>
+  const missingMigration = panoramaError && ["42P01", "PGRST205"].includes(panoramaError.code);
+  return <main className={styles.page}>
+    <div className={styles.content}>
+      <Link href="/admin" className={styles.back}>← Volver al administrador</Link>
       <h1>Gestión de escaparates</h1>
       <p>Al publicar una prenda, las fotos panorámicas compatibles y las verticales con fondo uniforme pueden generar ambos formatos para revisión. Las fotos con fondos complejos requieren una panorámica preparada aparte.</p>
-      {params.error && <p role="alert">{params.error}</p>}
-      {params.guardado && <p role="status">Cambios guardados.</p>}
-      {error || panoramaError ? <p role="alert">No se pudo cargar el escaparate. Comprueba que la migración 013 esté aplicada.</p> : <>
+      {params.error && <p className={styles.notice} role="alert">{params.error}</p>}
+      {params.guardado && <p className={styles.notice} role="status">Cambios guardados.</p>}
+      {params.preparados !== undefined && <p className={styles.notice} role="status">Preparados {Number(params.preparados) || 0} · Ya existentes {Number(params.existentes) || 0} · Sin foto compatible {Number(params.incompatibles) || 0} · Errores {Number(params.fallidos) || 0}.</p>}
+      {error || panoramaError ? <div className={styles.notice} role="alert">{missingMigration
+        ? "La tabla de escaparates todavía no está disponible. Comprueba que la migración 013 esté aplicada en Supabase."
+        : "No se pudo cargar la gestión de escaparates. Revisa la conexión y los permisos de Supabase."}</div> : <>
         <p>{categoryProducts.length} publicados · {ready} con panorámicas · {categoryProducts.length - ready} pendientes · {approved} aprobados</p>
-        <form className="admin-form-grid">
+        <form className={styles.filters}>
           <label>Categoría <select name="categoria" defaultValue={params.categoria ?? ""}><option value="">Todas</option>
             {categories?.map(category => <option value={category.id} key={category.id}>{category.name}</option>)}
           </select></label>
@@ -58,12 +63,17 @@ export default async function EscaparatesPage({ searchParams }: {
           <button className="admin-action-button" name="operation" value="enable">Activar selección</button>
           <button className="admin-action-button" name="operation" value="disable">Desactivar selección</button>
         </form>
+        <form id="panorama-generate" action={prepareExistingPanoramas} className={styles.generate}>
+          <button className="admin-action-button">Preparar seleccionados</button>
+          <span>Marca hasta 5 prendas sin panorámicas. Se guardarán para revisión.</span>
+        </form>
         {visible.map(product => {
           const image = byId.get(product.id);
           const original = product.product_images?.[0]?.image_url;
-          return <details key={product.id} className="admin-product-form-card">
+          return <details key={product.id} className={styles.card}>
             <summary>{product.code} · {product.name} · {image ? (image.approved ? "Aprobada" : "En revisión") + (image.enabled ? "" : " · Desactivada") : "Sin panorámicas"}</summary>
             {original && <p><a href={original}>Ver foto original</a></p>}
+            {!image && <label><input type="checkbox" form="panorama-generate" name="product_id" value={product.id} /> Seleccionar para preparar</label>}
             {image && <>
               <label><input type="checkbox" form="panorama-batch" name="products" value={image.desktop_path} /> Seleccionar para revisión por lotes</label>
               <div style={{ display: "grid", gap: 12, marginBlock: 12 }}>

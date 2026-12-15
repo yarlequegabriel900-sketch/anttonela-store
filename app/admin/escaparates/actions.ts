@@ -5,6 +5,7 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/utils/require-admin";
 import { PANORAMA_BUCKET } from "@/utils/collection-panoramas";
+import { createAutomaticCollectionPanorama } from "@/utils/automatic-collection-panoramas";
 
 const page = "/admin/escaparates";
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -21,6 +22,39 @@ function refresh() {
   revalidateTag("collection-panoramas");
   revalidatePath("/");
   revalidatePath(page);
+}
+
+export async function prepareExistingPanoramas(form: FormData) {
+  const { supabase } = await requireAdmin();
+  const ids = [...new Set(form.getAll("product_id").map(String).filter(id => uuid.test(id)))].slice(0, 5);
+  if (!ids.length) redirect(page + "?error=Selecciona+productos+pendientes");
+  const counts = { created: 0, existing: 0, unsupported: 0, error: 0 };
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!base) redirect(page + "?error=Configuración+de+almacenamiento+no+disponible");
+  const origin = new URL(base).origin;
+  for (const id of ids) {
+    const { data: product, error } = await supabase.from("products")
+      .select("id,product_images(image_url,sort_order)").eq("id", id).eq("status", "published").maybeSingle();
+    if (error || !product) { counts.error++; continue; }
+    const sources: Buffer[] = [];
+    const photos = [...(product.product_images ?? [])].sort((a, b) => a.sort_order - b.sort_order).slice(0, 5);
+    for (const photo of photos) {
+      try {
+        const url = new URL(photo.image_url, base);
+        const prefix = "/storage/v1/object/public/product-images/";
+        if (url.origin !== origin || !url.pathname.startsWith(prefix)) continue;
+        const path = decodeURIComponent(url.pathname.slice(prefix.length));
+        if (!path.startsWith(id + "/") || path.split("/").some(part => part === ".." || part === ".")) continue;
+        const { data, error: downloadError } = await supabase.storage.from("product-images").download(path);
+        if (!downloadError && data && data.size <= 10_000_000) sources.push(Buffer.from(await data.arrayBuffer()));
+      } catch { /* Skip unavailable or invalid image URLs. */ }
+    }
+    const result = sources.length ? await createAutomaticCollectionPanorama(supabase, id, sources) : "unsupported";
+    counts[result]++;
+  }
+  refresh();
+  redirect(page + "?" + new URLSearchParams({ preparados: String(counts.created), existentes: String(counts.existing),
+    incompatibles: String(counts.unsupported), fallidos: String(counts.error) }));
 }
 
 export async function uploadPanoramas(form: FormData) {

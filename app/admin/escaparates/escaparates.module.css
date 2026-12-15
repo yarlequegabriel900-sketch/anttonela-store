@@ -1,0 +1,50 @@
+.page {
+  min-height: 100vh;
+  padding: clamp(24px, 4vw, 64px) 4%;
+  color: #f5eee4;
+  background: #171410;
+  font-family: Arial, sans-serif;
+}
+
+.content { max-width: 1200px; margin: 0 auto; }
+.page h1 { margin: 22px 0 12px; font: 500 clamp(32px, 4vw, 54px)/1.1 Georgia, serif; color: #fff8ec; }
+.page p, .page label, .page span { color: #e4d8c7; }
+.page a { color: #f0cd93; }
+.back, .page button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  border: 1px solid #8c714a;
+  border-radius: 7px;
+  background: #30271d;
+  color: #f8e6c8;
+  text-decoration: none;
+  cursor: pointer;
+  font-weight: 600;
+}
+.back:hover, .page button:hover { background: #493923; color: #fff; }
+.notice { padding: 16px; border: 1px solid #b68a4b; border-radius: 8px; background: #342719; color: #fff0d5; }
+.filters, .generate, .card {
+  margin: 16px 0;
+  padding: 18px;
+  border: 1px solid #554531;
+  border-radius: 10px;
+  background: #231d16;
+}
+.filters, .generate { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; }
+.filters label { display: grid; gap: 6px; }
+.page select, .page input[type="file"] {
+  max-width: 100%;
+  padding: 9px;
+  color: #fff5e6;
+  background: #18140f;
+  border: 1px solid #705b40;
+  border-radius: 6px;
+}
+.card summary { cursor: pointer; color: #fff3e1; font-weight: 700; }
+.card label { display: inline-flex; align-items: center; gap: 8px; }
+.page input[type="checkbox"] { accent-color: #d6b277; }
+.page :global(.admin-actions), .page :global(.admin-form-grid) { margin: 16px 0; }
+.page :global(.admin-form-grid) label { display: grid; gap: 8px; }
+.page :focus-visible { outline: 2px solid #f0cd93; outline-offset: 3px; }
