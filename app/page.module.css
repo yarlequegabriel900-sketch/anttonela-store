@@ -1618,49 +1618,97 @@
 .site .novedadesInicio { padding-block: clamp(12px, 2vw, 28px) 8px; }
 .site .collections { padding-block-start: clamp(12px, 2vw, 28px); padding-inline: 0; }
 .site .collections .sectionHeading { padding-inline: 5%; }
-.collectionBanners { display: grid; gap: 2px; }
-.site .collectionBannerCard {
-  display: grid; grid-template-columns: minmax(0, 1fr) clamp(66px, 13vw, 174px) auto;
-  align-items: center; gap: clamp(8px, 3vw, 38px);
-  min-height: clamp(108px, 11vw, 165px); padding: clamp(10px, 1.3vw, 18px) 5%;
-  background: linear-gradient(105deg, var(--collection-tint), #20182d 90%);
-  color: #fff4e9; text-decoration: none;
+.collectionBanners { display: grid; gap: 14px; margin-inline: 5%; }
+.collectionBannerCard {
+  position: relative; isolation: isolate; overflow: hidden; display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, min(36%, 380px)) auto;
+  align-items: center; min-height: 208px;
+  border: 1px solid color-mix(in srgb, var(--collection-accent) 35%, transparent);
+  border-radius: 15px; background: linear-gradient(110deg, var(--collection-tint), #1b192cee 85%);
+  color: #fff4e9; box-shadow: 0 7px 22px #10091626;
 }
-.collectionBannerCard[data-category="dama"] { --collection-tint: #4b2947; --collection-accent: #ffc1d5; }
-.collectionBannerCard[data-category="varon"] { --collection-tint: #293b57; --collection-accent: #c5def6; }
-.collectionBannerCard[data-category="nino"] { --collection-tint: #28444f; --collection-accent: #bde7e7; }
-.collectionBannerCard[data-category="nina"] { --collection-tint: #49335a; --collection-accent: #e9cdf8; }
-.collectionBannerCard[data-category="accesorios"] { --collection-tint: #4b3439; --collection-accent: #ffdab4; }
-.collectionBannerContent { min-width: 0; }
-.collectionBannerContent h3 { font: 400 clamp(25px, 3.5vw, 45px)/1.08 Georgia, serif; }
-.site .collectionBannerContent p {
-  margin-top: 6px; color: var(--collection-accent); font-size: clamp(12px, 1.25vw, 16px); line-height: 1.3;
+.collectionBannerCard[data-category="dama"] { --collection-tint: #3e253b; --collection-accent: #f6b8cf; }
+.collectionBannerCard[data-category="varon"] { --collection-tint: #292b48; --collection-accent: #bfcaf7; }
+.collectionBannerCard[data-category="nino"] { --collection-tint: #253a4d; --collection-accent: #b3d9ee; }
+.collectionBannerCard[data-category="nina"] { --collection-tint: #3e2d4c; --collection-accent: #ebc2ef; }
+.collectionBannerCard[data-category="accesorios"] { --collection-tint: #303448; --collection-accent: #c5cce8; }
+.collectionBannerCard::before, .collectionBannerCard::after {
+  content: ""; position: absolute; pointer-events: none;
+}
+.collectionBannerCard::before {
+  inset: 0; z-index: -1; opacity: .25;
+  background: radial-gradient(ellipse at 75% 50%, var(--collection-accent), transparent 67%);
+}
+.collectionBannerCard::after {
+  inset: 20px auto 20px 0; width: 3px; border-radius: 2px;
+  background: var(--collection-accent); opacity: .7; transform: scaleY(.36);
+}
+.collectionBannerContent { min-width: 0; padding: 18px 8px 18px clamp(16px, 3vw, 38px); }
+.collectionNumber {
+  display: inline-block; color: var(--collection-accent); font-size: 12px;
+  letter-spacing: .13em; font-variant-numeric: tabular-nums;
+}
+.site .collectionBannerContent h3 {
+  margin-top: 3px; font: 400 clamp(28px, 3.8vw, 48px)/1.02 Georgia, serif;
+}
+.site .collectionBannerContent p { margin-top: 7px; color: #ede0ec; font-size: clamp(13px, 1.3vw, 16px); }
+.collectionSubLinks { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 8px; }
+.site .collectionSubLinks a {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 32px;
+  border-bottom: 1px solid #ffffff38; color: #fff1f4; font-size: 13px;
 }
 .collectionBannerMedia {
-  position: relative; display: grid; place-items: center;
-  width: 100%; height: clamp(78px, 8.5vw, 127px); overflow: hidden;
-  border-radius: 7px; background: #ffffff0d; color: var(--collection-accent);
+  position: relative; grid-column: 2; grid-row: 1; align-self: stretch; overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 19%, #000 81%, transparent);
 }
-.collectionThumbnail { object-fit: contain; }
-.collectionAccessoryIcon { width: min(52%, 54px); }
-.collectionLinkArrow { color: var(--collection-accent); font-size: clamp(17px, 2.4vw, 24px); }
-.site .collectionBannerCard:hover { box-shadow: inset 0 0 0 100vmax #ffffff0b; }
-.site .collectionBannerCard:focus-visible { outline: 2px solid var(--collection-accent); outline-offset: -4px; }
-@media (prefers-reduced-motion: no-preference) {
-  .collectionBannerCard { transition: box-shadow .24s ease; }
-  .collectionThumbnail, .collectionLinkArrow { transition: transform .38s cubic-bezier(.2,.7,.25,1); }
-  .collectionBannerCard:is(:hover, :focus-visible) .collectionThumbnail { transform: scale(.95); }
-  .collectionBannerCard:is(:hover, :focus-visible) .collectionLinkArrow { transform: translate(3px, -3px); }
-  @supports (animation-timeline: view()) {
-    .collectionBannerContent, .collectionBannerMedia {
-      animation: collectionEntrance linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 85%;
-    }
-    @keyframes collectionEntrance { from { opacity: .5; translate: 0 12px; } }
+.collectionThumbnail { object-fit: cover; object-position: center top; }
+.site .collectionExplore {
+  grid-column: 3; grid-row: 1; justify-self: start;
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px;
+  margin-inline: 12px clamp(13px, 2.2vw, 34px); padding: 9px 12px;
+  border: 1px solid color-mix(in srgb, var(--collection-accent) 58%, transparent);
+  border-radius: 7px; background: #181224bb; color: #fff4e9;
+  font-size: 12px; font-weight: 650; letter-spacing: .025em; text-transform: uppercase;
+}
+.collectionExplore span, .collectionSubLinks a span { color: var(--collection-accent); }
+.site .collectionExplore:is(:hover, :focus-visible) { background: var(--collection-accent); color: #252035; }
+.collectionExplore:is(:hover, :focus-visible) span { color: inherit; }
+.site .collectionSubLinks a:is(:hover, :focus-visible) { border-color: var(--collection-accent); }
+.site .collectionBannerCard a:focus-visible { outline: 2px solid var(--collection-accent); outline-offset: 3px; }
+.collectionBannerCard:focus-within { border-color: var(--collection-accent); }
+@media (hover: hover) and (pointer: fine) {
+  .collectionBannerCard:hover {
+    translate: 0 -3px; border-color: var(--collection-accent); box-shadow: 0 14px 31px #0c081547;
   }
+  .collectionBannerCard:hover::before { opacity: .43; }
+  .collectionBannerCard:hover::after { opacity: 1; transform: scaleY(1); }
+  .collectionBannerCard:hover .collectionThumbnail { transform: scale(1.055); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .collectionBannerCard { transition: translate .38s ease, border-color .35s ease, box-shadow .35s ease; }
+  .collectionBannerCard::before { transition: opacity .4s ease; }
+  .collectionBannerCard::after { transition: transform .4s ease, opacity .4s ease; }
+  .collectionThumbnail { transition: transform .75s cubic-bezier(.2,.65,.2,1); }
+  .collectionExplore, .collectionSubLinks a { transition: background-color .25s ease, color .25s ease, border-color .25s ease; }
+  .collectionExplore span, .collectionSubLinks a span { transition: transform .25s ease; }
+  .collectionBannerCard a:is(:hover, :focus-visible) span { transform: translate(2px, -2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .collectionBannerCard:hover { translate: none; }
+  .collectionBannerCard:hover .collectionThumbnail { transform: none; }
+}
+@media (max-width: 850px) {
+  .collectionBannerCard { grid-template-columns: minmax(0, 1fr) minmax(0, 38%); }
+  .collectionBannerMedia { grid-row: 1 / span 2; }
+  .collectionBannerContent { padding-bottom: 8px; align-self: end; }
+  .site .collectionExplore { grid-column: 1; grid-row: 2; margin: 0 0 14px clamp(16px, 3vw, 38px); }
 }
 @media (max-width: 640px) {
+  .collectionBanners { gap: 12px; }
+  .collectionBannerMedia { mask-image: linear-gradient(90deg, transparent, #000 22%); }
+  .collectionSubLinks { gap: 0 10px; }
+  .site .collectionSubLinks a { min-height: 44px; }
+  .site .collectionExplore { max-width: calc(100% - 20px); }
   .novedadesInicio[id], .collections[id] { scroll-margin-top: 210px; }
 }
 
