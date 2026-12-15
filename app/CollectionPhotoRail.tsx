@@ -55,10 +55,22 @@ export default function CollectionPhotoRail({ photos, framing }: {
           <div className={styles.collectionPhotoFrame} key={photo}
             data-state={photo === current ? (slide.previous ? "incoming" : "current") : photo === slide.previous ? "outgoing" : "waiting"}
             style={{ "--photo-desktop": framing[photo]?.desktop, "--photo-mobile": framing[photo]?.mobile } as CSSProperties}>
-            <Image className={styles.collectionThumbnail} src={photo} alt="" fill sizes="90vw"
-              ref={photo === next ? nextImage : undefined}
-              onError={() => setFailed(items => [...items, photo])}
+            <Image className={styles.collectionAmbientPhoto} src={photo} alt="" fill sizes="90vw"
               unoptimized={!photo.startsWith("/") && !canOptimizeProductImage(photo)} />
+            <div className={styles.collectionPhotoSubject}>
+              <Image className={styles.collectionThumbnail} src={photo} alt="" fill sizes="90vw"
+                ref={photo === next ? nextImage : undefined}
+                onLoad={event => {
+                  const image = event.currentTarget;
+                  if (image.naturalHeight > 0) {
+                    image.closest<HTMLDivElement>("[data-state]")?.style.setProperty(
+                      "--subject-ratio", String(image.naturalWidth / image.naturalHeight),
+                    );
+                  }
+                }}
+                onError={() => setFailed(items => [...items, photo])}
+                unoptimized={!photo.startsWith("/") && !canOptimizeProductImage(photo)} />
+            </div>
           </div>
         ))}
       </div>
