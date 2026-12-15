@@ -67,7 +67,7 @@ export async function regeneratePanorama(form: FormData) {
   const { data: product } = await supabase.from("products")
     .select("id,product_images(image_url,sort_order)").eq("id", id).eq("status", "published").maybeSingle();
   if (!product) redirect(page + "?error=Producto+no+encontrado");
-  const sources: Buffer[] = [];
+  const sources: { buffer: Buffer; ratio: number }[] = [];
   const photos = [...(product.product_images ?? [])].sort((a, b) => a.sort_order - b.sort_order).slice(0, 5);
   for (const photo of photos) {
     try {
@@ -77,10 +77,17 @@ export async function regeneratePanorama(form: FormData) {
       const path = decodeURIComponent(url.pathname.slice(prefix.length));
       if (!path.startsWith(id + "/") || path.split("/").some(part => part === ".." || part === ".")) continue;
       const { data, error } = await supabase.storage.from("product-images").download(path);
-      if (!error && data && data.size <= 10_000_000) sources.push(Buffer.from(await data.arrayBuffer()));
+      if (!error && data && data.size <= 10_000_000) {
+        const buffer = Buffer.from(await data.arrayBuffer());
+        const metadata = await sharp(buffer).metadata();
+        sources.push({ buffer, ratio: (metadata.width ?? 0) / Math.max(1, metadata.height ?? 1) });
+      }
     } catch { /* Omitir fotos no válidas. */ }
   }
-  const result = sources.length ? await createAutomaticCollectionPanorama(supabase, id, sources, true) : "unsupported";
+  sources.sort((a, b) => b.ratio - a.ratio);
+  const result = sources.length
+    ? await createAutomaticCollectionPanorama(supabase, id, sources.filter(source => source.ratio >= 0.62).map(source => source.buffer), true)
+    : "unsupported";
   refresh();
   redirect(page + "?" + new URLSearchParams(result === "replaced" ? { guardado: "1" } : { error: "No+se+encontró+una+foto+compatible" }));
 }
