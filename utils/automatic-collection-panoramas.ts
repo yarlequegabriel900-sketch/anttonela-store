@@ -21,18 +21,6 @@ async function uniformEdgeColor(data: Buffer) {
   return { r: color[0], g: color[1], b: color[2] };
 }
 
-async function fallbackEdgeColor(data: Buffer) {
-  const { data: pixels } = await sharp(data).toColourspace("srgb").removeAlpha().resize(16, 16, { fit: "fill" })
-    .raw().toBuffer({ resolveWithObject: true });
-  const samples: number[][] = [];
-  for (let y = 0; y < 16; y++) for (const x of [0, 1, 14, 15]) {
-    const offset = (y * 16 + x) * 3;
-    samples.push([pixels[offset], pixels[offset + 1], pixels[offset + 2]]);
-  }
-  return [0, 1, 2].map(channel => Math.round(samples.reduce((sum, pixel) => sum + pixel[channel], 0) / samples.length))
-    .reduce((color, value, channel) => ({ ...color, ["rgb"[channel]]: value }), {} as { r: number; g: number; b: number });
-}
-
 export async function prepareCollectionPanorama(source: Buffer, force = true) {
   const image = sharp(source, { limitInputPixels: 60_000_000 });
   const metadata = await image.metadata();
@@ -42,7 +30,16 @@ export async function prepareCollectionPanorama(source: Buffer, force = true) {
   const target = 1920 / 430;
   if (ratio < target * 0.9 || ratio > target / 0.9) {
     if (info.width < 600 || info.height < 600 || ratio > 1.9) return null;
-    const background = await uniformEdgeColor(data) ?? (force ? await fallbackEdgeColor(data) : null);
+    const background = await uniformEdgeColor(data);
+    if (!background && force) {
+      // Difficult backgrounds use the original photo as a continuous cover.
+      // This removes the visible inner rectangle while preserving proportions.
+      const desktop = await sharp(data).resize(1920, 430, { fit: "cover", position: "centre" })
+        .webp({ quality: 86 }).toBuffer();
+      const mobile = await sharp(data).resize(780, 600, { fit: "cover", position: "centre" })
+        .webp({ quality: 86 }).toBuffer();
+      return [desktop, mobile] as const;
+    }
     if (!background) return null;
     const render = async (width: number, height: number, anchor: number) => {
       const foreground = await sharp(data).resize({ width, height, fit: "inside" }).toBuffer({ resolveWithObject: true });
