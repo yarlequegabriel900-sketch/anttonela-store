@@ -32,7 +32,23 @@ export default async function CollectionBanners() {
           .sort((a, b) => a.sort_order - b.sort_order);
         const preferred = priority.flatMap(key => listed.filter(option => option.slug === key));
         const links = [...preferred, ...listed.filter(option => !priority.includes(option.slug))].slice(0, priority.length);
-        const photos = panoramas.filter(photo => photo.categoryId === data?.id);
+        const categoryProducts = products.filter(product => product.category_id === data?.id);
+        const codes = new Set(categoryProducts.map(product => product.code).filter(Boolean));
+        const singleCodeProduct = codes.size === 1 && categoryProducts.length > 0
+          ? categoryProducts.find(product => product.code === [...codes][0])
+          : undefined;
+        const originalGallery = singleCodeProduct?.product_images?.filter(image => image.image_url).map((image, photoIndex) => ({
+          id: `${singleCodeProduct.id}-original-${photoIndex}`,
+          categoryId: data?.id ?? "",
+          desktop: image.image_url,
+          mobile: image.image_url,
+        })) ?? [];
+        // A category represented by one coded product uses that product's
+        // gallery as its carousel. Categories with several codes keep the
+        // approved panorama rail of their products.
+        const photos = codes.size === 1 && originalGallery.length > 1
+          ? originalGallery
+          : panoramas.filter(photo => photo.categoryId === data?.id);
         return (
           <article className={styles.collectionBannerCard} key={slug} data-category={slug}>
             <div className={styles.collectionBannerContent}>
