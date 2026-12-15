@@ -21,7 +21,19 @@ async function uniformEdgeColor(data: Buffer) {
   return { r: color[0], g: color[1], b: color[2] };
 }
 
-export async function prepareCollectionPanorama(source: Buffer) {
+async function fallbackEdgeColor(data: Buffer) {
+  const { data: pixels } = await sharp(data).toColourspace("srgb").removeAlpha().resize(16, 16, { fit: "fill" })
+    .raw().toBuffer({ resolveWithObject: true });
+  const samples: number[][] = [];
+  for (let y = 0; y < 16; y++) for (const x of [0, 1, 14, 15]) {
+    const offset = (y * 16 + x) * 3;
+    samples.push([pixels[offset], pixels[offset + 1], pixels[offset + 2]]);
+  }
+  return [0, 1, 2].map(channel => Math.round(samples.reduce((sum, pixel) => sum + pixel[channel], 0) / samples.length))
+    .reduce((color, value, channel) => ({ ...color, ["rgb"[channel]]: value }), {} as { r: number; g: number; b: number });
+}
+
+export async function prepareCollectionPanorama(source: Buffer, force = true) {
   const image = sharp(source, { limitInputPixels: 60_000_000 });
   const metadata = await image.metadata();
   if ((metadata.pages ?? 1) !== 1 || !metadata.width || !metadata.height) return null;
@@ -30,7 +42,7 @@ export async function prepareCollectionPanorama(source: Buffer) {
   const target = 1920 / 430;
   if (ratio < target * 0.9 || ratio > target / 0.9) {
     if (info.width < 600 || info.height < 600 || ratio > 1.9) return null;
-    const background = await uniformEdgeColor(data);
+    const background = await uniformEdgeColor(data) ?? (force ? await fallbackEdgeColor(data) : null);
     if (!background) return null;
     const render = async (width: number, height: number, anchor: number) => {
       const foreground = await sharp(data).resize({ width, height, fit: "inside" }).toBuffer({ resolveWithObject: true });
@@ -55,7 +67,7 @@ export async function prepareCollectionPanorama(source: Buffer) {
 
 // Drafts are created once, never replacing an existing reviewed version.
 // A failed optional draft must not prevent the product from being saved.
-export async function createAutomaticCollectionPanorama(supabase: SupabaseClient, productId: string, sources: Buffer[], replace = false) {
+export async function createAutomaticCollectionPanorama(supabase: SupabaseClient, productId: string, sources: Buffer[], replace = false, force = true) {
   const bucket = supabase.storage.from(PANORAMA_BUCKET);
   const uploaded: string[] = [];
   try {
@@ -65,7 +77,7 @@ export async function createAutomaticCollectionPanorama(supabase: SupabaseClient
     if (existing && !replace) return "existing" as const;
     let pair: Awaited<ReturnType<typeof prepareCollectionPanorama>> = null;
     for (const source of sources) {
-      pair = await prepareCollectionPanorama(source);
+      pair = await prepareCollectionPanorama(source, force);
       if (pair) break;
     }
     if (!pair) return "unsupported" as const;
