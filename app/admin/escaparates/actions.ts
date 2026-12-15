@@ -28,7 +28,7 @@ export async function prepareExistingPanoramas(form: FormData) {
   const { supabase } = await requireAdmin();
   const ids = [...new Set(form.getAll("product_id").map(String).filter(id => uuid.test(id)))].slice(0, 5);
   if (!ids.length) redirect(page + "?error=Selecciona+productos+pendientes");
-  const counts = { created: 0, existing: 0, unsupported: 0, error: 0 };
+  const counts = { created: 0, replaced: 0, existing: 0, unsupported: 0, error: 0 };
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (!base) redirect(page + "?error=Configuración+de+almacenamiento+no+disponible");
   const origin = new URL(base).origin;
@@ -55,6 +55,34 @@ export async function prepareExistingPanoramas(form: FormData) {
   refresh();
   redirect(page + "?" + new URLSearchParams({ preparados: String(counts.created), existentes: String(counts.existing),
     incompatibles: String(counts.unsupported), fallidos: String(counts.error) }));
+}
+
+export async function regeneratePanorama(form: FormData) {
+  const { supabase } = await requireAdmin();
+  const id = String(form.get("product_id") || "");
+  if (!uuid.test(id)) redirect(page + "?error=Producto+inválido");
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!base) redirect(page + "?error=Configuración+de+almacenamiento+no+disponible");
+  const origin = new URL(base).origin;
+  const { data: product } = await supabase.from("products")
+    .select("id,product_images(image_url,sort_order)").eq("id", id).eq("status", "published").maybeSingle();
+  if (!product) redirect(page + "?error=Producto+no+encontrado");
+  const sources: Buffer[] = [];
+  const photos = [...(product.product_images ?? [])].sort((a, b) => a.sort_order - b.sort_order).slice(0, 5);
+  for (const photo of photos) {
+    try {
+      const url = new URL(photo.image_url, base);
+      const prefix = "/storage/v1/object/public/product-images/";
+      if (url.origin !== origin || !url.pathname.startsWith(prefix)) continue;
+      const path = decodeURIComponent(url.pathname.slice(prefix.length));
+      if (!path.startsWith(id + "/") || path.split("/").some(part => part === ".." || part === ".")) continue;
+      const { data, error } = await supabase.storage.from("product-images").download(path);
+      if (!error && data && data.size <= 10_000_000) sources.push(Buffer.from(await data.arrayBuffer()));
+    } catch { /* Omitir fotos no válidas. */ }
+  }
+  const result = sources.length ? await createAutomaticCollectionPanorama(supabase, id, sources, true) : "unsupported";
+  refresh();
+  redirect(page + "?" + new URLSearchParams(result === "replaced" ? { guardado: "1" } : { error: "No+se+encontró+una+foto+compatible" }));
 }
 
 export async function uploadPanoramas(form: FormData) {

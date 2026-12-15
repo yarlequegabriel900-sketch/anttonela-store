@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireAdmin } from "@/utils/require-admin";
 import { PANORAMA_BUCKET } from "@/utils/collection-panoramas";
-import { prepareExistingPanoramas, reviewPanoramas, uploadPanoramas } from "./actions";
+import { prepareExistingPanoramas, regeneratePanorama, reviewPanoramas, uploadPanoramas } from "./actions";
 import SeleccionarTodas from "./SeleccionarTodas";
 import styles from "./escaparates.module.css";
 import "../admin.css";
@@ -78,6 +78,10 @@ export default async function EscaparatesPage({ searchParams }: {
             {!image && <label><input type="checkbox" form="panorama-generate" name="product_id" value={product.id} /> Seleccionar para preparar</label>}
             {image && <>
               <label><input type="checkbox" form="panorama-batch" name="products" value={image.desktop_path} /> Seleccionar para revisión por lotes</label>
+              <form action={regeneratePanorama}>
+                <input type="hidden" name="product_id" value={product.id} />
+                <button className="admin-action-button">Regenerar automáticamente</button>
+              </form>
               <div style={{ display: "grid", gap: 12, marginBlock: 12 }}>
                 {([["Escritorio", image.desktop_path, 1920, 430], ["Móvil", image.mobile_path, 780, 600]] as const).map(([label, path, width, height]) => (
                   <figure key={label} style={{ margin: 0, maxWidth: label === "Móvil" ? 390 : 900 }}>

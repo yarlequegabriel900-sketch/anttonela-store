@@ -55,14 +55,14 @@ export async function prepareCollectionPanorama(source: Buffer) {
 
 // Drafts are created once, never replacing an existing reviewed version.
 // A failed optional draft must not prevent the product from being saved.
-export async function createAutomaticCollectionPanorama(supabase: SupabaseClient, productId: string, sources: Buffer[]) {
+export async function createAutomaticCollectionPanorama(supabase: SupabaseClient, productId: string, sources: Buffer[], replace = false) {
   const bucket = supabase.storage.from(PANORAMA_BUCKET);
   const uploaded: string[] = [];
   try {
     const { data: existing, error: lookupError } = await supabase.from("collection_panoramas")
-      .select("product_id").eq("product_id", productId).maybeSingle();
+      .select("product_id,desktop_path,mobile_path").eq("product_id", productId).maybeSingle();
     if (lookupError) return "error" as const;
-    if (existing) return "existing" as const;
+    if (existing && !replace) return "existing" as const;
     let pair: Awaited<ReturnType<typeof prepareCollectionPanorama>> = null;
     for (const source of sources) {
       pair = await prepareCollectionPanorama(source);
@@ -78,11 +78,13 @@ export async function createAutomaticCollectionPanorama(supabase: SupabaseClient
       if (error) throw error;
       uploaded.push(paths[index]);
     }
-    const { error } = await supabase.from("collection_panoramas").insert({
-      product_id: productId, desktop_path: paths[0], mobile_path: paths[1], approved: false,
-    });
+    const result = existing
+      ? await supabase.from("collection_panoramas").update({ desktop_path: paths[0], mobile_path: paths[1], approved: false, updated_at: new Date().toISOString() }).eq("product_id", productId)
+      : await supabase.from("collection_panoramas").insert({ product_id: productId, desktop_path: paths[0], mobile_path: paths[1], approved: false });
+    const { error } = result;
     if (error) throw error;
-    return "created" as const;
+    if (existing) await bucket.remove([existing.desktop_path, existing.mobile_path]).catch(() => undefined);
+    return existing ? "replaced" : "created";
   } catch {
     if (uploaded.length) await bucket.remove(uploaded).catch(() => undefined);
     console.warn("No se pudo preparar el escaparate automático; queda pendiente de revisión.");
