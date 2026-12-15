@@ -94,8 +94,16 @@ export async function prepareAutomaticCollectionFromForm(supabase: SupabaseClien
   const files = form.getAll("images").filter((value): value is File => value instanceof File && value.size > 0);
   if (!files.length) return;
   try {
-    const sources = await Promise.all(files.map(async file => Buffer.from(await file.arrayBuffer())));
-    await createAutomaticCollectionPanorama(supabase, productId, sources);
+    const sources = await Promise.all(files.map(async file => {
+      const buffer = Buffer.from(await file.arrayBuffer());
+      const metadata = await sharp(buffer).metadata();
+      return { buffer, ratio: (metadata.width ?? 0) / Math.max(1, metadata.height ?? 1) };
+    }));
+    // Prefer the source that already resembles a banner. This avoids choosing
+    // the first portrait photo when a later product photo has a wider, cleaner composition.
+    sources.sort((a, b) => b.ratio - a.ratio);
+    const compatible = sources.filter(source => source.ratio >= 0.62).map(source => source.buffer);
+    await createAutomaticCollectionPanorama(supabase, productId, compatible);
   } catch {
     console.warn("No se pudieron leer las fotos para el escaparate automático.");
   }

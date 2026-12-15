@@ -236,7 +236,11 @@ def main():
         if (folder / "desktop.webp").exists() and (folder / "mobile.webp").exists():
             continue
         try:
-            originals = [ImageOps.exif_transpose(Image.open(args.source)).convert("RGB")] if args.source else catalog.originals(product)
+            originals = [ImageOps.exif_transpose(Image.open(args.source)).convert("RGB")] if args.source else list(catalog.originals(product))
+            if not args.source:
+                # Prefer the widest original when a product has several photos.
+                # This reduces awkward portrait crops for accessory products.
+                originals.sort(key=lambda image: image.width / max(1, image.height), reverse=True)
             pair = None
             for original in originals:
                 try:
