@@ -1621,8 +1621,8 @@
 .collectionBanners { display: grid; gap: 14px; margin-inline: 5%; }
 .collectionBannerCard {
   position: relative; isolation: isolate; overflow: hidden; display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, min(34%, 460px)) clamp(165px, 15vw, 210px);
-  align-items: center; min-height: clamp(230px, 20vw, 305px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 47%) clamp(132px, 12.5vw, 174px);
+  align-items: center; min-height: clamp(185px, 15vw, 218px);
   border: 1px solid color-mix(in srgb, var(--collection-accent) 35%, transparent);
   border-radius: 16px; background: linear-gradient(110deg, var(--collection-tint), #1a192a 88%);
   color: #fff4e9; box-shadow: 0 7px 22px #10091626;
@@ -1637,7 +1637,7 @@
 }
 .collectionBannerCard::before {
   inset: 0; z-index: -1; opacity: .26;
-  background: radial-gradient(ellipse at 72% 28%, var(--collection-accent), transparent 48%);
+  background: radial-gradient(ellipse at 66% 48%, var(--collection-accent), transparent 48%);
 }
 .collectionBannerCard::after {
   inset: 20px auto 20px 0; width: 3px; border-radius: 2px;
@@ -1659,10 +1659,6 @@
   border-bottom: 1px solid #ffffff38; color: #fff1f4; font-size: 13px;
 }
 .collectionBannerMedia { position: absolute; inset: 0; }
-.collectionBannerMedia::after {
-  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
-  background: linear-gradient(90deg, #19132191, #19132165 31%, transparent 56%, transparent 78%, #1913216b);
-}
 .collectionPhotoWindow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .collectionPhotoFrame { position: absolute; inset: 0; }
 .collectionPhotoFrame[data-state="waiting"] { opacity: 0; }
@@ -1674,20 +1670,19 @@
 @keyframes collectionPhotoExit {
   to { transform: translateX(-100%); opacity: 0; }
 }
-.collectionPhotoBackdrop {
-  object-fit: cover; object-position: center 25%; opacity: .14;
-}
 .collectionPortrait {
-  position: absolute;
-  inset: 0 13% 0 auto;
-  width: min(56%, 740px);
-  height: 100%;
-  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 90%, transparent);
+  position: absolute; inset: 8px clamp(132px, 12.5vw, 174px) 8px auto;
+  width: 47%; display: flex; justify-content: center; gap: clamp(8px, 1.8vw, 26px);
 }
-.collectionThumbnail { object-fit: cover; object-position: center 43%; }
+.collectionPortrait .collectionThumbnail,
+.collectionPortrait .collectionCompanion {
+  position: relative !important; inset: auto !important;
+  width: min(43%, 190px) !important; height: 100% !important;
+  object-fit: contain; object-position: center; min-width: 0;
+}
 .site .collectionExplore {
   position: relative; z-index: 2; grid-column: 3; grid-row: 1; justify-self: start;
-  display: inline-grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; min-height: 64px;
+  display: inline-grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; min-height: 48px;
   justify-self: stretch; margin-inline: 8px clamp(14px, 1.8vw, 26px); padding: 10px 15px;
   border: 1px solid color-mix(in srgb, var(--collection-accent) 58%, transparent);
   border-radius: 7px; background: #181224bb; color: #fff4e9;
@@ -1728,16 +1723,14 @@
 @media (max-width: 850px) {
   .collectionBannerCard { grid-template-columns: minmax(0, 1fr) minmax(0, 38%); }
   .collectionExploreLabel b { display: inline; }
+  .collectionPortrait { inset: 8px 8px 8px auto; width: 36%; }
+  .collectionPortrait .collectionThumbnail { width: 100% !important; }
+  .collectionPortrait .collectionCompanion { display: none; }
   .collectionBannerContent { padding-bottom: 8px; align-self: end; }
   .site .collectionExplore { grid-column: 1; grid-row: 2; justify-self: start; min-height: 44px; margin: 0 0 14px clamp(16px, 3vw, 38px); }
 }
 @media (max-width: 640px) {
   .collectionBanners { gap: 12px; }
-  .collectionPortrait {
-    right: 0; width: 74%;
-    mask-image: linear-gradient(90deg, transparent, #000 18%);
-  }
-  .collectionBannerMedia::after { background: linear-gradient(90deg, #191321f5, #191321c7 42%, #19132112 78%); }
   .collectionSubLinks { gap: 0 10px; }
   .site .collectionSubLinks a { min-height: 44px; }
   .site .collectionExplore { max-width: calc(100% - 20px); }
