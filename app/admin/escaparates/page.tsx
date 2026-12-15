@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/utils/require-admin";
 import { PANORAMA_BUCKET } from "@/utils/collection-panoramas";
 import { prepareExistingPanoramas, reviewPanoramas, uploadPanoramas } from "./actions";
+import SeleccionarTodas from "./SeleccionarTodas";
 import styles from "./escaparates.module.css";
 import "../admin.css";
 
@@ -58,6 +59,7 @@ export default async function EscaparatesPage({ searchParams }: {
           <button className="admin-action-button">Filtrar</button>
         </form>
         <form id="panorama-batch" action={reviewPanoramas} className="admin-actions">
+          <SeleccionarTodas />
           <button className="admin-action-button" name="operation" value="approve">Aprobar selección</button>
           <button className="admin-action-button" name="operation" value="reject">Volver a revisión</button>
           <button className="admin-action-button" name="operation" value="enable">Activar selección</button>
