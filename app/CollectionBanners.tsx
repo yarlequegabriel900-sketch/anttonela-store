@@ -1,8 +1,8 @@
-import Image from "next/image";
 import Link from "next/link";
-import { canOptimizeProductImage, productImageSource } from "@/utils/product-image";
+import { productImageSource } from "@/utils/product-image";
 import { getCatalogCategories, getCatalogProducts, getPublicClassification } from "@/utils/public-catalog";
 import { categoryLinks } from "./store-collections";
+import CollectionPhotoRail from "./CollectionPhotoRail";
 import CollectionEntrance from "./CollectionEntrance";
 import styles from "./page.module.css";
 
@@ -31,9 +31,13 @@ export default async function CollectionBanners() {
           .sort((a, b) => a.sort_order - b.sort_order);
         const preferred = priority.flatMap(key => listed.filter(option => option.slug === key));
         const links = [...preferred, ...listed.filter(option => !priority.includes(option.slug))].slice(0, priority.length);
-        const productPhoto = products.find(item => item.category_id === data?.id && item.product_images.some(photo => photo.image_url))
-          ?.product_images.find(photo => photo.image_url)?.image_url;
-        const photo = category.image ?? (productPhoto ? productImageSource(productPhoto) : undefined);
+        const photos = new Set<string>();
+        if (category.image) photos.add(category.image);
+        for (const product of products) {
+          if (product.category_id !== data?.id) continue;
+          const image = product.product_images.find(photo => photo.image_url)?.image_url;
+          if (image) photos.add(productImageSource(image));
+        }
         return (
           <article className={styles.collectionBannerCard} key={slug} data-category={slug}>
             <div className={styles.collectionBannerContent}>
@@ -48,11 +52,7 @@ export default async function CollectionBanners() {
                 ))}
               </nav>}
             </div>
-            {photo && <div className={styles.collectionBannerMedia} aria-hidden="true">
-              <Image className={styles.collectionThumbnail} src={photo} alt="" fill
-                sizes="(max-width: 640px) 38vw, (max-width: 1100px) 34vw, 460px"
-                unoptimized={!photo.startsWith("/") && !canOptimizeProductImage(photo)} />
-            </div>}
+            {photos.size > 0 && <CollectionPhotoRail photos={[...photos]} category={category.name} />}
             <Link className={styles.collectionExplore} href={href}>
               <span className={styles.collectionExploreLabel}>Explorar <b>{category.name}</b></span>
               <span className={styles.collectionExploreArrow} aria-hidden="true">↗</span>

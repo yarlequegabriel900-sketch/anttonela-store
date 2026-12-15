@@ -1660,8 +1660,28 @@
 }
 .collectionBannerMedia {
   position: relative; grid-column: 2; grid-row: 1; align-self: stretch; overflow: hidden;
+}
+.collectionPhotoWindow {
+  position: absolute; inset: 0; overflow: hidden; pointer-events: none;
   mask-image: linear-gradient(90deg, transparent, #000 28%, #000 76%, transparent);
 }
+.collectionPhotoFrame { position: absolute; inset: 0; }
+.collectionPhotoFrame[data-state="waiting"] { opacity: 0; }
+.collectionPhotoFrame[data-state="incoming"] { z-index: 1; animation: collectionPhotoEnter 1.15s cubic-bezier(.3,.65,.25,1) both; }
+.collectionPhotoFrame[data-state="outgoing"] { animation: collectionPhotoExit 1.15s cubic-bezier(.3,.65,.25,1) both; }
+@keyframes collectionPhotoEnter {
+  from { transform: translateX(80%); opacity: 0; }
+}
+@keyframes collectionPhotoExit {
+  to { transform: translateX(-80%); opacity: 0; }
+}
+.collectionPhotoPlayback {
+  position: absolute; right: 12%; bottom: 9px; z-index: 2;
+  display: grid; place-items: center; width: 44px; height: 44px;
+  border: 1px solid #ffffff55; border-radius: 50%; background: #181224de;
+  color: #fff4e9; cursor: pointer;
+}
+.collectionPhotoPlayback:focus-visible { outline: 2px solid var(--collection-accent); outline-offset: 2px; }
 .collectionThumbnail { object-fit: cover; object-position: center top; }
 .site .collectionExplore {
   grid-column: 3; grid-row: 1; justify-self: start;
@@ -1698,6 +1718,8 @@
   .collectionSubLinks a:is(:hover, :focus-visible) span { transform: translate(2px, -2px); }
 }
 @media (prefers-reduced-motion: reduce) {
+  .collectionPhotoFrame[data-state] { animation: none; }
+  .collectionPhotoFrame[data-state="outgoing"] { opacity: 0; }
   .collectionBannerCard:hover { translate: none; }
   .collectionBannerCard:hover .collectionThumbnail { transform: none; }
 }
@@ -1710,7 +1732,7 @@
 }
 @media (max-width: 640px) {
   .collectionBanners { gap: 12px; }
-  .collectionBannerMedia { mask-image: linear-gradient(90deg, transparent, #000 22%); }
+  .collectionPhotoWindow { mask-image: linear-gradient(90deg, transparent, #000 22%); }
   .collectionSubLinks { gap: 0 10px; }
   .site .collectionSubLinks a { min-height: 44px; }
   .site .collectionExplore { max-width: calc(100% - 20px); }
