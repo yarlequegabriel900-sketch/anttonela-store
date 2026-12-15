@@ -7,10 +7,9 @@ import styles from "./page.module.css";
 
 const ROTATION_MS = 4000;
 
-export default function CollectionPhotoRail({ photos, category }: { photos: string[]; category: string }) {
+export default function CollectionPhotoRail({ photos }: { photos: string[] }) {
   const viewport = useRef<HTMLDivElement>(null);
   const nextImage = useRef<HTMLImageElement>(null);
-  const [paused, setPaused] = useState(false);
   const [visible, setVisible] = useState(false);
   const [reduced, setReduced] = useState(false);
   const [failed, setFailed] = useState<string[]>([]);
@@ -36,14 +35,14 @@ export default function CollectionPhotoRail({ photos, category }: { photos: stri
   }, []);
 
   useEffect(() => {
-    if (!next || !visible || paused || reduced) return;
+    if (!next || !visible || reduced) return;
     const timer = window.setInterval(() => {
       if (!document.hidden && nextImage.current?.complete && nextImage.current.naturalWidth > 0) {
         setSlide({ current: next, previous: current });
       }
     }, ROTATION_MS);
     return () => window.clearInterval(timer);
-  }, [current, next, paused, reduced, visible]);
+  }, [current, next, reduced, visible]);
 
   const frames = [...new Set([slide.previous, current, next].filter((photo): photo is string => Boolean(photo)))];
   return (
@@ -52,21 +51,14 @@ export default function CollectionPhotoRail({ photos, category }: { photos: stri
         {frames.map(photo => (
           <div className={styles.collectionPhotoFrame} key={photo}
             data-state={photo === current ? (slide.previous ? "incoming" : "current") : photo === slide.previous ? "outgoing" : "waiting"}>
-            <div className={styles.collectionPhotoPortrait}>
-              <Image className={styles.collectionThumbnail} src={photo} alt="" fill
-              sizes="(max-width: 640px) 38vw, (max-width: 1100px) 34vw, 460px"
+            <Image className={styles.collectionThumbnail} src={photo} alt="" fill
+              sizes="90vw"
               ref={photo === next ? nextImage : undefined}
               onError={() => setFailed(items => [...items, photo])}
-                unoptimized={!photo.startsWith("/") && !canOptimizeProductImage(photo)} />
-            </div>
+              unoptimized={!photo.startsWith("/") && !canOptimizeProductImage(photo)} />
           </div>
         ))}
       </div>
-      {next && !reduced && <button type="button" className={styles.collectionPhotoPlayback}
-        aria-label={(paused ? "Reanudar" : "Pausar") + " las fotos de " + category}
-        onClick={() => setPaused(value => !value)}>
-        <span aria-hidden="true">{paused ? "▶" : "Ⅱ"}</span>
-      </button>}
     </div>
   );
 }

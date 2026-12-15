@@ -52,7 +52,7 @@ export default async function CollectionBanners() {
                 ))}
               </nav>}
             </div>
-            {photos.size > 0 && <CollectionPhotoRail photos={[...photos]} category={category.name} />}
+            {photos.size > 0 && <CollectionPhotoRail photos={[...photos]} />}
             <Link className={styles.collectionExplore} href={href}>
               <span className={styles.collectionExploreLabel}>Explorar <b>{category.name}</b></span>
               <span className={styles.collectionExploreArrow} aria-hidden="true">↗</span>
