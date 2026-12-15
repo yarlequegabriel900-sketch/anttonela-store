@@ -1621,13 +1621,13 @@
 .collectionBanners { display: grid; gap: 14px; margin-inline: 5%; }
 .collectionBannerCard {
   position: relative; isolation: isolate; overflow: hidden; display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, min(36%, 380px)) auto;
-  align-items: center; min-height: 208px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, min(34%, 460px)) clamp(165px, 15vw, 210px);
+  align-items: center; min-height: clamp(216px, 16vw, 242px);
   border: 1px solid color-mix(in srgb, var(--collection-accent) 35%, transparent);
-  border-radius: 15px; background: linear-gradient(110deg, var(--collection-tint), #1b192cee 85%);
+  border-radius: 16px; background: linear-gradient(110deg, var(--collection-tint), #1a192a 88%);
   color: #fff4e9; box-shadow: 0 7px 22px #10091626;
 }
-.collectionBannerCard[data-category="dama"] { --collection-tint: #3e253b; --collection-accent: #f6b8cf; }
+.collectionBannerCard[data-category="dama"] { --collection-tint: #302035; --collection-accent: #f6b8cf; }
 .collectionBannerCard[data-category="varon"] { --collection-tint: #292b48; --collection-accent: #bfcaf7; }
 .collectionBannerCard[data-category="nino"] { --collection-tint: #253a4d; --collection-accent: #b3d9ee; }
 .collectionBannerCard[data-category="nina"] { --collection-tint: #3e2d4c; --collection-accent: #ebc2ef; }
@@ -1636,8 +1636,8 @@
   content: ""; position: absolute; pointer-events: none;
 }
 .collectionBannerCard::before {
-  inset: 0; z-index: -1; opacity: .25;
-  background: radial-gradient(ellipse at 75% 50%, var(--collection-accent), transparent 67%);
+  inset: 0; z-index: -1; opacity: .26;
+  background: radial-gradient(ellipse at 72% 28%, var(--collection-accent), transparent 48%);
 }
 .collectionBannerCard::after {
   inset: 20px auto 20px 0; width: 3px; border-radius: 2px;
@@ -1646,33 +1646,36 @@
 .collectionBannerContent { min-width: 0; padding: 18px 8px 18px clamp(16px, 3vw, 38px); }
 .collectionNumber {
   display: inline-block; color: var(--collection-accent); font-size: 12px;
-  letter-spacing: .13em; font-variant-numeric: tabular-nums;
+  letter-spacing: .14em; font-variant-numeric: tabular-nums; text-transform: uppercase; font-weight: 650;
 }
+.collectionNumber strong { color: #fff4e9; }
 .site .collectionBannerContent h3 {
-  margin-top: 3px; font: 400 clamp(28px, 3.8vw, 48px)/1.02 Georgia, serif;
+  margin-top: 8px; font: 400 clamp(28px, 3.8vw, 48px)/1.02 Georgia, serif;
 }
 .site .collectionBannerContent p { margin-top: 7px; color: #ede0ec; font-size: clamp(13px, 1.3vw, 16px); }
-.collectionSubLinks { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 8px; }
+.collectionSubLinks { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 13px; }
 .site .collectionSubLinks a {
   display: inline-flex; align-items: center; gap: 4px; min-height: 32px;
   border-bottom: 1px solid #ffffff38; color: #fff1f4; font-size: 13px;
 }
 .collectionBannerMedia {
   position: relative; grid-column: 2; grid-row: 1; align-self: stretch; overflow: hidden;
-  mask-image: linear-gradient(90deg, transparent, #000 19%, #000 81%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 28%, #000 76%, transparent);
 }
 .collectionThumbnail { object-fit: cover; object-position: center top; }
 .site .collectionExplore {
   grid-column: 3; grid-row: 1; justify-self: start;
-  display: inline-flex; align-items: center; gap: 8px; min-height: 44px;
-  margin-inline: 12px clamp(13px, 2.2vw, 34px); padding: 9px 12px;
+  display: inline-grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; min-height: 64px;
+  justify-self: stretch; margin-inline: 8px clamp(14px, 1.8vw, 26px); padding: 10px 15px;
   border: 1px solid color-mix(in srgb, var(--collection-accent) 58%, transparent);
   border-radius: 7px; background: #181224bb; color: #fff4e9;
   font-size: 12px; font-weight: 650; letter-spacing: .025em; text-transform: uppercase;
 }
-.collectionExplore span, .collectionSubLinks a span { color: var(--collection-accent); }
+.collectionExploreLabel { text-align: center; line-height: 1.4; }
+.collectionExploreLabel b { display: block; font-weight: inherit; }
+.collectionExploreArrow, .collectionSubLinks a span { color: var(--collection-accent); }
 .site .collectionExplore:is(:hover, :focus-visible) { background: var(--collection-accent); color: #252035; }
-.collectionExplore:is(:hover, :focus-visible) span { color: inherit; }
+.collectionExplore:is(:hover, :focus-visible) .collectionExploreArrow { color: inherit; }
 .site .collectionSubLinks a:is(:hover, :focus-visible) { border-color: var(--collection-accent); }
 .site .collectionBannerCard a:focus-visible { outline: 2px solid var(--collection-accent); outline-offset: 3px; }
 .collectionBannerCard:focus-within { border-color: var(--collection-accent); }
@@ -1690,8 +1693,9 @@
   .collectionBannerCard::after { transition: transform .4s ease, opacity .4s ease; }
   .collectionThumbnail { transition: transform .75s cubic-bezier(.2,.65,.2,1); }
   .collectionExplore, .collectionSubLinks a { transition: background-color .25s ease, color .25s ease, border-color .25s ease; }
-  .collectionExplore span, .collectionSubLinks a span { transition: transform .25s ease; }
-  .collectionBannerCard a:is(:hover, :focus-visible) span { transform: translate(2px, -2px); }
+  .collectionExploreArrow, .collectionSubLinks a span { transition: transform .25s ease; }
+  .collectionExplore:is(:hover, :focus-visible) .collectionExploreArrow,
+  .collectionSubLinks a:is(:hover, :focus-visible) span { transform: translate(2px, -2px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .collectionBannerCard:hover { translate: none; }
@@ -1700,8 +1704,9 @@
 @media (max-width: 850px) {
   .collectionBannerCard { grid-template-columns: minmax(0, 1fr) minmax(0, 38%); }
   .collectionBannerMedia { grid-row: 1 / span 2; }
+  .collectionExploreLabel b { display: inline; }
   .collectionBannerContent { padding-bottom: 8px; align-self: end; }
-  .site .collectionExplore { grid-column: 1; grid-row: 2; margin: 0 0 14px clamp(16px, 3vw, 38px); }
+  .site .collectionExplore { grid-column: 1; grid-row: 2; justify-self: start; min-height: 44px; margin: 0 0 14px clamp(16px, 3vw, 38px); }
 }
 @media (max-width: 640px) {
   .collectionBanners { gap: 12px; }

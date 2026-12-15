@@ -7,7 +7,7 @@ import CollectionEntrance from "./CollectionEntrance";
 import styles from "./page.module.css";
 
 const designs = [
-  { slug: "dama", description: "Moda femenina para el día a día", priority: ["polos", "pantalones", "interiores", "vestidos"] },
+  { slug: "dama", description: "Estilo para cada ocasión.", priority: ["polos", "pantalones", "interiores", "vestidos"] },
   { slug: "varon", description: "Estilo casual y urbano", priority: ["polos", "pantalones", "interiores", "shorts"] },
   { slug: "nino", description: "Moda infantil para jugar y moverse", priority: ["polos", "pantalones", "shorts", "conjuntos"] },
   { slug: "nina", description: "Moda infantil con color y estilo", priority: ["polos", "vestidos", "conjuntos", "shorts"] },
@@ -37,7 +37,7 @@ export default async function CollectionBanners() {
         return (
           <article className={styles.collectionBannerCard} key={slug} data-category={slug}>
             <div className={styles.collectionBannerContent}>
-              <span className={styles.collectionNumber}>{String(index + 1).padStart(2, "0")}</span>
+              <span className={styles.collectionNumber}><strong>{String(index + 1).padStart(2, "0")}</strong> / Colección</span>
               <h3>{category.name}</h3>
               <p>{description}</p>
               {links.length > 0 && <nav className={styles.collectionSubLinks} aria-label={`Subcategorías de ${category.name}`}>
@@ -50,11 +50,12 @@ export default async function CollectionBanners() {
             </div>
             {photo && <div className={styles.collectionBannerMedia} aria-hidden="true">
               <Image className={styles.collectionThumbnail} src={photo} alt="" fill
-                sizes="(max-width: 640px) 38vw, (max-width: 1100px) 34vw, 420px"
+                sizes="(max-width: 640px) 38vw, (max-width: 1100px) 34vw, 460px"
                 unoptimized={!photo.startsWith("/") && !canOptimizeProductImage(photo)} />
             </div>}
             <Link className={styles.collectionExplore} href={href}>
-              Explorar {category.name} <span aria-hidden="true">↗</span>
+              <span className={styles.collectionExploreLabel}>Explorar <b>{category.name}</b></span>
+              <span className={styles.collectionExploreArrow} aria-hidden="true">↗</span>
             </Link>
           </article>
         );
