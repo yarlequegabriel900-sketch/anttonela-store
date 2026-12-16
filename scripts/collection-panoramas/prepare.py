@@ -85,16 +85,15 @@ class Catalog:
                 continue
             response = self.session.get(self.url + url.path, timeout=60, allow_redirects=False)
             if response.status_code == 200 and len(response.content) <= 10_000_000:
-                image = ImageOps.exif_transpose(Image.open(io.BytesIO(response.content))).convert("RGB")
+                image = ImageOps.exif_transpose(
+                    Image.open(io.BytesIO(response.content))
+                ).convert("RGB")
+
                 image.info["source_image_url"] = photo["image_url"]
                 yield image
-
-    def upload(self, product_id, desktop, mobile, replace=False, metadata=None):
+    def upload(self, product_id, desktop, mobile, replace=False):
         if self.worker_mode and replace:
             raise ValueError("El modo automatico no permite reemplazar escaparates.")
-        metadata = metadata or {}
-        if self.worker_mode and not metadata.get("source_image_url"):
-            raise ValueError("Faltan los metadatos de la foto original.")
         exists = self.session.get(self.url + "/rest/v1/collection_panoramas",
             params={"select": "*", "product_id": "eq." + product_id}, timeout=30)
         exists.raise_for_status()
@@ -156,14 +155,36 @@ class Catalog:
                 if len(response.json()) != 1:
                     raise ValueError("No se pudo confirmar el reemplazo.")
             else:
+                metadata_file = desktop.parent / "metadata.json"
+
+                if not metadata_file.is_file():
+                    raise ValueError("Faltan los metadatos de generacion IA.")
+
+                metadata = json.loads(
+                    metadata_file.read_text(encoding="utf-8")
+                )
+
+                if not metadata.get("source_image_url"):
+                    raise ValueError("Falta la URL de la fotografia original.")
+
                 response = self.session.post(
                     self.url + "/rest/v1/collection_panoramas",
-                    json={"product_id": product_id, "desktop_path": paths[0], "mobile_path": paths[1], "approved": False, "source_type": "studio_ai", "generated_at": metadata.get("generated_at"), "source_image_url": metadata.get("source_image_url")},
+                    json={
+                        "product_id": product_id,
+                        "desktop_path": paths[0],
+                        "mobile_path": paths[1],
+                        "approved": self.worker_mode,
+                        "enabled": True,
+                        "source_type": "studio_ai",
+                        "generated_at": metadata["generated_at"],
+                        "source_image_url": metadata["source_image_url"]
+                    },
                     timeout=30
                 )
+
                 response.raise_for_status()
         except Exception:
-            if uploaded and not replace and not self.worker_mode:
+            if uploaded and not replace:
                 try:
                     self.session.delete(self.url + "/storage/v1/object/collection-panoramas",
                         json={"prefixes": uploaded}, timeout=30).raise_for_status()
@@ -353,9 +374,7 @@ def main():
                 with Image.open(file) as image:
                     if image.size != expected or image.format != "WEBP" or file.stat().st_size > 2_500_000:
                         raise ValueError("Formato o tamaño inválido: " + str(file))
-            metadata_file = folder / "metadata.json"
-            metadata = json.loads(metadata_file.read_text(encoding="utf-8")) if metadata_file.is_file() else {}
-            success = catalog.upload(folder.name, desktop, mobile, replace=args.replace, metadata=metadata)
+            success = catalog.upload(folder.name, desktop, mobile, replace=args.replace)
             print(folder.name, ("reemplazado" if args.replace else "borrador subido") if success else "omitido")
             if success:
                 completed += 1
@@ -423,6 +442,7 @@ def main():
                 "source_image_url": original.info.get("source_image_url"),
                 "generated_at": datetime.now(timezone.utc).isoformat()
             }
+
             (folder / "metadata.json").write_text(
                 json.dumps(metadata, ensure_ascii=False, indent=2),
                 encoding="utf-8"

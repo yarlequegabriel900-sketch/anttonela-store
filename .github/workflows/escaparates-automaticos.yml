@@ -39,11 +39,16 @@ jobs:
         run: |
           python -m py_compile scripts/collection-panoramas/prepare.py
 
-      - name: Generar escaparates pendientes
+      - name: Generar escaparates con IA
         run: |
           python scripts/collection-panoramas/prepare.py generate --output panoramas-automaticos --limit 10
 
-      - name: Guardar resultados de revision
+      - name: Subir escaparates a Supabase
+        run: |
+          python scripts/collection-panoramas/prepare.py upload --output panoramas-automaticos --limit 10
+
+      - name: Guardar resultados
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: escaparates-generados
