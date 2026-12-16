@@ -95,8 +95,8 @@ export default async function EscaparatesPage({ searchParams }: {
             </>}
             <form action={uploadPanoramas} className="admin-form-grid">
               <input type="hidden" name="product_id" value={product.id} />
-              <label>Escritorio · 1920 × 430 <input required name="desktop" type="file" accept="image/*" /></label>
-              <label>Móvil · 780 × 600 <input required name="mobile" type="file" accept="image/*" /></label>
+              <label>Imagen maestra · 1920 × 1080 recomendado <input required name="master" type="file" accept="image/*" /></label>
+              <span>El sistema generará automáticamente escritorio 1920 × 430 y móvil 780 × 600.</span>
               <button className="admin-action-button">Guardar para revisión</button>
             </form>
           </details>;

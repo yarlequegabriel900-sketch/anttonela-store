@@ -18,6 +18,20 @@ async function panorama(value: FormDataEntryValue | null, width: number, height:
   return data;
 }
 
+async function masterPanoramas(value: FormDataEntryValue | null) {
+  if (!(value instanceof File) || !value.size || value.size > 15_000_000) {
+    throw new Error("Adjunta una imagen maestra de hasta 15 MB.");
+  }
+  const source = Buffer.from(await value.arrayBuffer());
+  const image = sharp(source, { limitInputPixels: 30_000_000 }).rotate();
+  const metadata = await image.metadata();
+  if (!metadata.width || !metadata.height) throw new Error("La imagen maestra no es válida.");
+  return [
+    await image.clone().resize(1920, 430, { fit: "cover", position: "centre" }).webp({ quality: 86 }).toBuffer(),
+    await image.clone().resize(780, 600, { fit: "cover", position: "centre" }).webp({ quality: 86 }).toBuffer(),
+  ] as const;
+}
+
 function refresh() {
   revalidateTag("collection-panoramas");
   revalidatePath("/");
@@ -105,7 +119,9 @@ export async function uploadPanoramas(form: FormData) {
     const { data: current, error: readError } = await supabase.from("collection_panoramas")
       .select("desktop_path").eq("product_id", id).maybeSingle();
     if (readError) throw new Error("No se pudo consultar el escaparate.");
-    const files = await Promise.all([panorama(form.get("desktop"), 1920, 430), panorama(form.get("mobile"), 780, 600)]);
+    const files = form.get("master") instanceof File && (form.get("master") as File).size
+      ? await masterPanoramas(form.get("master"))
+      : await Promise.all([panorama(form.get("desktop"), 1920, 430), panorama(form.get("mobile"), 780, 600)]);
     for (const [index, file] of files.entries()) {
       const { error } = await storage.upload(paths[index], file, { contentType: "image/webp", cacheControl: "31536000" });
       if (error) throw new Error("No se pudo almacenar la imagen.");
