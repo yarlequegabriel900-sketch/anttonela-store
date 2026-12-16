@@ -81,6 +81,8 @@ export default async function EscaparatesPage({ searchParams }: {
           </div>
         </div>
         <form id="panorama-batch" action={reviewPanoramas} className="admin-actions">
+          <input type="hidden" name="categoria" value={params.categoria ?? ""} />
+          <input type="hidden" name="estado" value={params.estado ?? ""} />
           <SeleccionarTodas />
           <button className="admin-action-button" name="operation" value="approve">Aprobar selección</button>
           <button className="admin-action-button" name="operation" value="reject">Volver a revisión</button>
@@ -88,6 +90,8 @@ export default async function EscaparatesPage({ searchParams }: {
           <button className="admin-action-button" name="operation" value="disable">Desactivar selección</button>
         </form>
         {reviewCodes.length > 0 && <form action={regeneratePanoramasBatch} className={styles.generate}>
+          <input type="hidden" name="categoria" value={params.categoria ?? ""} />
+          <input type="hidden" name="estado" value={params.estado ?? ""} />
           {reviewCodes.slice(0, 25).map(code => {
             const product = categoryProducts.find(item => item.code === code);
             return product ? <input key={product.id} type="hidden" name="regenerate_product_id" value={product.id} /> : null;
@@ -96,10 +100,14 @@ export default async function EscaparatesPage({ searchParams }: {
           <span>Regenera directamente los códigos mostrados en el aviso.</span>
         </form>}
         <form id="panorama-regenerate" action={regeneratePanoramasBatch} className={styles.generate}>
+          <input type="hidden" name="categoria" value={params.categoria ?? ""} />
+          <input type="hidden" name="estado" value={params.estado ?? ""} />
           <button className="admin-action-button">Regenerar selección</button>
           <span>Selecciona los códigos con un encuadre incorrecto. Máximo 25 por lote.</span>
         </form>
         <form id="panorama-generate" action={prepareExistingPanoramas} className={styles.generate}>
+          <input type="hidden" name="categoria" value={params.categoria ?? ""} />
+          <input type="hidden" name="estado" value={params.estado ?? ""} />
           <button className="admin-action-button">Preparar seleccionados</button>
           <span>Marca hasta 5 prendas sin panorámicas. Se guardarán para revisión.</span>
         </form>
@@ -114,6 +122,8 @@ export default async function EscaparatesPage({ searchParams }: {
               <label><input type="checkbox" form="panorama-regenerate" name="regenerate_product_id" value={product.id} /> Regenerar este código</label>
               <label><input type="checkbox" form="panorama-batch" name="products" value={image.desktop_path} /> Seleccionar para revisión por lotes</label>
               <form action={regeneratePanorama}>
+                <input type="hidden" name="categoria" value={params.categoria ?? ""} />
+                <input type="hidden" name="estado" value={params.estado ?? ""} />
                 <input type="hidden" name="product_id" value={product.id} />
                 <button className="admin-action-button">Regenerar automáticamente</button>
               </form>
@@ -130,6 +140,8 @@ export default async function EscaparatesPage({ searchParams }: {
             </>}
             <form action={uploadPanoramas} className="admin-form-grid">
               <input type="hidden" name="product_id" value={product.id} />
+              <input type="hidden" name="categoria" value={params.categoria ?? ""} />
+              <input type="hidden" name="estado" value={params.estado ?? ""} />
               <label>Imagen maestra · 1920 × 1080 recomendado <input required name="master" type="file" accept="image/*" /></label>
               <span>El sistema generará automáticamente escritorio 1920 × 430 y móvil 780 × 600.</span>
               <button className="admin-action-button">Guardar para revisión</button>

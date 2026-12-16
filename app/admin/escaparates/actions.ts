@@ -10,6 +10,15 @@ import { createAutomaticCollectionPanorama } from "@/utils/automatic-collection-
 const page = "/admin/escaparates";
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
+function returnTo(form: FormData, extra: Record<string, string>) {
+  const query = new URLSearchParams(extra);
+  for (const key of ["categoria", "estado"]) {
+    const value = String(form.get(key) ?? "");
+    if (value) query.set(key, value);
+  }
+  return page + "?" + query.toString();
+}
+
 async function panorama(value: FormDataEntryValue | null, width: number, height: number) {
   if (!(value instanceof File) || !value.size || value.size > 10_000_000) throw new Error("Adjunta ambas imágenes, de hasta 10 MB por archivo.");
   const { data, info } = await sharp(Buffer.from(await value.arrayBuffer()), { limitInputPixels: 15_000_000 })
@@ -41,7 +50,7 @@ function refresh() {
 export async function prepareExistingPanoramas(form: FormData) {
   const { supabase } = await requireAdmin();
   const ids = [...new Set(form.getAll("product_id").map(String).filter(id => uuid.test(id)))].slice(0, 5);
-  if (!ids.length) redirect(page + "?error=Selecciona+productos+pendientes");
+  if (!ids.length) redirect(returnTo(form, { error: "Selecciona productos pendientes" }));
   const counts = { created: 0, replaced: 0, existing: 0, unsupported: 0, error: 0 };
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (!base) redirect(page + "?error=Configuración+de+almacenamiento+no+disponible");
@@ -67,7 +76,7 @@ export async function prepareExistingPanoramas(form: FormData) {
     counts[result]++;
   }
   refresh();
-  redirect(page + "?" + new URLSearchParams({ preparados: String(counts.created), existentes: String(counts.existing),
+  redirect(returnTo(form, { preparados: String(counts.created), existentes: String(counts.existing),
     incompatibles: String(counts.unsupported), fallidos: String(counts.error) }));
 }
 
@@ -103,13 +112,13 @@ export async function regeneratePanorama(form: FormData) {
     ? await createAutomaticCollectionPanorama(supabase, id, sources.filter(source => source.ratio >= 0.62).map(source => source.buffer), true)
     : "unsupported";
   refresh();
-  redirect(page + "?" + new URLSearchParams(result === "replaced" ? { guardado: "1" } : { error: "No+se+encontró+una+foto+compatible" }));
+  redirect(returnTo(form, result === "replaced" ? { guardado: "1" } : { error: "No se encontró una foto compatible" }));
 }
 
 export async function regeneratePanoramasBatch(form: FormData) {
   const { supabase } = await requireAdmin();
   const ids = [...new Set(form.getAll("regenerate_product_id").map(String).filter(id => uuid.test(id)))].slice(0, 25);
-  if (!ids.length) redirect(page + "?error=Selecciona+los+códigos+que+quieres+regenerar");
+  if (!ids.length) redirect(returnTo(form, { error: "Selecciona los códigos que quieres regenerar" }));
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (!base) redirect(page + "?error=Configuración+de+almacenamiento+no+disponible");
   const origin = new URL(base).origin;
@@ -136,7 +145,7 @@ export async function regeneratePanoramasBatch(form: FormData) {
     if (result === "replaced" || result === "created") regenerated++; else failed++;
   }
   refresh();
-  redirect(page + "?" + new URLSearchParams({ regenerados: String(regenerated), fallidos: String(failed) }));
+  redirect(returnTo(form, { regenerados: String(regenerated), fallidos: String(failed) }));
 }
 
 export async function uploadPanoramas(form: FormData) {
@@ -169,7 +178,7 @@ export async function uploadPanoramas(form: FormData) {
     failure = error instanceof Error ? error.message : "Error al procesar los archivos.";
   }
   refresh();
-  redirect(page + "?" + new URLSearchParams(failure ? { error: failure } : { guardado: "1" }));
+  redirect(returnTo(form, failure ? { error: failure } : { guardado: "1" }));
 }
 
 export async function reviewPanoramas(form: FormData) {
@@ -181,9 +190,9 @@ export async function reviewPanoramas(form: FormData) {
   const operation = form.get("operation");
   const patch = operation === "approve" ? { approved: true } : operation === "reject" ? { approved: false }
     : operation === "enable" ? { enabled: true } : operation === "disable" ? { enabled: false } : null;
-  if (!paths.length || !patch) redirect(page + "?error=Selecciona+productos+y+una+acción");
+  if (!paths.length || !patch) redirect(returnTo(form, { error: "Selecciona productos y una acción" }));
   const { data, error } = await supabase.from("collection_panoramas").update(patch).in("desktop_path", paths).select("product_id");
   refresh();
-  redirect(page + (error ? "?error=No+se+pudo+actualizar+la+selección" : data?.length !== paths.length
-    ? "?error=Una+o+más+panorámicas+cambiaron.+Revisa+las+versiones+actuales." : "?guardado=1"));
+  redirect(returnTo(form, error ? { error: "No se pudo actualizar la selección" } : data?.length !== paths.length
+    ? { error: "Una o más panorámicas cambiaron. Revisa las versiones actuales." } : { guardado: "1" }));
 }
