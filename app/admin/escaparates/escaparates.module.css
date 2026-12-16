@@ -48,3 +48,23 @@
 .page :global(.admin-actions), .page :global(.admin-form-grid) { margin: 16px 0; }
 .page :global(.admin-form-grid) label { display: grid; gap: 8px; }
 .page :focus-visible { outline: 2px solid #f0cd93; outline-offset: 3px; }
+.loadingNotice {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20vh;
+  padding: 14px 18px;
+  border: 1px solid #8c714a;
+  border-radius: 8px;
+  background: #30271d;
+  color: #fff3e1;
+  font-weight: 600;
+}
+.loadingDot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #f0cd93;
+  animation: escaparatePulse 900ms ease-in-out infinite alternate;
+}
+@keyframes escaparatePulse { from { opacity: .35; } to { opacity: 1; } }
