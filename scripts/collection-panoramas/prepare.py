@@ -1,5 +1,6 @@
 """Prepare studio panoramas locally. Uploading drafts is a separate command."""
 import argparse
+from datetime import datetime, timezone
 import getpass
 import io
 import json
@@ -27,8 +28,14 @@ class Catalog:
             raise ValueError("La URL de Supabase debe usar HTTPS.")
         self.session = requests.Session()
         self.session.headers.update({"apikey": key})
-        email = input("Correo del administrador: ").strip()
-        password = getpass.getpass("Contraseña del administrador: ")
+        self.worker_mode = os.environ.get("PANORAMA_WORKER_MODE") == "1"
+
+        if self.worker_mode:
+            email = os.environ["PANORAMA_WORKER_EMAIL"]
+            password = os.environ["PANORAMA_WORKER_PASSWORD"]
+        else:
+            email = input("Correo del administrador: ").strip()
+            password = getpass.getpass("Contraseña del administrador: ")
         response = self.session.post(self.url + "/auth/v1/token?grant_type=password",
                                      json={"email": email, "password": password}, timeout=30)
         if not response.ok:
@@ -41,8 +48,17 @@ class Catalog:
         self.session.headers["Authorization"] = "Bearer " + response.json()["access_token"]
         check = self.session.post(self.url + "/rest/v1/rpc/is_admin", json={}, timeout=30)
         check.raise_for_status()
-        if check.json() is not True:
-            raise ValueError("Esta cuenta no tiene acceso administrativo.")
+        if self.worker_mode:
+            worker_id = response.json().get("user", {}).get("id")
+
+            if worker_id != "c023b45e-c50b-4f5e-9fac-72b3c8b35001":
+                raise ValueError("Cuenta técnica no autorizada.")
+
+            if check.json() is not False:
+                raise ValueError("La cuenta técnica no debe ser administradora.")
+        else:
+            if check.json() is not True:
+                raise ValueError("Esta cuenta no tiene acceso administrativo.")
 
     def rows(self, table, select, **filters):
         start = 0
@@ -69,14 +85,39 @@ class Catalog:
                 continue
             response = self.session.get(self.url + url.path, timeout=60, allow_redirects=False)
             if response.status_code == 200 and len(response.content) <= 10_000_000:
-                yield ImageOps.exif_transpose(Image.open(io.BytesIO(response.content))).convert("RGB")
+                image = ImageOps.exif_transpose(Image.open(io.BytesIO(response.content))).convert("RGB")
+                image.info["source_image_url"] = photo["image_url"]
+                yield image
 
-    def upload(self, product_id, desktop, mobile):
+    def upload(self, product_id, desktop, mobile, replace=False, metadata=None):
+        if self.worker_mode and replace:
+            raise ValueError("El modo automatico no permite reemplazar escaparates.")
+        metadata = metadata or {}
+        if self.worker_mode and not metadata.get("source_image_url"):
+            raise ValueError("Faltan los metadatos de la foto original.")
         exists = self.session.get(self.url + "/rest/v1/collection_panoramas",
-            params={"select": "product_id", "product_id": "eq." + product_id}, timeout=30)
+            params={"select": "*", "product_id": "eq." + product_id}, timeout=30)
         exists.raise_for_status()
-        if exists.json():
+        previous = exists.json()
+        if previous and not replace:
             return False
+        if replace and not previous:
+            return False
+
+        if replace and previous:
+            backup = Path("panoramas-backup.jsonl")
+            if backup.exists():
+                for line in backup.read_text(encoding="utf-8").splitlines():
+                    if not line.strip():
+                        continue
+                    entry = json.loads(line)
+                    if (
+                        entry["previous"]["product_id"] == product_id
+                        and previous[0]["desktop_path"] == entry["new_desktop_path"]
+                        and previous[0]["mobile_path"] == entry["new_mobile_path"]
+                    ):
+                        print(product_id, "ya actualizado")
+                        return False
         prefix = product_id + "/" + str(uuid.uuid4())
         paths = [prefix + "/desktop.webp", prefix + "/mobile.webp"]
         uploaded = []
@@ -86,11 +127,43 @@ class Catalog:
                     data=file.read_bytes(), headers={"Content-Type": "image/webp", "x-upsert": "false"}, timeout=60)
                 response.raise_for_status()
                 uploaded.append(path)
-            response = self.session.post(self.url + "/rest/v1/collection_panoramas",
-                json={"product_id": product_id, "desktop_path": paths[0], "mobile_path": paths[1], "approved": False}, timeout=30)
-            response.raise_for_status()
+            if previous:
+                backup = Path("panoramas-backup.jsonl")
+                with backup.open("a", encoding="utf-8") as log:
+                    log.write(json.dumps({
+                        "previous": previous[0],
+                        "new_desktop_path": paths[0],
+                        "new_mobile_path": paths[1]
+                    }) + "\n")
+                    log.flush()
+                    os.fsync(log.fileno())
+
+                response = self.session.patch(
+                    self.url + "/rest/v1/collection_panoramas",
+                    params={
+                        "product_id": "eq." + product_id,
+                        "desktop_path": "eq." + previous[0]["desktop_path"],
+                        "mobile_path": "eq." + previous[0]["mobile_path"]
+                    },
+                    json={
+                        "desktop_path": paths[0],
+                        "mobile_path": paths[1]
+                    },
+                    headers={"Prefer": "return=representation"},
+                    timeout=30
+                )
+                response.raise_for_status()
+                if len(response.json()) != 1:
+                    raise ValueError("No se pudo confirmar el reemplazo.")
+            else:
+                response = self.session.post(
+                    self.url + "/rest/v1/collection_panoramas",
+                    json={"product_id": product_id, "desktop_path": paths[0], "mobile_path": paths[1], "approved": False, "source_type": "studio_ai", "generated_at": metadata.get("generated_at"), "source_image_url": metadata.get("source_image_url")},
+                    timeout=30
+                )
+                response.raise_for_status()
         except Exception:
-            if uploaded:
+            if uploaded and not replace and not self.worker_mode:
                 try:
                     self.session.delete(self.url + "/storage/v1/object/collection-panoramas",
                         json={"prefixes": uploaded}, timeout=30).raise_for_status()
@@ -101,70 +174,137 @@ class Catalog:
 
 
 def studio_background():
-    """A seamless, softly lit studio backdrop without repeated objects or seams."""
+    """Fondo de estudio continuo para Anttonela."""
     import numpy as np
+
     y, x = np.mgrid[0:512, 0:2288].astype("float32")
     x /= 2287
     y /= 511
-    light = 24 * np.exp(-((x - 0.61) / 0.42) ** 2 - ((y - 0.36) / 0.75) ** 2)
-    floor = 1 / (1 + np.exp(-(y - 0.79) * 32))
-    edge = 9 * ((x - 0.54) ** 2 * 2 + (y - 0.42) ** 2)
+
+    light = 17 * np.exp(
+        -((x - 0.65) / 0.48) ** 2
+        -((y - 0.35) / 0.85) ** 2
+    )
+
+    edge = 5 * (
+        (x - 0.55) ** 2
+        + (y - 0.45) ** 2
+    )
+
     rng = np.random.default_rng(19)
-    grain = rng.normal(0, 0.65, x.shape)
-    base = np.array([187, 159, 134], dtype="float32")
-    pixels = base + (light - edge + grain)[..., None] - floor[..., None] * np.array([10, 12, 13])
-    return Image.fromarray(np.clip(pixels, 0, 255).astype("uint8"), "RGB")
+    grain = rng.normal(0, 0.35, x.shape)
 
+    base = np.array(
+        [222, 204, 185],
+        dtype="float32"
+    )
 
+    pixels = base + (light - edge + grain)[..., None]
+
+    return Image.fromarray(
+        np.clip(pixels, 0, 255).astype("uint8"),
+        "RGB"
+    )
 def compose_studio(original, background, segmentation, name=""):
-    """Keep the photographed foreground once, at its original proportions."""
+    """Composicion adaptable sin alterar la figura original."""
     from rembg import remove
     import numpy as np
     from scipy import ndimage
-    cutout = remove(original, session=segmentation).convert("RGBA")
+
+    cutout = remove(
+        original,
+        session=segmentation
+    ).convert("RGBA")
+
     alpha = np.asarray(cutout.getchannel("A"))
     labels, count = ndimage.label(alpha > 100)
+
     if not count or np.mean(alpha > 100) > 0.95:
         raise ValueError("No se pudo separar la prenda.")
+
     sizes = np.bincount(labels.ravel())
     sizes[0] = 0
+
     if sizes.max() < sizes.sum() * 0.45:
         raise ValueError("La foto contiene varios elementos separados.")
+
     main = labels == int(sizes.argmax())
-    # Keep nearby strands and details while excluding detached text and other panels.
+
     radius = max(3, round(min(original.size) * 0.025))
-    near = ndimage.maximum_filter(main, size=radius * 2 + 1)
+
+    near = ndimage.maximum_filter(
+        main,
+        size=radius * 2 + 1
+    )
+
     alpha = np.where(near, alpha, 0).astype("uint8")
     cutout.putalpha(Image.fromarray(alpha))
+
     bounds = cutout.getchannel("A").getbbox()
+
     if not bounds:
         raise ValueError("No se pudo separar la prenda.")
+
     cutout = cutout.crop(bounds)
-    normalized = unicodedata.normalize("NFD", name.lower())
-    normalized = "".join(c for c in normalized if unicodedata.category(c) != "Mn")
-    upper = re.search(r"\b(polo|polera|blusa|camisa|top|casaca|chompa|bividi)s?\b", normalized)
-    cropped = bool(upper and cutout.height > cutout.width * 1.55)
-    if cropped:
-        cutout = cutout.crop((0, 0, cutout.width, round(cutout.height * 0.68)))
-    scale = min((500 if cropped else 475) / cutout.height, 700 / cutout.width)
-    size = (max(1, round(cutout.width * scale)), max(1, round(cutout.height * scale)))
-    cutout = cutout.resize(size, Image.Resampling.LANCZOS)
-    canvas = background.copy().convert("RGBA")
-    left = round(2288 * 0.68 - cutout.width / 2)
-    top = (512 if cropped else 500) - cutout.height
-    if not cropped:
-        shadow = Image.new("RGBA", canvas.size)
-        draw = ImageDraw.Draw(shadow)
-        center = left + cutout.width / 2 + 12
-        draw.ellipse((center - cutout.width * 0.53, 491, center + cutout.width * 0.65, 505), fill=(62, 42, 29, 65))
-        canvas = Image.alpha_composite(canvas, shadow.filter(ImageFilter.GaussianBlur(7)))
-    canvas.alpha_composite(cutout, (left, top))
-    canvas = canvas.convert("RGB")
-    desktop = canvas.resize((1920, 430), Image.Resampling.LANCZOS)
-    center = left + cutout.width / 2
-    x = max(0, min(2288 - 666, round(center - 333)))
-    mobile = canvas.crop((x, 0, x + 666, 512)).resize((780, 600), Image.Resampling.LANCZOS)
+
+    def render(width, height, center_x, max_width, max_height):
+
+        canvas = background.resize(
+            (width, height),
+            Image.Resampling.LANCZOS
+        ).convert("RGBA")
+
+        scale = min(
+            max_height / cutout.height,
+            max_width / cutout.width
+        )
+
+        size = (
+            max(1, round(cutout.width * scale)),
+            max(1, round(cutout.height * scale))
+        )
+
+        subject = cutout.resize(
+            size,
+            Image.Resampling.LANCZOS
+        )
+
+        left = round(
+            width * center_x - subject.width / 2
+        )
+
+        left = max(
+            0,
+            min(width - subject.width, left)
+        )
+
+        top = height - subject.height
+
+        canvas.alpha_composite(
+            subject,
+            (left, top)
+        )
+
+        return canvas.convert("RGB")
+
+    desktop = render(
+        width=1920,
+        height=430,
+        center_x=0.69,
+        max_width=900,
+        max_height=415
+    )
+
+    mobile = render(
+        width=780,
+        height=600,
+        center_x=0.50,
+        max_width=740,
+        max_height=580
+    )
+
     return desktop, mobile
+
 
 
 def make_previews(output, products):
@@ -189,7 +329,11 @@ def main():
     parser.add_argument("--limit", type=int, help="Maximum products to generate for a pilot")
     parser.add_argument("--source", type=Path, help="Local photo for a pilot, without Supabase access")
     parser.add_argument("--name", default="", help="Product name for framing a local pilot")
+    parser.add_argument("--regenerate", action="store_true", help="Regenerar escaparates existentes localmente")
+    parser.add_argument("--replace", action="store_true")
     args = parser.parse_args()
+    if args.replace and args.command != "upload":
+        parser.error("--replace solo se usa con upload")
     if args.limit is not None and args.limit < 1:
         parser.error("--limit debe ser positivo")
     args.output.mkdir(parents=True, exist_ok=True)
@@ -198,7 +342,8 @@ def main():
     catalog = None if args.source else Catalog(args.env)
     if args.command == "upload":
         published = {p["id"] for p in catalog.rows("products", "id", status="eq.published")}
-        for folder in args.output.iterdir():
+        completed = 0
+        for folder in sorted(args.output.iterdir()):
             if not folder.is_dir() or not UUID.fullmatch(folder.name) or folder.name not in published:
                 continue
             desktop, mobile = folder / "desktop.webp", folder / "mobile.webp"
@@ -208,7 +353,14 @@ def main():
                 with Image.open(file) as image:
                     if image.size != expected or image.format != "WEBP" or file.stat().st_size > 2_500_000:
                         raise ValueError("Formato o tamaño inválido: " + str(file))
-            print(folder.name, "borrador subido" if catalog.upload(folder.name, desktop, mobile) else "ya existente")
+            metadata_file = folder / "metadata.json"
+            metadata = json.loads(metadata_file.read_text(encoding="utf-8")) if metadata_file.is_file() else {}
+            success = catalog.upload(folder.name, desktop, mobile, replace=args.replace, metadata=metadata)
+            print(folder.name, ("reemplazado" if args.replace else "borrador subido") if success else "omitido")
+            if success:
+                completed += 1
+            if args.limit and completed >= args.limit:
+                break
         return
     # Avoid Windows cache-path limits in optional matting dependencies.
     os.environ.setdefault("NUMBA_DISABLE_JIT", "1")
@@ -218,8 +370,21 @@ def main():
     if args.source:
         products = [{"id": "pilot", "code": "Prueba local", "name": args.name}]
     else:
-        existing = {r["product_id"] for r in catalog.rows("collection_panoramas", "product_id")}
-        products = [p for p in catalog.rows("products", "id,code,name,product_images(image_url,sort_order)", status="eq.published") if p["id"] not in existing]
+        existing = {
+            r["product_id"]
+            for r in catalog.rows("collection_panoramas", "product_id")
+        }
+
+        products = [
+            p for p in catalog.rows(
+                "products",
+                "id,code,name,product_images(image_url,sort_order)",
+                status="eq.published"
+            )
+            if args.regenerate or p["id"] not in existing
+        ]
+
+        print(f"Productos seleccionados: {len(products)}")
     if args.limit:
         products = products[:args.limit]
     if not products:
@@ -254,6 +419,14 @@ def main():
             folder.mkdir(exist_ok=True)
             desktop.save(folder / "desktop.webp", "WEBP", quality=86)
             mobile.save(folder / "mobile.webp", "WEBP", quality=86)
+            metadata = {
+                "source_image_url": original.info.get("source_image_url"),
+                "generated_at": datetime.now(timezone.utc).isoformat()
+            }
+            (folder / "metadata.json").write_text(
+                json.dumps(metadata, ensure_ascii=False, indent=2),
+                encoding="utf-8"
+            )
             print(f"{index}/{len(products)} {product.get('code', product_id)} preparado")
         except Exception as error:
             failures.append({"product_id": product_id, "code": product.get("code"), "error": type(error).__name__})

@@ -1,0 +1,52 @@
+name: Escaparates automaticos Anttonela
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: escaparates-anttonela
+  cancel-in-progress: false
+
+jobs:
+  generar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    env:
+      PANORAMA_WORKER_MODE: "1"
+      PANORAMA_WORKER_EMAIL: ${{ secrets.PANORAMA_WORKER_EMAIL }}
+      PANORAMA_WORKER_PASSWORD: ${{ secrets.PANORAMA_WORKER_PASSWORD }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r scripts/collection-panoramas/requirements.txt
+
+      - name: Verificar sintaxis
+        run: |
+          python -m py_compile scripts/collection-panoramas/prepare.py
+
+      - name: Generar escaparates pendientes
+        run: |
+          python scripts/collection-panoramas/prepare.py generate --output panoramas-automaticos --limit 10
+
+      - name: Guardar resultados de revision
+        uses: actions/upload-artifact@v4
+        with:
+          name: escaparates-generados
+          path: panoramas-automaticos/
+          if-no-files-found: ignore
+          retention-days: 3
