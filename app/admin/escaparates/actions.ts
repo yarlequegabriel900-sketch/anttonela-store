@@ -106,6 +106,39 @@ export async function regeneratePanorama(form: FormData) {
   redirect(page + "?" + new URLSearchParams(result === "replaced" ? { guardado: "1" } : { error: "No+se+encontró+una+foto+compatible" }));
 }
 
+export async function regeneratePanoramasBatch(form: FormData) {
+  const { supabase } = await requireAdmin();
+  const ids = [...new Set(form.getAll("regenerate_product_id").map(String).filter(id => uuid.test(id)))].slice(0, 25);
+  if (!ids.length) redirect(page + "?error=Selecciona+los+códigos+que+quieres+regenerar");
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!base) redirect(page + "?error=Configuración+de+almacenamiento+no+disponible");
+  const origin = new URL(base).origin;
+  let regenerated = 0;
+  let failed = 0;
+  for (const id of ids) {
+    const { data: product } = await supabase.from("products")
+      .select("id,product_images(image_url,sort_order)").eq("id", id).eq("status", "published").maybeSingle();
+    if (!product) { failed++; continue; }
+    const sources: Buffer[] = [];
+    const photos = [...(product.product_images ?? [])].sort((a, b) => a.sort_order - b.sort_order).slice(0, 5);
+    for (const photo of photos) {
+      try {
+        const url = new URL(photo.image_url, base);
+        const prefix = "/storage/v1/object/public/product-images/";
+        if (url.origin !== origin || !url.pathname.startsWith(prefix)) continue;
+        const path = decodeURIComponent(url.pathname.slice(prefix.length));
+        if (!path.startsWith(id + "/") || path.split("/").some(part => part === ".." || part === ".")) continue;
+        const { data, error } = await supabase.storage.from("product-images").download(path);
+        if (!error && data && data.size <= 10_000_000) sources.push(Buffer.from(await data.arrayBuffer()));
+      } catch { /* Ignorar una foto dañada y continuar con las demás. */ }
+    }
+    const result = sources.length ? await createAutomaticCollectionPanorama(supabase, id, sources, true) : "unsupported";
+    if (result === "replaced" || result === "created") regenerated++; else failed++;
+  }
+  refresh();
+  redirect(page + "?" + new URLSearchParams({ regenerados: String(regenerated), fallidos: String(failed) }));
+}
+
 export async function uploadPanoramas(form: FormData) {
   const { supabase } = await requireAdmin();
   const id = String(form.get("product_id"));
