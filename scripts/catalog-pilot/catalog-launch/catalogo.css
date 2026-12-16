@@ -183,3 +183,10 @@ h2 { margin-block: 4px 6px; overflow-wrap: anywhere; font-size: 1rem; line-heigh
 .stock-status--soldout { color: #ae3434; font-weight: 700; }
 .cotizacion-stock { margin-top: 5px; color: #20543d; font-size: .84rem; line-height: 1.35; }
 .card--agotado .foto img { opacity: .65; }
+/* Cotización: asesores solo dentro del diálogo, sin enlace libre. */
+.card .asesores { display: none !important; }
+#cotizacion .opciones-asesor .enviar-cotizacion {
+  min-height: 44px; width: 100%; border: 0; border-radius: 7px;
+  padding: 8px 12px; background: #20543d; color: #fff; font-weight: 650; cursor: pointer;
+}
+#cotizacion .opciones-asesor .enviar-cotizacion:disabled { opacity: .55; cursor: not-allowed; }
