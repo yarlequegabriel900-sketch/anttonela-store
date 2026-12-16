@@ -60,16 +60,26 @@ export default async function EscaparatesPage({ searchParams }: {
         {reviewCodes.length > 0 && <p className={styles.notice} role="status">
           Códigos en revisión: {reviewCodes.slice(0, 30).join(", ")}{reviewCodes.length > 30 ? ` · +${reviewCodes.length - 30} más` : ""}
         </p>}
-        <form className={styles.filters}>
-          <label>Categoría <select name="categoria" defaultValue={params.categoria ?? ""}><option value="">Todas</option>
-            {categories?.map(category => <option value={category.id} key={category.id}>{category.name}</option>)}
-          </select></label>
-          <label>Estado <select name="estado" defaultValue={params.estado ?? ""}>
-            <option value="">Todos</option><option value="pendiente">Sin panorámicas</option><option value="revision">En revisión</option>
-            <option value="aprobada">Aprobadas</option><option value="desactivada">Desactivadas</option>
-          </select></label>
-          <button className="admin-action-button">Filtrar</button>
-        </form>
+        <div className={styles.filters}>
+          <div className={styles.filterGroup}>
+            <span>Categoría</span>
+            <div className={styles.filterButtons}>
+              {[{ id: "", name: "Todas" }, ...(categories ?? [])].map(category => {
+                const href = "/admin/escaparates?" + new URLSearchParams({ ...(params.estado ? { estado: params.estado } : {}), ...(category.id ? { categoria: category.id } : {}) }).toString();
+                return <Link className={params.categoria === category.id ? styles.filterButtonActive : styles.filterButton} href={href} key={category.id || "all-categories"}>{category.name}</Link>;
+              })}
+            </div>
+          </div>
+          <div className={styles.filterGroup}>
+            <span>Estado</span>
+            <div className={styles.filterButtons}>
+              {[{ id: "", name: "Todos" }, { id: "pendiente", name: "Sin panorámicas" }, { id: "revision", name: "En revisión" }, { id: "aprobada", name: "Aprobadas" }, { id: "desactivada", name: "Desactivadas" }].map(status => {
+                const href = "/admin/escaparates?" + new URLSearchParams({ ...(params.categoria ? { categoria: params.categoria } : {}), ...(status.id ? { estado: status.id } : {}) }).toString();
+                return <Link className={params.estado === status.id ? styles.filterButtonActive : styles.filterButton} href={href} key={status.id || "all-statuses"}>{status.name}</Link>;
+              })}
+            </div>
+          </div>
+        </div>
         <form id="panorama-batch" action={reviewPanoramas} className="admin-actions">
           <SeleccionarTodas />
           <button className="admin-action-button" name="operation" value="approve">Aprobar selección</button>

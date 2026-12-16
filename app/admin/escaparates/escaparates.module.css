@@ -32,7 +32,24 @@
   border-radius: 10px;
   background: #231d16;
 }
-.filters, .generate { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; }
+.filters, .generate { display: flex; flex-wrap: wrap; align-items: stretch; gap: 18px; }
+.filterGroup { display: grid; gap: 8px; min-width: 240px; }
+.filterGroup > span { color: #fff3e1; font-weight: 700; }
+.filterButtons { display: flex; flex-wrap: wrap; gap: 8px; }
+.filterButton, .filterButtonActive {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 8px 12px;
+  border: 1px solid #705b40;
+  border-radius: 7px;
+  background: #18140f;
+  color: #e4d8c7;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+}
+.filterButton:hover, .filterButtonActive { background: #6d3c55; color: #fff; border-color: #f0cd93; }
 .filters label { display: grid; gap: 6px; }
 .page select, .page input[type="file"] {
   max-width: 100%;
