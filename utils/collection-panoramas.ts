@@ -10,16 +10,16 @@ export const getCollectionPanoramas = unstable_cache(async () => {
   const size = 500;
   for (let start = 0; ; start += size) {
     const { data } = await db.from("collection_panoramas")
-      .select("product_id, desktop_path, mobile_path, products!inner(category_id, created_at)")
+      .select("id, product_id, desktop_path, mobile_path, products!inner(category_id, created_at)")
       .eq("approved", true).eq("enabled", true).eq("products.status", "published")
       .order("product_id").range(start, start + size - 1)
-      .returns<{ product_id: string; desktop_path: string; mobile_path: string; products: { category_id: string; created_at: string } }[]>()
+      .returns<{ id: string; product_id: string; desktop_path: string; mobile_path: string; products: { category_id: string; created_at: string } }[]>()
       .throwOnError();
     rows.push(...(data ?? []));
     if (!data || data.length < size) break;
   }
   return rows.sort((a, b) => b.products.created_at.localeCompare(a.products.created_at)).map(row => ({
-    id: row.product_id, categoryId: row.products.category_id,
+    id: row.id, categoryId: row.products.category_id,
     desktop: db.storage.from(PANORAMA_BUCKET).getPublicUrl(row.desktop_path).data.publicUrl,
     mobile: db.storage.from(PANORAMA_BUCKET).getPublicUrl(row.mobile_path).data.publicUrl,
   }));

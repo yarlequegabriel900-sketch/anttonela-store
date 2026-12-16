@@ -6,7 +6,7 @@ import SeleccionarTodas from "./SeleccionarTodas";
 import styles from "./escaparates.module.css";
 import "../admin.css";
 
-type Panorama = { product_id: string; desktop_path: string; mobile_path: string; approved: boolean; enabled: boolean };
+type Panorama = { product_id: string; desktop_path: string; mobile_path: string; approved: boolean; enabled: boolean; updated_at: string };
 
 export default async function EscaparatesPage({ searchParams }: {
   searchParams: Promise<{ categoria?: string; estado?: string; error?: string; guardado?: string; preparados?: string; existentes?: string; incompatibles?: string; fallidos?: string }>;
@@ -17,9 +17,13 @@ export default async function EscaparatesPage({ searchParams }: {
     supabase.from("categories").select("id,name").eq("active", true).order("name"),
     supabase.from("products").select("id,code,name,category_id,product_images(image_url)")
       .eq("status", "published").order("created_at", { ascending: false }),
-    supabase.from("collection_panoramas").select("product_id,desktop_path,mobile_path,approved,enabled").returns<Panorama[]>(),
+    supabase.from("collection_panoramas").select("product_id,desktop_path,mobile_path,approved,enabled,updated_at").returns<Panorama[]>(),
   ]);
-  const byId = new Map((panoramas ?? []).map(photo => [photo.product_id, photo]));
+  const byId = new Map<string, Panorama>();
+  for (const photo of panoramas ?? []) {
+    const previous = byId.get(photo.product_id);
+    if (!previous || photo.updated_at > previous.updated_at) byId.set(photo.product_id, photo);
+  }
   const storage = supabase.storage.from(PANORAMA_BUCKET);
   const categoryProducts = (products ?? []).filter(product => !params.categoria || product.category_id === params.categoria);
   const ready = categoryProducts.filter(product => byId.has(product.id)).length;

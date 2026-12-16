@@ -116,9 +116,6 @@ export async function uploadPanoramas(form: FormData) {
   const uploaded: string[] = [];
   let failure = "";
   try {
-    const { data: current, error: readError } = await supabase.from("collection_panoramas")
-      .select("desktop_path").eq("product_id", id).maybeSingle();
-    if (readError) throw new Error("No se pudo consultar el escaparate.");
     const files = form.get("master") instanceof File && (form.get("master") as File).size
       ? await masterPanoramas(form.get("master"))
       : await Promise.all([panorama(form.get("desktop"), 1920, 430), panorama(form.get("mobile"), 780, 600)]);
@@ -127,15 +124,12 @@ export async function uploadPanoramas(form: FormData) {
       if (error) throw new Error("No se pudo almacenar la imagen.");
       uploaded.push(paths[index]);
     }
-    const update = {
+    const revision = {
       desktop_path: paths[0], mobile_path: paths[1],
       approved: false, updated_at: new Date().toISOString(),
     };
-    const table = supabase.from("collection_panoramas");
-    const { error, data } = await (current
-      ? table.update(update).eq("product_id", id).eq("desktop_path", current.desktop_path)
-      : table.insert({ product_id: id, ...update })
-    ).select("product_id");
+    const { error, data } = await supabase.from("collection_panoramas")
+      .insert({ product_id: id, ...revision }).select("id");
     if (error || data?.length !== 1) throw new Error("No se pudo guardar la revisión. Vuelve a abrir el producto e inténtalo otra vez.");
   } catch (error) {
     if (uploaded.length) await storage.remove(uploaded);

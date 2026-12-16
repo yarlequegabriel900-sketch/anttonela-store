@@ -68,10 +68,10 @@ export async function createAutomaticCollectionPanorama(supabase: SupabaseClient
   const bucket = supabase.storage.from(PANORAMA_BUCKET);
   const uploaded: string[] = [];
   try {
-    const { data: existing, error: lookupError } = await supabase.from("collection_panoramas")
-      .select("product_id,desktop_path,mobile_path").eq("product_id", productId).maybeSingle();
+    const { data: existing, error: lookupError } = replace
+      ? await supabase.from("collection_panoramas").select("id,desktop_path,mobile_path").eq("product_id", productId).order("updated_at", { ascending: false }).limit(1).maybeSingle()
+      : { data: null, error: null };
     if (lookupError) return "error" as const;
-    if (existing && !replace) return "existing" as const;
     let pair: Awaited<ReturnType<typeof prepareCollectionPanorama>> = null;
     for (const source of sources) {
       pair = await prepareCollectionPanorama(source, force);
@@ -88,7 +88,7 @@ export async function createAutomaticCollectionPanorama(supabase: SupabaseClient
       uploaded.push(paths[index]);
     }
     const result = existing
-      ? await supabase.from("collection_panoramas").update({ desktop_path: paths[0], mobile_path: paths[1], approved: false, updated_at: new Date().toISOString() }).eq("product_id", productId)
+      ? await supabase.from("collection_panoramas").update({ desktop_path: paths[0], mobile_path: paths[1], approved: false, updated_at: new Date().toISOString() }).eq("id", existing.id)
       : await supabase.from("collection_panoramas").insert({ product_id: productId, desktop_path: paths[0], mobile_path: paths[1], approved: false });
     const { error } = result;
     if (error) throw error;
@@ -113,8 +113,12 @@ export async function prepareAutomaticCollectionFromForm(supabase: SupabaseClien
     // Prefer the source that already resembles a banner. This avoids choosing
     // the first portrait photo when a later product photo has a wider, cleaner composition.
     sources.sort((a, b) => b.ratio - a.ratio);
-    const compatible = sources.filter(source => source.ratio >= 0.62).map(source => source.buffer);
-    await createAutomaticCollectionPanorama(supabase, productId, compatible);
+    // Do not discard portrait gallery photos here. The panorama renderer's
+    // forced cover fallback preserves them as their own slide instead of
+    // replacing the previous photo or silently skipping the upload.
+    const compatible = sources.map(source => source.buffer);
+    // Every newly uploaded gallery photo becomes its own collection slide.
+    for (const source of compatible) await createAutomaticCollectionPanorama(supabase, productId, [source]);
   } catch {
     console.warn("No se pudieron leer las fotos para el escaparate automático.");
   }
