@@ -2,3 +2,16 @@ node_modules
 
 .next/
 .env.local
+
+# Entorno local de panoramicas
+/.panorama-venv/
+/.panorama-models/
+
+/panoramas-pilot*/
+/panoramas-prepared/
+/panoramas-regenerated/
+__pycache__/
+
+/panoramas-backup.jsonl
+
+/panoramas-automaticos/
