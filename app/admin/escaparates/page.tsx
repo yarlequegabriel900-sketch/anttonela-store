@@ -87,6 +87,14 @@ export default async function EscaparatesPage({ searchParams }: {
           <button className="admin-action-button" name="operation" value="enable">Activar selección</button>
           <button className="admin-action-button" name="operation" value="disable">Desactivar selección</button>
         </form>
+        {reviewCodes.length > 0 && <form action={regeneratePanoramasBatch} className={styles.generate}>
+          {reviewCodes.slice(0, 25).map(code => {
+            const product = categoryProducts.find(item => item.code === code);
+            return product ? <input key={product.id} type="hidden" name="regenerate_product_id" value={product.id} /> : null;
+          })}
+          <button className="admin-action-button" type="submit">Regenerar códigos en revisión</button>
+          <span>Regenera directamente los códigos mostrados en el aviso.</span>
+        </form>}
         <form id="panorama-regenerate" action={regeneratePanoramasBatch} className={styles.generate}>
           <button className="admin-action-button">Regenerar selección</button>
           <span>Selecciona los códigos con un encuadre incorrecto. Máximo 25 por lote.</span>
