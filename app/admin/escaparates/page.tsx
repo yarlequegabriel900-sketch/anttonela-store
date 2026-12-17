@@ -122,7 +122,13 @@ export default async function EscaparatesPage({
   const pending = total - ready;
 
   const failed = categoryProducts.filter(product =>
-    jobByProduct.get(product.id)?.status === "failed"
+    jobByProduct.get(product.id)?.status === "failed" &&
+    !jobByProduct.get(product.id)?.error_message?.startsWith("REVISION_VISUAL:")
+  ).length;
+
+  const visualReview = categoryProducts.filter(product =>
+    jobByProduct.get(product.id)?.status === "failed" &&
+    jobByProduct.get(product.id)?.error_message?.startsWith("REVISION_VISUAL:")
   ).length;
 
   const failedCodes = categoryProducts
@@ -161,7 +167,12 @@ export default async function EscaparatesPage({
         return image && !image.enabled;
 
       case "error":
-        return jobByProduct.get(product.id)?.status === "failed";
+        return jobByProduct.get(product.id)?.status === "failed" &&
+          !jobByProduct.get(product.id)?.error_message?.startsWith("REVISION_VISUAL:");
+
+      case "revision-visual":
+        return jobByProduct.get(product.id)?.status === "failed" &&
+          jobByProduct.get(product.id)?.error_message?.startsWith("REVISION_VISUAL:");
 
       default:
         return true;
@@ -267,6 +278,11 @@ export default async function EscaparatesPage({
               <div className={`${styles.metric} ${styles.metricWarning}`}>
                 <span>Con error</span>
                 <strong>{failed}</strong>
+              </div>
+
+              <div className={`${styles.metric} ${styles.metricWarning}`}>
+                <span>Revisión visual</span>
+                <strong>{visualReview}</strong>
               </div>
 
             </section>
@@ -387,6 +403,7 @@ export default async function EscaparatesPage({
                     { id: "revision", name: "Sin publicar" },
                     { id: "desactivada", name: "Desactivados" },
                     { id: "error", name: "Con error" },
+                    { id: "revision-visual", name: "Revisión visual" },
                   ].map(status => (
                     <Link
                       key={status.id || "all-statuses"}
@@ -435,12 +452,16 @@ export default async function EscaparatesPage({
                 item => item.id === product.category_id
               );
 
+              const visualReview = job?.status === "failed" && job.error_message?.startsWith("REVISION_VISUAL:");
+
               const status = job?.status === "processing"
                 ? "Generando IA…"
                 : job?.status === "pending"
                   ? "En cola IA"
-                  : job?.status === "failed"
-                    ? "Error de generación"
+                  : visualReview
+                    ? "Revisión visual"
+                    : job?.status === "failed"
+                      ? "Error de generación"
                     : !image
                       ? "Pendiente"
                       : !image.enabled
@@ -528,7 +549,9 @@ export default async function EscaparatesPage({
 
                     {job?.status === "failed" && (
                       <p className={styles.notice} role="alert">
-                        {job.error_message || "La generación no terminó correctamente."}
+                        {visualReview
+                          ? (job.error_message?.replace("REVISION_VISUAL: ", "") || "Requiere revisión visual.")
+                          : (job.error_message || "La generación no terminó correctamente.")}
                       </p>
                     )}
 

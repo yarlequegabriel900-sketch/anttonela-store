@@ -46,6 +46,7 @@ def process_job(catalog, job, segmentation, background, output):
     pair = None
     source_url = None
 
+    quality_error = None
     for original in originals:
         try:
             pair = compose_studio(
@@ -58,11 +59,12 @@ def process_job(catalog, job, segmentation, background, output):
             source_url = original.info.get("source_image_url")
             break
 
-        except ValueError:
+        except ValueError as error:
+            quality_error = error
             continue
 
     if pair is None or not source_url:
-        raise ValueError("No hay fotografia compatible")
+        raise quality_error or ValueError("No hay fotografia compatible")
 
     revision = str(uuid.uuid4())
 
