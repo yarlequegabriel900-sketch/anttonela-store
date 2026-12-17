@@ -7,6 +7,7 @@ import { requireAdmin } from "@/utils/require-admin";
 import { PANORAMA_BUCKET } from "@/utils/collection-panoramas";
 import { createAutomaticCollectionPanorama } from "@/utils/automatic-collection-panoramas";
 import { enqueuePanoramaJob } from "@/utils/panorama-jobs";
+import { triggerPanoramaWorkflow } from "@/utils/trigger-panorama-workflow";
 const page = "/admin/escaparates";
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
@@ -266,4 +267,20 @@ export async function requestPanoramaRegeneration(form: FormData) {
       error: error instanceof Error ? error.message : "No se pudo solicitar la generacion",
     }));
   }
+}
+
+export async function requestPanoramaRegenerationBatch(form: FormData) {
+  const { supabase } = await requireAdmin();
+  const ids = [...new Set(form.getAll("regenerate_product_id").map(String).filter(id => uuid.test(id)))].slice(0, 25);
+  if (!ids.length) redirect(returnTo(form, { error: "Selecciona al menos un escaparate para regenerar" }));
+
+  const { error } = await supabase.from("panorama_jobs").insert(
+    ids.map(product_id => ({ product_id, operation: "regenerate", status: "pending" }))
+  );
+  if (error && error.code !== "23505") {
+    redirect(returnTo(form, { error: "No se pudieron crear las solicitudes de regeneración" }));
+  }
+  await triggerPanoramaWorkflow();
+  refresh();
+  redirect(returnTo(form, { guardado: "1" }));
 }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireAdmin } from "@/utils/require-admin";
 import { PANORAMA_BUCKET } from "@/utils/collection-panoramas";
-import { requestPanoramaRegeneration, togglePanoramaVisibility } from "./actions";
+import { requestPanoramaRegeneration, requestPanoramaRegenerationBatch, togglePanoramaVisibility } from "./actions";
 import styles from "./escaparates.module.css";
 import "../admin.css";
 
@@ -414,6 +414,14 @@ export default async function EscaparatesPage({
               Mostrando {visible.length} de {total} productos
             </p>
 
+            <form id="batch-regeneration" action={requestPanoramaRegenerationBatch} className={styles.productActions}>
+              <input type="hidden" name="categoria" value={params.categoria ?? ""} />
+              <input type="hidden" name="estado" value={params.estado ?? ""} />
+              <input type="hidden" name="q" value={params.q ?? ""} />
+              <button type="submit" className="admin-action-button">Regenerar seleccionados (máximo 25)</button>
+              <small>Marca los escaparates que se ven mal y regénéralos juntos.</small>
+            </form>
+
             {visible.map(product => {
 
               const image = byId.get(product.id);
@@ -476,6 +484,11 @@ export default async function EscaparatesPage({
                   </summary>
 
                   <div className={styles.productBody}>
+
+                    <label>
+                      <input type="checkbox" name="regenerate_product_id" value={product.id} form="batch-regeneration" />
+                      Seleccionar para regeneración visual
+                    </label>
 
                     <div className={styles.productMeta}>
 
