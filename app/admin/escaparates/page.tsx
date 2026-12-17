@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireAdmin } from "@/utils/require-admin";
 import { PANORAMA_BUCKET } from "@/utils/collection-panoramas";
-import { togglePanoramaVisibility } from "./actions";
+import { requestPanoramaRegeneration, togglePanoramaVisibility } from "./actions";
 import styles from "./escaparates.module.css";
 import "../admin.css";
 
@@ -17,12 +17,21 @@ type Panorama = {
   source_type: string;
 };
 
+type PanoramaJob = {
+  product_id: string;
+  operation: "generate" | "regenerate";
+  status: "pending" | "processing" | "completed" | "failed";
+  error_message: string | null;
+  updated_at: string;
+};
+
 type SearchParams = {
   categoria?: string;
   estado?: string;
   q?: string;
   error?: string;
   guardado?: string;
+  aviso?: string;
 };
 
 export default async function EscaparatesPage({
@@ -37,6 +46,7 @@ export default async function EscaparatesPage({
     { data: categories, error: categoryError },
     { data: products, error },
     { data: panoramas, error: panoramaError },
+    { data: jobs },
   ] = await Promise.all([
     supabase
       .from("categories")
@@ -57,9 +67,20 @@ export default async function EscaparatesPage({
       )
       .eq("source_type", "studio_ai")
       .returns<Panorama[]>(),
+    supabase
+      .from("panorama_jobs")
+      .select("product_id,operation,status,error_message,updated_at")
+      .in("status", ["pending", "processing", "failed"])
+      .order("updated_at", { ascending: false })
+      .returns<PanoramaJob[]>(),
   ]);
 
   const byId = new Map<string, Panorama>();
+  const jobByProduct = new Map<string, PanoramaJob>();
+
+  for (const job of jobs ?? []) {
+    if (!jobByProduct.has(job.product_id)) jobByProduct.set(job.product_id, job);
+  }
 
   for (const photo of panoramas ?? []) {
     const previous = byId.get(photo.product_id);
@@ -175,6 +196,12 @@ export default async function EscaparatesPage({
         {params.guardado && (
           <p className={styles.notice} role="status">
             Cambios guardados correctamente.
+          </p>
+        )}
+
+        {params.aviso && (
+          <p className={styles.notice} role="status">
+            {params.aviso}
           </p>
         )}
 
@@ -366,6 +393,7 @@ export default async function EscaparatesPage({
             {visible.map(product => {
 
               const image = byId.get(product.id);
+              const job = jobByProduct.get(product.id);
 
               const original =
                 image?.source_image_url ??
@@ -375,15 +403,23 @@ export default async function EscaparatesPage({
                 item => item.id === product.category_id
               );
 
-              const status = !image
-                ? "Pendiente"
-                : !image.enabled
-                  ? "Desactivado"
-                  : image.approved
-                    ? "Publicado"
-                    : "Sin publicar";
+              const status = job?.status === "processing"
+                ? "Generando IA…"
+                : job?.status === "pending"
+                  ? "En cola IA"
+                  : job?.status === "failed"
+                    ? "Error de generación"
+                    : !image
+                      ? "Pendiente"
+                      : !image.enabled
+                        ? "Desactivado"
+                        : image.approved
+                          ? "Publicado"
+                          : "Sin publicar";
 
-              const statusClass = !image
+              const statusClass = job?.status === "failed"
+                ? styles.statusInactive
+                : !image
                 ? styles.statusPending
                 : image.enabled && image.approved
                   ? styles.statusActive
@@ -452,6 +488,23 @@ export default async function EscaparatesPage({
                         escaparates generados mediante IA.
                       </p>
                     )}
+
+                    {job?.status === "failed" && (
+                      <p className={styles.notice} role="alert">
+                        {job.error_message || "La generación no terminó correctamente."}
+                      </p>
+                    )}
+
+                    <form action={requestPanoramaRegeneration} className={styles.productActions}>
+                      <input type="hidden" name="product_id" value={product.id} />
+                      <input type="hidden" name="categoria" value={params.categoria ?? ""} />
+                      <input type="hidden" name="estado" value={params.estado ?? ""} />
+                      <input type="hidden" name="q" value={params.q ?? ""} />
+                      <button type="submit" className="admin-action-button" disabled={job?.status === "pending" || job?.status === "processing"}>
+                        {image ? "Regenerar con IA" : "Solicitar generación IA"}
+                      </button>
+                      {job && <small>{job.status === "failed" ? "Puedes volver a intentarlo." : "Solicitud en proceso; la imagen actual se conserva."}</small>}
+                    </form>
 
                     {image && (
                       <>

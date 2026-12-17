@@ -6,13 +6,13 @@ import { redirect } from "next/navigation";
 import { requireAdmin } from "@/utils/require-admin";
 import { PANORAMA_BUCKET } from "@/utils/collection-panoramas";
 import { createAutomaticCollectionPanorama } from "@/utils/automatic-collection-panoramas";
-
+import { enqueuePanoramaJob } from "@/utils/panorama-jobs";
 const page = "/admin/escaparates";
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 function returnTo(form: FormData, extra: Record<string, string>) {
   const query = new URLSearchParams(extra);
-  for (const key of ["categoria", "estado"]) {
+  for (const key of ["categoria", "estado", "q"]) {
     const value = String(form.get(key) ?? "");
     if (value) query.set(key, value);
   }
@@ -222,4 +222,48 @@ export async function togglePanoramaVisibility(form: FormData) {
       ? { error: "No se pudo actualizar la visibilidad" }
       : { guardado: "1" }
   ));
+}
+export async function requestPanoramaRegeneration(form: FormData) {
+  const { supabase } = await requireAdmin();
+
+  const productId = String(form.get("product_id") ?? "");
+
+  if (!uuid.test(productId)) {
+    redirect(returnTo(form, {
+      error: "Producto invalido"
+    }));
+  }
+
+  const { data: panoramas, error: lookupError } = await supabase
+    .from("collection_panoramas")
+    .select("id")
+    .eq("product_id", productId)
+    .eq("source_type", "studio_ai")
+    .order("updated_at", { ascending: false })
+    .limit(1);
+
+  if (lookupError) {
+    redirect(returnTo(form, {
+      error: "No se pudo consultar el escaparate"
+    }));
+  }
+
+  try {
+    const result = await enqueuePanoramaJob(
+      supabase,
+      productId,
+      panoramas?.length ? "regenerate" : "generate",
+    );
+    if (!result.created) {
+      redirect(returnTo(form, { error: "Este producto ya tiene una solicitud activa" }));
+    }
+    refresh();
+    redirect(returnTo(form, result.dispatched
+      ? { guardado: "1" }
+      : { guardado: "1", aviso: "Solicitud creada; se procesará en el siguiente ciclo automático." }));
+  } catch (error) {
+    redirect(returnTo(form, {
+      error: error instanceof Error ? error.message : "No se pudo solicitar la generacion",
+    }));
+  }
 }

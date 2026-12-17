@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { prepareUploadedProductPhotos } from "@/utils/prepare-uploaded-product-photos";
 import { refreshPublicCatalog } from "@/utils/refresh-pilot-catalog";
 import { validateProductClassification } from "../product-classification";
+import { enqueuePanoramaJob } from "@/utils/panorama-jobs";
 export async function crearProducto(formData: FormData) {
   const { supabase } = await requireAdmin();
   
@@ -102,6 +103,10 @@ const stock_units = stockItem.units;
     throw new Error(`Error al guardar imagen: ${imageError.message}`);
   }
 }
+
+  // The database trigger remains the source of truth. This idempotent
+  // fallback also wakes the worker immediately when the trigger is unavailable.
+  await enqueuePanoramaJob(supabase, product.id, "generate");
 
   revalidatePath("/admin/escaparates");
   revalidatePath("/catalogo");
