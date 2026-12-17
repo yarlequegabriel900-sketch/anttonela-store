@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireAdmin } from "@/utils/require-admin";
 import { PANORAMA_BUCKET } from "@/utils/collection-panoramas";
-import { requestPanoramaRegeneration, requestPanoramaRegenerationBatch, togglePanoramaVisibility } from "./actions";
+import { auditExistingPanoramas, requestPanoramaRegeneration, requestPanoramaRegenerationBatch, togglePanoramaVisibility } from "./actions";
 import styles from "./escaparates.module.css";
 import "../admin.css";
 
@@ -32,6 +32,7 @@ type SearchParams = {
   error?: string;
   guardado?: string;
   aviso?: string;
+  auditados?: string;
 };
 
 export default async function EscaparatesPage({
@@ -225,6 +226,12 @@ export default async function EscaparatesPage({
         {params.aviso && (
           <p className={styles.notice} role="status">
             {params.aviso}
+          </p>
+        )}
+
+        {params.auditados && (
+          <p className={styles.notice} role="status">
+            Auditoría terminada: {params.auditados} escaparates marcados para revisión visual.
           </p>
         )}
 
@@ -437,6 +444,14 @@ export default async function EscaparatesPage({
               <input type="hidden" name="q" value={params.q ?? ""} />
               <button type="submit" className="admin-action-button">Regenerar seleccionados (máximo 25)</button>
               <small>Marca los escaparates que se ven mal y regénéralos juntos.</small>
+            </form>
+
+            <form action={auditExistingPanoramas} className={styles.productActions}>
+              <input type="hidden" name="categoria" value={params.categoria ?? ""} />
+              <input type="hidden" name="estado" value={params.estado ?? ""} />
+              <input type="hidden" name="q" value={params.q ?? ""} />
+              <button type="submit" className="admin-action-button">Auditar escaparates existentes</button>
+              <small>Revisa las imágenes actuales sin reemplazarlas.</small>
             </form>
 
             {visible.map(product => {

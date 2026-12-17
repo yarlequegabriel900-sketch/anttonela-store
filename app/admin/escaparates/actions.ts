@@ -284,3 +284,38 @@ export async function requestPanoramaRegenerationBatch(form: FormData) {
   refresh();
   redirect(returnTo(form, { guardado: "1" }));
 }
+
+export async function auditExistingPanoramas(form: FormData) {
+  const { supabase } = await requireAdmin();
+  const { data: panoramas, error } = await supabase
+    .from("collection_panoramas")
+    .select("product_id,desktop_path")
+    .eq("source_type", "studio_ai");
+  if (error) redirect(returnTo(form, { error: "No se pudieron revisar los escaparates existentes" }));
+
+  const bucket = supabase.storage.from(PANORAMA_BUCKET);
+  let marked = 0;
+  for (const panorama of panoramas ?? []) {
+    try {
+      const { data: file, error: downloadError } = await bucket.download(panorama.desktop_path);
+      if (downloadError || !file) continue;
+      const { data, info } = await sharp(Buffer.from(await file.arrayBuffer()))
+        .resize(192, 43, { fit: "fill" }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+      let pale = 0;
+      for (let index = 0; index < data.length; index += info.channels) {
+        if (data[index] > 242 && data[index + 1] > 242 && data[index + 2] > 242) pale++;
+      }
+      const ratio = pale / (info.width * info.height);
+      if (ratio < 0.035) continue;
+      const { error: jobError } = await supabase.from("panorama_jobs").insert({
+        product_id: panorama.product_id,
+        operation: "regenerate",
+        status: "failed",
+        error_message: "REVISION_VISUAL: se detectaron espacios blancos anómalos en el escaparate",
+      });
+      if (!jobError || jobError.code === "23505") marked++;
+    } catch { /* Una imagen dañada no debe detener la auditoría completa. */ }
+  }
+  refresh();
+  redirect(returnTo(form, { auditados: String(marked) }));
+}
