@@ -121,6 +121,15 @@ export default async function EscaparatesPage({
 
   const pending = total - ready;
 
+  const failed = categoryProducts.filter(product =>
+    jobByProduct.get(product.id)?.status === "failed"
+  ).length;
+
+  const failedCodes = categoryProducts
+    .filter(product => jobByProduct.get(product.id)?.status === "failed")
+    .map(product => product.code)
+    .slice(0, 25);
+
   const coverage = total > 0
     ? Math.round((ready / total) * 100)
     : 0;
@@ -150,6 +159,9 @@ export default async function EscaparatesPage({
 
       case "desactivada":
         return image && !image.enabled;
+
+      case "error":
+        return jobByProduct.get(product.id)?.status === "failed";
 
       default:
         return true;
@@ -205,6 +217,12 @@ export default async function EscaparatesPage({
           </p>
         )}
 
+        {failedCodes.length > 0 && (
+          <p className={styles.notice} role="alert">
+            Códigos con error de generación: {failedCodes.join(", ")}
+          </p>
+        )}
+
         {error || panoramaError || categoryError ? (
           <div className={styles.notice} role="alert">
             {missingMigration
@@ -244,6 +262,11 @@ export default async function EscaparatesPage({
               <div className={styles.metric}>
                 <span>Sin publicar</span>
                 <strong>{unpublished}</strong>
+              </div>
+
+              <div className={`${styles.metric} ${styles.metricWarning}`}>
+                <span>Con error</span>
+                <strong>{failed}</strong>
               </div>
 
             </section>
@@ -363,6 +386,7 @@ export default async function EscaparatesPage({
                     { id: "pendiente", name: "Pendientes" },
                     { id: "revision", name: "Sin publicar" },
                     { id: "desactivada", name: "Desactivados" },
+                    { id: "error", name: "Con error" },
                   ].map(status => (
                     <Link
                       key={status.id || "all-statuses"}
