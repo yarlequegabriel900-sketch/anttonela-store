@@ -5,8 +5,6 @@ import { revalidatePath } from "next/cache";
 import { prepareUploadedProductPhotos } from "@/utils/prepare-uploaded-product-photos";
 import { refreshPublicCatalog } from "@/utils/refresh-pilot-catalog";
 import { validateProductClassification } from "../product-classification";
-import { prepareAutomaticCollectionFromForm } from "@/utils/automatic-collection-panoramas";
-
 export async function crearProducto(formData: FormData) {
   const { supabase } = await requireAdmin();
   
@@ -104,7 +102,7 @@ const stock_units = stockItem.units;
     throw new Error(`Error al guardar imagen: ${imageError.message}`);
   }
 }
-  await prepareAutomaticCollectionFromForm(supabase, product.id, formData);
+
   revalidatePath("/admin/escaparates");
   revalidatePath("/catalogo");
   revalidatePath("/admin");

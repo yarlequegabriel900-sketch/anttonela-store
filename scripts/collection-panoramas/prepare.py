@@ -94,12 +94,27 @@ class Catalog:
     def upload(self, product_id, desktop, mobile, replace=False):
         if self.worker_mode and replace:
             raise ValueError("El modo automatico no permite reemplazar escaparates.")
-        exists = self.session.get(self.url + "/rest/v1/collection_panoramas",
-            params={"select": "*", "product_id": "eq." + product_id}, timeout=30)
+
+        filters = {
+            "select": "*",
+            "product_id": "eq." + product_id
+        }
+
+        if self.worker_mode:
+            filters["source_type"] = "eq.studio_ai"
+
+        exists = self.session.get(
+            self.url + "/rest/v1/collection_panoramas",
+            params=filters,
+            timeout=30
+        )
+
         exists.raise_for_status()
         previous = exists.json()
+
         if previous and not replace:
             return False
+
         if replace and not previous:
             return False
 
@@ -375,7 +390,16 @@ def main():
                     if image.size != expected or image.format != "WEBP" or file.stat().st_size > 2_500_000:
                         raise ValueError("Formato o tamaño inválido: " + str(file))
             success = catalog.upload(folder.name, desktop, mobile, replace=args.replace)
-            print(folder.name, ("reemplazado" if args.replace else "borrador subido") if success else "omitido")
+            if success:
+                message = (
+                    "reemplazado" if args.replace
+                    else "publicado automaticamente" if catalog.worker_mode
+                    else "borrador subido"
+                )
+            else:
+                message = "omitido"
+
+            print(folder.name, message)
             if success:
                 completed += 1
             if args.limit and completed >= args.limit:
@@ -387,11 +411,21 @@ def main():
     root = Path(__file__).resolve().parents[2]
     os.environ.setdefault("U2NET_HOME", str(root / ".panorama-models" / "u2"))
     if args.source:
-        products = [{"id": "pilot", "code": "Prueba local", "name": args.name}]
+        products = [
+            {
+                "id": "pilot",
+                "code": "Prueba local",
+                "name": args.name
+            }
+        ]
     else:
         existing = {
             r["product_id"]
-            for r in catalog.rows("collection_panoramas", "product_id")
+            for r in catalog.rows(
+                "collection_panoramas",
+                "product_id",
+                source_type="eq.studio_ai"
+            )
         }
 
         products = [
@@ -400,7 +434,10 @@ def main():
                 "id,code,name,product_images(image_url,sort_order)",
                 status="eq.published"
             )
-            if args.regenerate or p["id"] not in existing
+            if (
+                (args.regenerate and not catalog.worker_mode)
+                or p["id"] not in existing
+            )
         ]
 
         print(f"Productos seleccionados: {len(products)}")

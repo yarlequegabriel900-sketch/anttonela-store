@@ -116,7 +116,6 @@ export async function actualizarProducto(formData: FormData) {
     }
   }
 
-  if (status === "published") await prepareAutomaticCollectionFromForm(supabase, id, formData);
   revalidatePath("/admin/escaparates");
   revalidatePath("/producto/" + id);
   revalidatePath("/");

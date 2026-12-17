@@ -196,3 +196,30 @@ export async function reviewPanoramas(form: FormData) {
   redirect(returnTo(form, error ? { error: "No se pudo actualizar la selección" } : data?.length !== paths.length
     ? { error: "Una o más panorámicas cambiaron. Revisa las versiones actuales." } : { guardado: "1" }));
 }
+export async function togglePanoramaVisibility(form: FormData) {
+  const { supabase } = await requireAdmin();
+
+  const productId = String(form.get("product_id") ?? "");
+  const enabled = form.get("enabled") === "true";
+
+  if (!uuid.test(productId)) {
+    redirect(returnTo(form, {
+      error: "Producto inválido"
+    }));
+  }
+
+  const { data, error } = await supabase
+    .from("collection_panoramas")
+    .update({ enabled })
+    .eq("product_id", productId)
+    .eq("source_type", "studio_ai")
+    .select("product_id");
+
+  refresh();
+
+  redirect(returnTo(form,
+    error || data?.length !== 1
+      ? { error: "No se pudo actualizar la visibilidad" }
+      : { guardado: "1" }
+  ));
+}
