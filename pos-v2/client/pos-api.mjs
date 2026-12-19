@@ -28,6 +28,10 @@ export function crearClientePOS({
     }
 
     return {
+        obtenerTokenRealtime() {
+            return solicitar("/api/pos-v2-realtime",{});
+        },
+
         listarCatalogo() {
             return solicitar("/api/pos-v2/catalogo/listar",{});
         },

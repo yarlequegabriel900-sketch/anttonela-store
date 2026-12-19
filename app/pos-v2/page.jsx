@@ -1,4 +1,5 @@
 "use client";
+import {conectarInventarioRealtime} from "../../pos-v2/client/realtime.mjs";
 import {imprimirVentaAutomatica} from "../../pos-v2/printing/auto-print.mjs";
 import AccesoPOS from "../../pos-v2/client/AccesoPOS";
 import HistorialAdminPOS from "../../pos-v2/client/HistorialAdminPOS";
@@ -98,11 +99,11 @@ setRevisionCatalogo(n=>n+1);
 
         actualizar();
 
-        const intervalo=setInterval(actualizar,30000);
+        const desconectar=conectarInventarioRealtime(clienteAPI,actualizar,setEstadoCatalogo);
 
         return ()=>{
             activo=false;
-            clearInterval(intervalo);
+            desconectar();
         };
 
     },[clienteAPI]);
