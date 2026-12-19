@@ -1,4 +1,5 @@
 "use client";
+import HistorialPOS from "./HistorialPOS";
 
 import { useState, useRef } from "react";
 import { crearClientePOS } from "../../pos-v2/client/pos-api.mjs";
@@ -10,6 +11,9 @@ export default function CajaPOS() {
     const [codigo,setCodigo] = useState("");
     // POS_DISENO_EMPRESARIAL_V1
     const [catalogoVisible,setCatalogoVisible] = useState(true);
+    const [historialVisible,setHistorialVisible] = useState(false);
+    const [clienteHistorial,setClienteHistorial] = useState(null);
+    // POS_HISTORIAL_INTEGRADO_V1
     const [categoria,setCategoria] = useState("Todos");
 
     const catalogoPiloto = [
@@ -236,6 +240,26 @@ export default function CajaPOS() {
             </header>
 
             <div className="barra">
+    <button
+        type="button"
+        onClick={async()=>{
+            try {
+                setClienteHistorial(await api());
+                setHistorialVisible(true);
+            } catch(e) {
+                alert(e.message);
+            }
+        }}
+    >
+        HISTORIAL DE VENTAS
+    </button>
+
+    {historialVisible && clienteHistorial && (
+        <HistorialPOS
+            cliente={clienteHistorial}
+            onCerrar={()=>setHistorialVisible(false)}
+        />
+    )}
     <span>CAJA 01 | ENTORNO PILOTO</span>
     <button onClick={()=>setCatalogoVisible(v=>!v)}>
         {catalogoVisible?"CAJA RAPIDA":"MOSTRAR CATALOGO"}
