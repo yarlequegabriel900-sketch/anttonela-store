@@ -1,184 +1,216 @@
 "use client";
 
-import { useState, useRef } from "react";
-import { crearSesionPOS } from "./session.mjs";
+import {useState,useRef} from "react";
+import {crearSesionPOS} from "./session.mjs";
+import {crearClientePOS} from "./pos-api.mjs";
 
-export default function AccesoPOS({ children }) {
+export default function AccesoPOS({children}) {
 
-    const sesion = useRef(null);
+    const [usuario,setUsuario] = useState(null);
+    const [modo,setModo] = useState("CAJA");
+    const [caja,setCaja] = useState("CAJA-1");
+    const [password,setPassword] = useState("");
+    const [error,setError] = useState("");
+    const [ocupado,setOcupado] = useState(false);
 
-    const [usuario, setUsuario] = useState(null);
-    const [email, setEmail] = useState("");
-    const [password, setPassword] = useState("");
-    const [visible, setVisible] = useState(false);
-    const [ocupado, setOcupado] = useState(false);
-    const [error, setError] = useState("");
+    const api = useRef(null);
+    const token = useRef(null);
+    const sesionAdmin = useRef(null);
 
     async function ingresar(e) {
         e.preventDefault();
 
-        if (ocupado) return;
+        if(ocupado) return;
 
         setOcupado(true);
         setError("");
 
         try {
-            if (!sesion.current) {
-                sesion.current = crearSesionPOS({
-                    url: process.env.NEXT_PUBLIC_SUPABASE_URL,
-                    anonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+            if(modo === "ADMIN") {
+
+                sesionAdmin.current = crearSesionPOS({
+                    url:process.env.NEXT_PUBLIC_SUPABASE_URL,
+                    anonKey:process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
                 });
+
+                const u = await sesionAdmin.current.ingresar(
+                    "yarlequegabriel900@gmail.com",
+                    password
+                );
+
+                if(u.rol !== "ADMIN") {
+                    await sesionAdmin.current.salir();
+                    throw new Error("Acceso administrativo rechazado");
+                }
+
+                api.current = sesionAdmin.current.obtenerAPI();
+                setUsuario(u);
+
+            } else {
+
+                const r = await fetch("/api/pos-v2-acceso",{
+                    method:"POST",
+                    cache:"no-store",
+                    headers:{"Content-Type":"application/json"},
+                    body:JSON.stringify({caja,password})
+                });
+
+                const datos = await r.json();
+
+                if(!r.ok || !datos.ok || !datos.token) {
+                    throw new Error(
+                        datos.mensaje || "Acceso no autorizado"
+                    );
+                }
+
+                token.current = datos.token;
+
+                api.current = crearClientePOS({
+                    fetchImpl:(url,opciones={})=>{
+                        if(!token.current) {
+                            throw new Error("Sesion cerrada");
+                        }
+
+                        const headers = new Headers(opciones.headers);
+
+                        headers.set(
+                            "Authorization",
+                            "Bearer "+token.current
+                        );
+
+                        return fetch(url,{
+                            ...opciones,
+                            headers,
+                            cache:"no-store"
+                        });
+                    }
+                });
+
+                setUsuario(datos.usuario);
             }
 
-            const cuenta = await sesion.current.ingresar(
-                email,
-                password
-            );
-
-            setUsuario(cuenta);
-
-        } catch (e) {
-            setError(e.message || "No se pudo iniciar sesion");
+        } catch(e) {
+            token.current = null;
+            api.current = null;
+            setError(e.message || "No se pudo ingresar");
         } finally {
             setPassword("");
-            setVisible(false);
             setOcupado(false);
         }
     }
 
     async function salir() {
-        const anterior = sesion.current;
-
-        sesion.current = null;
+        token.current = null;
+        api.current = null;
         setUsuario(null);
         setPassword("");
-        setEmail("");
-        setVisible(false);
         setError("");
+        setModo("CAJA");
 
-        try {
-            await anterior?.salir();
-        } catch {
-            setError("Sesion local cerrada. Revocacion remota pendiente.");
+        const admin = sesionAdmin.current;
+        sesionAdmin.current = null;
+
+        if(admin) {
+            try {
+                await admin.salir();
+            } catch {}
         }
     }
 
-    if (usuario) {
+    if(usuario && api.current) {
         return (
-            <div>
-                <header style={{
+            <>
+                <div style={{
                     display:"flex",
-                    alignItems:"center",
                     justifyContent:"space-between",
-                    flexWrap:"wrap",
-                    gap:12,
-                    padding:"12px 20px",
-                    background:"#242124",
+                    alignItems:"center",
+                    padding:"10px 20px",
+                    background:"#172033",
                     color:"#fff"
                 }}>
-                    <strong>PRENDAS ANTTONELA | CAJA</strong>
-
-                    <span>
-                        {usuario.vendedor} | {usuario.rol}
-                    </span>
+                    <strong>
+                        PRENDAS ANTTONELA | {usuario.vendedor}
+                    </strong>
 
                     <button onClick={salir}>
                         Cerrar sesion
                     </button>
-                </header>
+                </div>
 
-                {typeof children === "function"
-                    ? children({
-                        usuario,
-                        api:sesion.current.obtenerAPI()
-                    })
-                    : children}
-            </div>
+                {children({
+                    usuario,
+                    api:api.current
+                })}
+            </>
         );
     }
-
-    const campo = {
-        width:"100%",
-        padding:"13px",
-        border:"1px solid #d7cbd0",
-        borderRadius:8,
-        boxSizing:"border-box",
-        fontSize:16
-    };
 
     return (
         <main style={{
             minHeight:"100vh",
             display:"grid",
             placeItems:"center",
-            background:"#f5edf0",
+            background:"#eef1f5",
             padding:20,
-            fontFamily:"Arial, sans-serif"
+            fontFamily:"Arial,sans-serif"
         }}>
             <form onSubmit={ingresar} style={{
                 width:"100%",
-                maxWidth:400,
+                maxWidth:420,
                 background:"#fff",
-                padding:32,
-                borderRadius:18,
-                boxSizing:"border-box",
-                boxShadow:"0 12px 40px #00000015"
+                padding:30,
+                borderRadius:14,
+                boxShadow:"0 8px 30px #0002",
+                color:"#172033"
             }}>
-                <h1 style={{
-                    textAlign:"center",
-                    color:"#8e3858",
-                    fontSize:25
-                }}>
+                <h1 style={{textAlign:"center"}}>
                     PRENDAS ANTTONELA
                 </h1>
 
-                <p style={{
-                    textAlign:"center",
-                    color:"#555",
-                    marginBottom:28
-                }}>
-                    Sistema de caja | POS V2
+                <p style={{textAlign:"center"}}>
+                    {modo === "CAJA"
+                        ? "Sistema de caja"
+                        : "Acceso administrativo"}
                 </p>
 
-                <label htmlFor="pos-email">
-                    Usuario
-                </label>
+                {modo === "CAJA" && (
+                    <select
+                        value={caja}
+                        onChange={e=>setCaja(e.target.value)}
+                        style={{
+                            width:"100%",
+                            padding:14,
+                            marginBottom:15
+                        }}
+                    >
+                        <option value="CAJA-1">CAJA 1</option>
+                        <option value="CAJA-2">CAJA 2</option>
+                        <option value="CAJA-3">CAJA 3</option>
+                    </select>
+                )}
 
                 <input
-                    id="pos-email"
-                    type="email"
-                    value={email}
-                    onChange={e=>setEmail(e.target.value)}
-                    required
-                    autoComplete="off"
-                    style={{...campo,margin:"8px 0 18px"}}
-                />
-
-                <label htmlFor="pos-password">
-                    Contrasena
-                </label>
-
-                <input
-                    id="pos-password"
-                    type={visible ? "text" : "password"}
+                    type="password"
                     value={password}
                     onChange={e=>setPassword(e.target.value)}
-                    required
+                    placeholder={
+                        modo === "CAJA"
+                        ? "Password de caja"
+                        : "Password del administrador"
+                    }
                     autoComplete="off"
-                    style={{...campo,margin:"8px 0"}}
+                    maxLength={128}
+                    required
+                    style={{
+                        width:"100%",
+                        padding:14,
+                        boxSizing:"border-box",
+                        marginBottom:15
+                    }}
                 />
 
-                <label style={{display:"block",marginBottom:18}}>
-                    <input
-                        type="checkbox"
-                        checked={visible}
-                        onChange={e=>setVisible(e.target.checked)}
-                    />
-                    {" "}Mostrar contrasena
-                </label>
-
                 {error && (
-                    <p role="alert" style={{color:"#b42318"}}>
+                    <p role="alert" style={{color:"#b91c1c"}}>
                         {error}
                     </p>
                 )}
@@ -189,26 +221,37 @@ export default function AccesoPOS({ children }) {
                     style={{
                         width:"100%",
                         padding:15,
-                        border:0,
-                        borderRadius:8,
-                        background:"#8e3858",
+                        background:"#172033",
                         color:"#fff",
-                        fontWeight:"bold",
-                        fontSize:16,
-                        cursor:ocupado ? "wait" : "pointer"
+                        border:0,
+                        borderRadius:7,
+                        fontWeight:"bold"
                     }}
                 >
-                    {ocupado ? "VERIFICANDO..." : "INGRESAR A CAJA"}
+                    {ocupado ? "Verificando..." : "INGRESAR"}
                 </button>
 
-                <p style={{
-                    textAlign:"center",
-                    color:"#777",
-                    fontSize:12,
-                    marginTop:22
-                }}>
-                    Acceso exclusivo para personal autorizado
-                </p>
+                <button
+                    type="button"
+                    disabled={ocupado}
+                    onClick={()=>{
+                        setModo(modo==="CAJA"?"ADMIN":"CAJA");
+                        setPassword("");
+                        setError("");
+                    }}
+                    style={{
+                        width:"100%",
+                        marginTop:20,
+                        padding:12,
+                        background:"transparent",
+                        border:"1px solid #ddd",
+                        borderRadius:7
+                    }}
+                >
+                    {modo==="CAJA"
+                        ? "Historial - Administrador"
+                        : "Volver a caja"}
+                </button>
             </form>
         </main>
     );
