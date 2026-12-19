@@ -1,4 +1,5 @@
 "use client";
+import {imprimirVentaAutomatica} from "../../pos-v2/printing/auto-print.mjs";
 import HistorialPOS from "./HistorialPOS";
 
 import { useState, useRef } from "react";
@@ -171,6 +172,32 @@ export default function CajaPOS() {
 
             setVenta(r);
             setMensaje("VENTA CONFIRMADA: "+r.numero);
+
+            if (
+                window.localStorage.getItem(
+                    "ANTTONELA_EPSON_AUTO"
+                ) === "1"
+            ) {
+                void imprimirVentaAutomatica(r)
+                    .then(resultado=>{
+                        if(!resultado.omitida) {
+                            console.info(
+                                "EPSON OK",r.numero
+                            );
+                        }
+                    })
+                    .catch(error=>{
+                        console.error(
+                            "EPSON:",r.numero,error.message
+                        );
+
+                        window.alert(
+                            "Venta registrada: "+r.numero+
+                            "\nImpresion no confirmada."+
+                            "\nVerifique la impresora antes de reimprimir desde el historial."
+                        );
+                    });
+            }
 
         } catch(e) {
 
