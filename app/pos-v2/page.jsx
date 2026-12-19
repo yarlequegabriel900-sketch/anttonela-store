@@ -1,13 +1,25 @@
 "use client";
 import {imprimirVentaAutomatica} from "../../pos-v2/printing/auto-print.mjs";
-import HistorialPOS from "./HistorialPOS";
+import AccesoPOS from "../../pos-v2/client/AccesoPOS";
+import HistorialAdminPOS from "../../pos-v2/client/HistorialAdminPOS";
 
 import { useState, useRef } from "react";
-import { crearClientePOS } from "../../pos-v2/client/pos-api.mjs";
-import { createBrowserClient } from "@supabase/ssr";
-import { crearClientePOSAutenticado } from "../../pos-v2/client/authenticated-client.mjs";
 
 export default function CajaPOS() {
+    return (
+        <AccesoPOS>
+            {({usuario,api}) => (
+                <CajaPOSAutenticada
+                    key={usuario.id}
+                    usuario={usuario}
+                    clienteAPI={api}
+                />
+            )}
+        </AccesoPOS>
+    );
+}
+
+function CajaPOSAutenticada({usuario,clienteAPI}) {
 
     const [codigo,setCodigo] = useState("");
     // POS_DISENO_EMPRESARIAL_V1
@@ -201,22 +213,7 @@ const versionEsperaV2 = useRef(0);
     )/100;
 
     function api() {
-
-        // POS_LOCAL_PILOTO
-        if (
-            process.env.NODE_ENV === "development" &&
-            window.location.hostname === "127.0.0.1" &&
-            window.location.port === "3106"
-        ) {
-            return crearClientePOS({fetchImpl:(url,opts)=>fetch(url.replace("/api/pos-v2/","/api/pos-v2-piloto/"),opts)});
-        }
-
-        const supabase = createBrowserClient(
-            process.env.NEXT_PUBLIC_SUPABASE_URL,
-            process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
-        );
-
-        return crearClientePOSAutenticado({supabase});
+        return clienteAPI;
     }
 
     async function agregar(e,codigoDirecto) {
@@ -535,7 +532,7 @@ const versionEsperaV2 = useRef(0);
             VENTAS EN ESPERA
         </button>
     </div>
-    <button
+    {usuario.rol === "ADMIN" && (<button
         type="button"
         onClick={async()=>{
             try {
@@ -547,14 +544,19 @@ const versionEsperaV2 = useRef(0);
         }}
     >
         HISTORIAL DE VENTAS
-    </button>
+    </button>)}
 
-    {historialVisible && clienteHistorial && (
-        <HistorialPOS
-            cliente={clienteHistorial}
-            onCerrar={()=>setHistorialVisible(false)}
+    {usuario.rol === "ADMIN" && historialVisible && clienteHistorial && (
+    <section>
+        <button onClick={()=>setHistorialVisible(false)}>
+            CERRAR HISTORIAL
+        </button>
+        <HistorialAdminPOS
+            usuario={usuario}
+            api={clienteHistorial}
         />
-    )}
+    </section>
+)}
     <span>CAJA 01 | ENTORNO PILOTO</span>
     <button onClick={()=>setCatalogoVisible(v=>!v)}>
         {catalogoVisible?"CAJA RAPIDA":"MOSTRAR CATALOGO"}
