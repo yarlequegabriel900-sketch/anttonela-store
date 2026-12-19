@@ -54,9 +54,15 @@ export function crearCatalogoMemoria(){
                 throw new Error("Precio invalido");
             }
 
+            const stock = p.stock == null ||
+                String(p.stock).trim() === ""
+                ? null : Number(p.stock);
+
             const producto=Object.freeze({
                 ...p,
-                codigo
+                codigo,
+                stock:Number.isSafeInteger(stock) && stock>=0
+                    ? stock : null
             });
 
             nuevo.set(codigo,producto);

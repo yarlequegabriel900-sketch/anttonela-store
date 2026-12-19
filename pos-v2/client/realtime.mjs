@@ -8,6 +8,7 @@ export function conectarInventarioRealtime(api,actualizar,estado) {
     let reintento;
     let debounce;
     let conectando = false;
+    let conectado = false;
 
     function cambio() {
         if (!activo) return;
@@ -19,6 +20,7 @@ export function conectarInventarioRealtime(api,actualizar,estado) {
 
     function recuperar() {
         if (!activo || reintento) return;
+        conectado = false;
         estado("Realtime: reconectando");
         reintento = setTimeout(()=>{
             reintento = null;
@@ -76,6 +78,7 @@ export function conectarInventarioRealtime(api,actualizar,estado) {
                 if (!activo) return;
 
                 if (status === "SUBSCRIBED") {
+                    conectado = true;
                     clearTimeout(reintento);
                     reintento = null;
                     estado("Realtime conectado");
@@ -99,10 +102,23 @@ export function conectarInventarioRealtime(api,actualizar,estado) {
     const alVolver = ()=>{
         if (activo) {
             cambio();
-            if (!canal) conectar();
+            if (!conectado) recuperar();
         }
     };
 
+    const alDesconectar = ()=>{
+        conectado = false;
+        estado("Sin conexion: stock pendiente");
+    };
+
+    const alMostrar = ()=>{
+        if (document.visibilityState === "visible") {
+            alVolver();
+        }
+    };
+
+    window.addEventListener("offline",alDesconectar);
+    document.addEventListener("visibilitychange",alMostrar);
     window.addEventListener("online",alVolver);
     conectar();
 
@@ -111,6 +127,8 @@ export function conectarInventarioRealtime(api,actualizar,estado) {
         clearTimeout(debounce);
         clearTimeout(reintento);
         clearInterval(renovacion);
+        window.removeEventListener("offline",alDesconectar);
+        document.removeEventListener("visibilitychange",alMostrar);
         window.removeEventListener("online",alVolver);
         if (supabase) supabase.removeAllChannels();
     };

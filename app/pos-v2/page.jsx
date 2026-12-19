@@ -694,7 +694,7 @@ const versionEsperaV2 = useRef(0);
                 ? "Precio manual"
                 : "S/ "+dinero(p.precioSugerido)}
         </small>
-        <small>Stock: {p.stock}</small>
+        <small>Stock: {p.stock ?? "Pendiente"}</small>
                     </button>
                 ))
             }
@@ -768,7 +768,7 @@ const versionEsperaV2 = useRef(0);
                                 <tr key={p.codigo}>
                                     <td>{p.codigo}</td>
                                     <td>{p.descripcion}</td>
-                                    <td>{p.stock}</td>
+                                    <td>{p.stock ?? "Pendiente"}</td>
                                     <td>
                                         <input
                                             type="number"

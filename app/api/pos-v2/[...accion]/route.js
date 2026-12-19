@@ -52,13 +52,34 @@ const pilotoLectura =
                         throw new Error("Inventario provisional no disponible");
                     }
 
+                    const normalizar = valor =>
+                        String(valor ?? "").trim().toUpperCase();
+
+                    const vistos = new Set();
                     const stocks = new Map(
-                        consulta.rows.map(p=>[p.codigo,p.stock])
+                        consulta.rows.map(p=>{
+                            const codigo = normalizar(p.codigo);
+                            const stock = p.stock === null ||
+                                p.stock === undefined ||
+                                String(p.stock).trim() === ""
+                                ? null : Number(p.stock);
+
+                            if (!codigo || vistos.has(codigo)) {
+                                throw new Error("Codigo de stock invalido");
+                            }
+
+                            vistos.add(codigo);
+                            return [
+                                codigo,
+                                Number.isSafeInteger(stock) && stock >= 0
+                                    ? stock : null
+                            ];
+                        })
                     );
 
                     const actualizar = p => ({
                         ...p,
-                        stock:stocks.get(p.codigo) ?? null
+                        stock:stocks.get(normalizar(p.codigo)) ?? null
                     });
 
                     if (Array.isArray(resultado.productos)) {
