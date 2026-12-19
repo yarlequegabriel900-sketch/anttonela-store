@@ -101,6 +101,45 @@ export function crearServicioERP(db){
                     return r.rows[0].resultado;
                 }
 
+                                case "inventario_provisional": {
+
+                    if(typeof datos.captured_at !== "string" ||
+                       !Number.isFinite(Date.parse(datos.captured_at)) ||
+                       !Array.isArray(datos.inventario) ||
+                       datos.inventario.length < 1 ||
+                       datos.inventario.length > 10000){
+                        throw new Error("Captura invalida");
+                    }
+
+                    const codigos = new Set();
+
+                    for(const p of datos.inventario){
+
+                        if(!p ||
+                           typeof p.code !== "string" ||
+                           !/^[A-Z0-9_-]{1,80}$/.test(p.code) ||
+                           !Number.isSafeInteger(p.stock) ||
+                           p.stock < 0 ||
+                           p.stock > 2147483647 ||
+                           codigos.has(p.code)){
+                            throw new Error("Inventario invalido");
+                        }
+
+                        codigos.add(p.code);
+                    }
+
+                    const r = await db.query(`
+                        SELECT pos_v2.refresh_inventory_shadow(
+                            $1::timestamptz,$2::jsonb
+                        ) AS resultado
+                    `,[
+                        datos.captured_at,
+                        JSON.stringify(datos.inventario)
+                    ]);
+
+                    return r.rows[0].resultado;
+                }
+
                 case "movimiento": {
 
                     if(typeof datos.event_id!=="string" ||
