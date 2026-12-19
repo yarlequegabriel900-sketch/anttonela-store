@@ -76,7 +76,7 @@ export function obtenerAccesoServidor() {
         db:obtenerBasePOS(),
         hash:process.env.POS_V2_CASHIER_PASSWORD_HASH,
         secreto:process.env.POS_V2_SESSION_SECRET,
-        habilitado:process.env.POS_V2_ENABLED === "true"
+        habilitado:process.env.POS_V2_ENABLED === "true" || process.env.POS_V2_ACCESS_TEST === "true"
     });
 }
 

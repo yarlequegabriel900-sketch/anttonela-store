@@ -14,7 +14,7 @@ function respuesta(datos,status=200) {
 
 export async function POST(request) {
 
-    if (process.env.POS_V2_ENABLED !== "true") {
+    if (process.env.POS_V2_ENABLED !== "true" && process.env.POS_V2_ACCESS_TEST !== "true") {
         return respuesta({ok:false,mensaje:"POS no habilitado"},503);
     }
 
