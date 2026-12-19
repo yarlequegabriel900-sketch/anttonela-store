@@ -37,6 +37,156 @@ export default function CajaPOS() {
     });
 
     const operacion = useRef(null);
+const versionEsperaV2 = useRef(0);
+
+    function limpiarEsperaV2() {
+        setProductos([]);
+        setCliente("");
+        setDocumento("");
+        setTipo("DNI");
+        setCodigo("");
+        setPagos({efectivo:0,yape:0,plin:0,otros:0});
+        setVenta(null);
+        setIncierto(false);
+        operacion.current = null;
+        versionEsperaV2.current = 0;
+    }
+
+    async function guardarVentaEsperaV2() {
+
+        if (bloqueo.current || ocupado || incierto || venta) return;
+
+        if (!productos.length) {
+            setMensaje("No hay productos para guardar.");
+            return;
+        }
+
+        bloqueo.current = true;
+        setOcupado(true);
+
+        try {
+
+            operacion.current ||= crypto.randomUUID();
+
+            const r = await api().guardarEspera({
+                idOperacion:operacion.current,
+                etiqueta:cliente || "CLIENTE GENERAL",
+                version:versionEsperaV2.current,
+                datos:{productos,cliente,documento,tipo,pagos}
+            });
+
+            if (!r.ok || !r.idBorrador) {
+                throw new Error("Guardado no confirmado");
+            }
+
+            limpiarEsperaV2();
+            setMensaje("VENTA GUARDADA EN ESPERA");
+
+        } catch(e) {
+            setMensaje("No se pudo guardar: "+e.message);
+        } finally {
+            bloqueo.current = false;
+            setOcupado(false);
+        }
+    }
+
+    const [panelEsperaV2,setPanelEsperaV2] = useState(false);
+    const [listaEsperaV2,setListaEsperaV2] = useState([]);
+    const [errorEsperaV2,setErrorEsperaV2] = useState("");
+
+    async function abrirVentasEsperaV2() {
+        if (bloqueo.current || ocupado || incierto) return;
+
+        bloqueo.current = true;
+        setOcupado(true);
+        setErrorEsperaV2("");
+
+        try {
+            const r = await api().listarEspera();
+            setListaEsperaV2(r.carritos || []);
+            setPanelEsperaV2(true);
+        } catch(e) {
+            setMensaje("Error: "+e.message);
+        } finally {
+            bloqueo.current = false;
+            setOcupado(false);
+        }
+    }
+
+    async function recuperarEsperaV2(elegido) {
+        if (bloqueo.current || ocupado || incierto) return;
+
+        if (productos.length || venta || operacion.current) {
+            setErrorEsperaV2("Finalice o guarde la venta actual primero.");
+            return;
+        }
+
+        bloqueo.current = true;
+        setOcupado(true);
+        setErrorEsperaV2("");
+
+        try {
+            const r = await api().recuperarEspera(elegido.idBorrador);
+            const d = r.datos;
+
+            if (!Array.isArray(d?.productos)) {
+                throw new Error("Carrito invalido");
+            }
+
+            setProductos(d.productos);
+            setCliente(d.cliente || "");
+            setDocumento(d.documento || "");
+            setTipo(d.tipo || "DNI");
+            setPagos({
+                efectivo:0,yape:0,plin:0,otros:0,
+                ...d.pagos
+            });
+
+            operacion.current = r.idOperacion;
+            versionEsperaV2.current = r.version;
+
+            setPanelEsperaV2(false);
+            setMensaje("VENTA RECUPERADA");
+
+        } catch(e) {
+            setErrorEsperaV2(e.message);
+        } finally {
+            bloqueo.current = false;
+            setOcupado(false);
+        }
+    }
+
+    async function eliminarEsperaV2(elegido) {
+        if (bloqueo.current || ocupado || incierto) return;
+
+        if (operacion.current === elegido.idOperacion) {
+            setErrorEsperaV2("Este carrito esta abierto en la caja.");
+            return;
+        }
+
+        if (!window.confirm("Eliminar esta venta pendiente?")) return;
+
+        bloqueo.current = true;
+        setOcupado(true);
+        setErrorEsperaV2("");
+
+        try {
+            await api().eliminarEspera(
+                elegido.idBorrador,elegido.version
+            );
+
+            setListaEsperaV2(prev =>
+                prev.filter(c=>c.idBorrador!==elegido.idBorrador)
+            );
+
+        } catch(e) {
+            setErrorEsperaV2(e.message);
+        } finally {
+            bloqueo.current = false;
+            setOcupado(false);
+        }
+    }
+
     const bloqueo = useRef(false);
     const entrada = useRef(null);
 
@@ -255,18 +405,136 @@ export default function CajaPOS() {
         setIncierto(false);
         setMensaje("");
         operacion.current = null;
+        versionEsperaV2.current = 0;
     }
 
     const bloqueado = ocupado || incierto || Boolean(venta);
 
     return (
         <main className="pos">
+{panelEsperaV2 && (
+    <div style={{
+        position:"fixed",inset:0,zIndex:9999,
+        background:"rgba(15,23,42,.70)",
+        display:"flex",alignItems:"center",
+        justifyContent:"center",padding:20
+    }}>
+        <section role="dialog" aria-modal="true"
+            aria-label="Ventas en espera"
+            style={{
+                background:"#fff",width:"min(950px,100%)",
+                borderRadius:16,padding:20,
+                maxHeight:"85vh",overflow:"auto",
+                boxShadow:"0 20px 60px #0004"
+            }}>
+
+            <div style={{
+                background:"#111827",color:"#fff",
+                padding:18,borderRadius:10,
+                display:"flex",justifyContent:"space-between",
+                alignItems:"center",gap:12
+            }}>
+                <strong>VENTAS EN ESPERA</strong>
+
+                <button type="button"
+                    disabled={ocupado}
+                    onClick={()=>setPanelEsperaV2(false)}
+                    style={{
+                        background:"#2563eb",color:"#fff",
+                        padding:12,borderRadius:8
+                    }}>
+                    CERRAR
+                </button>
+            </div>
+
+            <div style={{
+                background:"#e2e8f0",padding:14,
+                borderRadius:8,margin:"16px 0",
+                fontWeight:700
+            }}>
+                CARRITOS PENDIENTES: {listaEsperaV2.length}
+            </div>
+
+            {errorEsperaV2 && (
+                <p style={{color:"#b91c1c",fontWeight:700}}>
+                    {errorEsperaV2}
+                </p>
+            )}
+
+            {!listaEsperaV2.length && (
+                <p style={{padding:25,textAlign:"center"}}>
+                    No hay ventas pendientes.
+                </p>
+            )}
+
+            {listaEsperaV2.map(c=>(
+                <div key={c.idBorrador} style={{
+                    display:"flex",flexWrap:"wrap",
+                    justifyContent:"space-between",
+                    alignItems:"center",gap:12,
+                    padding:16,marginBottom:10,
+                    border:"1px solid #e2e8f0",
+                    borderRadius:10,background:"#f8fafc"
+                }}>
+                    <div>
+                        <strong>{c.etiqueta}</strong>
+                        <div style={{fontSize:12,color:"#64748b"}}>
+                            {c.idOperacion}
+                        </div>
+                    </div>
+
+                    <div style={{display:"flex",gap:10}}>
+                        <button type="button"
+                            disabled={ocupado}
+                            onClick={()=>recuperarEsperaV2(c)}
+                            style={{
+                                background:"#059669",color:"#fff",
+                                padding:14,borderRadius:8,
+                                fontWeight:700
+                            }}>
+                            RECUPERAR
+                        </button>
+
+                        <button type="button"
+                            disabled={ocupado}
+                            onClick={()=>eliminarEsperaV2(c)}
+                            style={{
+                                background:"#dc2626",color:"#fff",
+                                padding:14,borderRadius:8,
+                                fontWeight:700
+                            }}>
+                            ELIMINAR
+                        </button>
+                    </div>
+                </div>
+            ))}
+        </section>
+    </div>
+)}
             <header>
                 <h1>PRENDAS ANTTONELA</h1>
                 <span>TIENDA FISICA | POS 2.0 | PILOTO</span>
             </header>
 
             <div className="barra">
+    <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+        <button
+            type="button"
+            disabled={ocupado || incierto || !!venta || !productos.length}
+            onClick={guardarVentaEsperaV2}
+            style={{background:"#d97706",color:"white",padding:"12px",borderRadius:8,fontWeight:700}}
+        >
+            GUARDAR EN ESPERA
+        </button>
+        <button
+            type="button"
+            disabled={ocupado || incierto}
+            onClick={abrirVentasEsperaV2}
+            style={{background:"#253b91",color:"white",padding:"12px",borderRadius:8,fontWeight:700}}
+        >
+            VENTAS EN ESPERA
+        </button>
+    </div>
     <button
         type="button"
         onClick={async()=>{
