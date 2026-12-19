@@ -186,9 +186,9 @@ function posV2EnviarMovimientoERP_(movimiento){
 
     return posV2EnviarERP_({
         accion:"movimiento",
-        id:m.id,
-        codigo:m.codigo,
-        tipo:m.tipo,
-        cantidad:m.cantidad
+        event_id:m.id,
+        code:m.codigo,
+        type:m.tipo,
+        quantity:m.cantidad
     });
 }
