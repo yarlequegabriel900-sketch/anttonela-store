@@ -7,3 +7,9 @@ pos-v2/legacy-reference/
 node_modules/
 .next/
 .git
+pos-v2/legacy-reference/
+.env*
+.git
+.next/
+node_modules/
+*.zip
