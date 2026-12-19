@@ -61,7 +61,14 @@ function CajaPOSAutenticada({usuario,clienteAPI}) {
                     r.productos
                 );
 
-                setRevisionCatalogo(n=>n+1);
+                setProductos(actual => actual.map(p => {
+    const actualizado = cacheCatalogo.current.buscarCodigo(p.codigo);
+    return actualizado
+        ? {...p, stock: actualizado.stock}
+        : p;
+}));
+
+setRevisionCatalogo(n=>n+1);
 
                 setEstadoCatalogo(
                     cantidad+" productos disponibles"
