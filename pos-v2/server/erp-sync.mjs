@@ -101,7 +101,39 @@ export function crearServicioERP(db){
                     return r.rows[0].resultado;
                 }
 
-                                case "inventario_definitivo": {
+                                case "correccion_stock": {
+    const {event_id,codigo,stock,motivo} = datos;
+
+    if (
+        typeof event_id !== "string" ||
+        !/^[A-Za-z0-9_-]{16,80}$/.test(event_id) ||
+        typeof codigo !== "string" ||
+        !codigo.trim() ||
+        codigo.length > 80 ||
+        !Number.isInteger(stock) ||
+        stock < 0 ||
+        stock > 2147483647 ||
+        typeof motivo !== "string" ||
+        !motivo.trim() ||
+        motivo.length > 500
+    ) {
+        throw new Error("Correccion de inventario invalida");
+    }
+
+    const r = await db.query(
+        "SELECT pos_v2.correct_inventory($1,$2,$3,$4) AS resultado",
+        [
+            event_id,
+            codigo.trim().toUpperCase(),
+            stock,
+            motivo.trim()
+        ]
+    );
+
+    return r.rows[0].resultado;
+}
+
+case "inventario_definitivo": {
     const resultado = await db.query(
         "SELECT pos_v2.erp_inventory_bridge() AS resultado"
     );
