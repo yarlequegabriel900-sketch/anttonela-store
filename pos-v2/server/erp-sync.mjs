@@ -1,3 +1,7 @@
+import {
+    crearServicioSincronizacionVentas
+} from "./sales-sync.mjs";
+
 import {timingSafeEqual} from "node:crypto";
 
 export function validarCredencialERP(recibida,esperada){
@@ -26,6 +30,11 @@ export function crearServicioERP(db){
             }
 
             switch(datos.accion){
+            case "ventas_pendientes":
+            case "confirmar_exportacion":
+                return crearServicioSincronizacionVentas(db)
+                    .ejecutar(datos);
+
 
                 case "diagnostico": {
                     const r=await db.query(`
