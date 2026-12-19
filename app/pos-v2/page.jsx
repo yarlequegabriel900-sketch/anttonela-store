@@ -3,7 +3,8 @@ import {imprimirVentaAutomatica} from "../../pos-v2/printing/auto-print.mjs";
 import AccesoPOS from "../../pos-v2/client/AccesoPOS";
 import HistorialAdminPOS from "../../pos-v2/client/HistorialAdminPOS";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
+import {crearCatalogoMemoria,normalizarCodigo} from "../../pos-v2/client/catalog-cache.mjs";
 
 export default function CajaPOS() {
     return (
@@ -29,7 +30,72 @@ function CajaPOSAutenticada({usuario,clienteAPI}) {
     // POS_HISTORIAL_INTEGRADO_V1
     const [categoria,setCategoria] = useState("Todos");
 
-    const catalogoPiloto = [];
+        const cacheCatalogo = useRef(null);
+
+    if (!cacheCatalogo.current) {
+        cacheCatalogo.current=crearCatalogoMemoria();
+    }
+
+    const [revisionCatalogo,setRevisionCatalogo]=useState(0);
+    const [consultaCatalogo,setConsultaCatalogo]=useState("");
+    const [estadoCatalogo,setEstadoCatalogo]=useState("Cargando catalogo...");
+
+    useEffect(()=>{
+
+        let activo=true;
+        let cargando=false;
+
+        async function actualizar(){
+
+            if(cargando || !activo) return;
+
+            cargando=true;
+
+            try{
+
+                const r=await clienteAPI.listarCatalogo();
+
+                if(!activo) return;
+
+                const cantidad=cacheCatalogo.current.cargar(
+                    r.productos
+                );
+
+                setRevisionCatalogo(n=>n+1);
+
+                setEstadoCatalogo(
+                    cantidad+" productos disponibles"
+                );
+
+            }catch(e){
+
+                if(activo){
+                    setEstadoCatalogo(
+                        cacheCatalogo.current.cantidad()
+                        ? "Catalogo local: actualizacion pendiente"
+                        : "Catalogo no disponible"
+                    );
+                }
+
+            }finally{
+                cargando=false;
+            }
+        }
+
+        actualizar();
+
+        const intervalo=setInterval(actualizar,30000);
+
+        return ()=>{
+            activo=false;
+            clearInterval(intervalo);
+        };
+
+    },[clienteAPI]);
+
+    const catalogoPiloto=cacheCatalogo.current.buscar(
+        consultaCatalogo,100
+    );
     const [productos,setProductos] = useState([]);
     const [cliente,setCliente] = useState("");
     const [documento,setDocumento] = useState("");
@@ -223,12 +289,17 @@ const versionEsperaV2 = useRef(0);
 
         try {
 
-            const p = await api().buscarProducto(
-                (codigoDirecto || codigo)
-            .trim()
-            .replace(/^\*|\*$/g,"")
-            .toUpperCase()
+                        const codigoBuscado=normalizarCodigo(
+                codigoDirecto || codigo
             );
+
+            let p=cacheCatalogo.current.buscarCodigo(
+                codigoBuscado
+            );
+
+            if(!p){
+                p=await api().buscarProducto(codigoBuscado);
+            }
 
             if (!p || !p.codigo) {
             throw new Error("Codigo no encontrado");
@@ -569,21 +640,20 @@ const versionEsperaV2 = useRef(0);
 {catalogoVisible && (
     <aside className="catalogo">
         <h2>Catalogo visual</h2>
-        <p>Catalogo pendiente de sincronizacion ERP</p>
+        <p>{estadoCatalogo}</p>
+        <input
+            placeholder="Buscar por codigo o descripcion"
+            value={consultaCatalogo}
+            onChange={e=>setConsultaCatalogo(e.target.value)}
+        />
 
         <div className="categorias">
-            {["Todos","Dama","Varon","Nino","Nina","Accesorios"].map(c=>(
-                <button
-                    key={c}
-                    className={categoria===c?"activo":""}
-                    onClick={()=>setCategoria(c)}
-                >{c}</button>
-            ))}
+            <span>Catalogo general</span>
         </div>
 
         <div className="tarjetas">
             {catalogoPiloto
-                .filter(p=>categoria==="Todos" || p.categoria===categoria)
+                
                 .map(p=>(
                     <button
                         key={p.codigo}
@@ -595,8 +665,13 @@ const versionEsperaV2 = useRef(0);
                             <span>{p.codigo}</span>
                             <small>FOTO PENDIENTE</small>
                         </div>
-                        <strong>{p.nombre}</strong>
-                        <small>Precio piloto: S/ {dinero(p.precio)}</small>
+                        <strong>{p.descripcion}</strong>
+                        <small>
+            {p.precioSugerido==null
+                ? "Precio manual"
+                : "S/ "+dinero(p.precioSugerido)}
+        </small>
+        <small>Stock: {p.stock}</small>
                     </button>
                 ))
             }

@@ -1,4 +1,4 @@
-﻿import { crearServicioVentas } from "./sale-service.mjs";
+import { crearServicioVentas } from "./sale-service.mjs";
 
 export function crearServicioPOS(db) {
 
@@ -31,6 +31,53 @@ export function crearServicioPOS(db) {
         datos = datos || {};
 
         switch(accion) {
+
+            case "catalogo/listar": {
+                const r = await db.query(`
+                    SELECT
+                        p.code AS codigo,
+                        p.name AS descripcion,
+                        p.normal_price AS "precioNormal",
+                        p.wholesale_price AS "precioMayorista",
+                        CASE
+                            WHEN EXISTS (
+                                SELECT 1
+                                FROM pos_v2.settings
+                                WHERE key='christmas_event'
+                                AND value='true'::jsonb
+                            )
+                            THEN NULLIF(p.wholesale_price,0)
+                            ELSE p.normal_price
+                        END AS "precioSugerido",
+                        i.stock
+                    FROM pos_v2.products p
+                    JOIN pos_v2.inventory i USING(code)
+                    WHERE p.active=true
+                    ORDER BY p.code
+                    LIMIT 10001
+                `);
+
+                if(r.rows.length>10000){
+                    throw new Error("Catalogo excede limite");
+                }
+
+                const productos=r.rows.map(p=>({
+                    ...p,
+                    precioNormal:p.precioNormal==null
+                        ? null : Number(p.precioNormal),
+                    precioMayorista:p.precioMayorista==null
+                        ? null : Number(p.precioMayorista),
+                    precioSugerido:p.precioSugerido==null
+                        ? null : Number(p.precioSugerido),
+                    stock:Number(p.stock)
+                }));
+
+                return {
+                    ok:true,
+                    productos,
+                    cantidad:productos.length
+                };
+            }
 
             case "catalogo":
                 return ventas.catalogo(datos.codigo);

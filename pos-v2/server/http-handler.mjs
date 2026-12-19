@@ -8,6 +8,7 @@ export function crearControladorHTTP({
 
     const acciones = new Set([
         "catalogo",
+        "catalogo/listar",
         "confirmar",
         "operacion",
         "historial",

@@ -1,5 +1,6 @@
 const accionesCaja = new Set([
     "catalogo",
+        "catalogo/listar",
     "confirmar",
     "operacion",
     "espera/guardar",

@@ -1,4 +1,4 @@
-﻿export function crearClientePOS({
+export function crearClientePOS({
     baseUrl = "",
     fetchImpl = globalThis.fetch
 } = {}) {
@@ -28,6 +28,10 @@
     }
 
     return {
+        listarCatalogo() {
+            return solicitar("/api/pos-v2/catalogo/listar",{});
+        },
+
         buscarProducto(codigo) {
             return solicitar("/api/pos-v2/catalogo", {
                 codigo
