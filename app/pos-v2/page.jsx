@@ -45,10 +45,18 @@ function CajaPOSAutenticada({usuario,clienteAPI}) {
 
         let activo=true;
         let cargando=false;
+        let pendiente=false;
 
         async function actualizar(){
 
-            if(cargando || !activo) return;
+            if(!activo) return;
+
+            if(cargando){
+                pendiente=true;
+                return;
+            }
+
+            pendiente=false;
 
             cargando=true;
 
@@ -69,12 +77,7 @@ function CajaPOSAutenticada({usuario,clienteAPI}) {
         : p;
 }));
 
-setProductos(actual => actual.map(p => {
-    const actualizado = cacheCatalogo.current.buscarCodigo(p.codigo);
-    return actualizado
-        ? {...p, stock: actualizado.stock}
-        : p;
-}));
+
 
 setRevisionCatalogo(n=>n+1);
 
@@ -94,6 +97,11 @@ setRevisionCatalogo(n=>n+1);
 
             }finally{
                 cargando=false;
+
+                if(activo && pendiente){
+                    pendiente=false;
+                    void actualizar();
+                }
             }
         }
 
