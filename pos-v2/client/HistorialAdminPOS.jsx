@@ -1,6 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState,useRef } from "react";
+import { cargarEpson } from "../printing/epson-loader.mjs";
+import { prepararTextoTicketEpsonTiendaV1 } from "../printing/ticket-epson.mjs";
+import { imprimirTicketEpsonTiendaV1 } from "../printing/epson-transport.mjs";
 
 const moneda = new Intl.NumberFormat("es-PE", {
     style:"currency",
@@ -24,8 +27,105 @@ export default function HistorialAdminPOS({usuario,api}) {
     const [ocupado,setOcupado] = useState(false);
     const [error,setError] = useState("");
     const [pagina,setPagina] = useState(0);
+    const [imprimiendo,setImprimiendo] = useState(null);
+    const [estadoImpresion,setEstadoImpresion] = useState("");
+    const bloqueoImpresion = useRef(false);
 
     const limite = 50;
+
+    async function reimprimirTicket(venta) {
+
+        if (
+            usuario?.rol !== "ADMIN" ||
+            bloqueoImpresion.current ||
+            !venta?.idOperacion
+        ) return;
+
+        bloqueoImpresion.current = true;
+        setImprimiendo(venta.idOperacion);
+        setEstadoImpresion("Recuperando venta original...");
+
+        try {
+
+            const detalle = await api.obtenerReimpresion(
+                venta.idOperacion
+            );
+
+            if (
+                !detalle ||
+                detalle.ok === false ||
+                String(detalle.numero) !== String(venta.numero) ||
+                !Array.isArray(detalle.productos) ||
+                !detalle.productos.length
+            ) {
+                throw new Error("Ticket original no disponible");
+            }
+
+            if (!window.confirm(
+                "Reimprimir ticket "+detalle.numero+"?"
+            )) {
+                setEstadoImpresion("Impresion cancelada.");
+                return;
+            }
+
+            setEstadoImpresion("Conectando con Epson...");
+
+            await cargarEpson();
+
+            const texto = prepararTextoTicketEpsonTiendaV1({
+                ...detalle,
+                duplicada:true
+            });
+
+            await new Promise((resolve,reject)=>{
+
+                const timer = setTimeout(()=>{
+                    reject(new Error(
+                        "Resultado incierto. Revise la impresora antes de reintentar."
+                    ));
+                },35000);
+
+                try {
+
+                    imprimirTicketEpsonTiendaV1(
+                        texto,
+                        (ok,mensaje)=>{
+
+                            clearTimeout(timer);
+
+                            if(ok === true) {
+                                resolve();
+                            } else {
+                                reject(new Error(
+                                    mensaje || "Error de Epson"
+                                ));
+                            }
+                        },
+                        {}
+                    );
+
+                } catch(e) {
+                    clearTimeout(timer);
+                    reject(e);
+                }
+            });
+
+            setEstadoImpresion(
+                "TICKET IMPRESO: "+detalle.numero
+            );
+
+        } catch(e) {
+
+            setEstadoImpresion(
+                "IMPRESION: "+e.message
+            );
+
+        } finally {
+
+            bloqueoImpresion.current = false;
+            setImprimiendo(null);
+        }
+    }
 
     async function consultar() {
         if (usuario?.rol !== "ADMIN" || ocupado) return;
@@ -110,7 +210,7 @@ export default function HistorialAdminPOS({usuario,api}) {
         (pagina+1)*limite
     ) || [];
 
-    function tabla(ventas) {
+    function tabla(ventas,conAcciones=false) {
         return (
             <table className="pos-tabla">
                 <thead>
@@ -120,6 +220,7 @@ export default function HistorialAdminPOS({usuario,api}) {
                         <th>Cajero</th>
                         <th>Cliente</th>
                         <th>Total</th>
+                        {conAcciones && <th>Ticket Epson</th>}
                     </tr>
                 </thead>
                 <tbody>
@@ -130,6 +231,20 @@ export default function HistorialAdminPOS({usuario,api}) {
                             <td>{v.vendedor}</td>
                             <td>{v.nombreCliente || "GENERAL"}</td>
                             <td>{moneda.format(Number(v.total))}</td>
+
+                            {conAcciones && (
+                                <td>
+                                    <button
+                                        type="button"
+                                        disabled={Boolean(imprimiendo) || ocupado}
+                                        onClick={()=>reimprimirTicket(v)}
+                                    >
+                                        {imprimiendo === v.idOperacion
+                                            ? "ENVIANDO..."
+                                            : "REIMPRIMIR TICKET"}
+                                    </button>
+                                </td>
+                            )}
                         </tr>
                     ))}
                 </tbody>
@@ -282,6 +397,16 @@ export default function HistorialAdminPOS({usuario,api}) {
 
                 {error && <p role="alert">{error}</p>}
 
+                {estadoImpresion && (
+                    <p role="status" style={{
+                        padding:14,
+                        background:"#e2e8f0",
+                        fontWeight:"bold"
+                    }}>
+                        {estadoImpresion}
+                    </p>
+                )}
+
                 {resultado && (
                     <>
                         <div className="pos-resumen">
@@ -300,7 +425,7 @@ export default function HistorialAdminPOS({usuario,api}) {
                             </div>
                         </div>
 
-                        {tabla(filas)}
+                        {tabla(filas,true)}
 
                         <div style={{
                             display:"flex",
