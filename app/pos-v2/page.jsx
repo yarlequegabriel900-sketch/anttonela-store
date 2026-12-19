@@ -29,12 +29,7 @@ function CajaPOSAutenticada({usuario,clienteAPI}) {
     // POS_HISTORIAL_INTEGRADO_V1
     const [categoria,setCategoria] = useState("Todos");
 
-    const catalogoPiloto = [
-        {codigo:"TEST001",nombre:"Polo algodon",categoria:"Varon",precio:10},
-        {codigo:"TEST002",nombre:"Short dama",categoria:"Dama",precio:8},
-        {codigo:"TEST003",nombre:"Polo nino",categoria:"Nino",precio:6},
-        {codigo:"TEST004",nombre:"Jean dama",categoria:"Dama",precio:25}
-    ];
+    const catalogoPiloto = [];
     const [productos,setProductos] = useState([]);
     const [cliente,setCliente] = useState("");
     const [documento,setDocumento] = useState("");
@@ -229,12 +224,15 @@ const versionEsperaV2 = useRef(0);
         try {
 
             const p = await api().buscarProducto(
-                (codigoDirecto || codigo).trim().toUpperCase()
+                (codigoDirecto || codigo)
+            .trim()
+            .replace(/^\*|\*$/g,"")
+            .toUpperCase()
             );
 
-            if (p.precioSugerido == null) {
-                throw new Error("Producto sin precio configurado");
-            }
+            if (!p || !p.codigo) {
+            throw new Error("Codigo no encontrado");
+        }
 
             setProductos(actual=>{
 
@@ -254,14 +252,16 @@ const versionEsperaV2 = useRef(0);
                     codigo:p.codigo,
                     descripcion:p.descripcion,
                     cantidad:1,
-                    precio:Number(p.precioSugerido),
+                    precio:p.precioSugerido == null ? "" : Number(p.precioSugerido),
                     normal:p.precioNormal,
                     stock:p.stock
                 }];
             });
 
             setCodigo("");
-            setMensaje("Producto agregado");
+            setMensaje(p.precioSugerido == null
+            ? "Producto agregado. Ingrese el precio manualmente."
+            : "Producto agregado");
 
         } catch(e) {
             setMensaje(e.message);
@@ -289,6 +289,7 @@ const versionEsperaV2 = useRef(0);
         if (productos.some(p=>
             !Number.isInteger(p.cantidad) ||
             p.cantidad<=0 ||
+            p.precio === "" ||
             !Number.isFinite(p.precio) ||
             p.precio<0
         )) {
@@ -568,7 +569,7 @@ const versionEsperaV2 = useRef(0);
 {catalogoVisible && (
     <aside className="catalogo">
         <h2>Catalogo visual</h2>
-        <p>Productos de prueba</p>
+        <p>Catalogo pendiente de sincronizacion ERP</p>
 
         <div className="categorias">
             {["Todos","Dama","Varon","Nino","Nina","Accesorios"].map(c=>(
@@ -639,7 +640,7 @@ const versionEsperaV2 = useRef(0);
                 <form onSubmit={agregar} className="fila">
                     <input
                         ref={entrada}
-                        placeholder="Escanear codigo de barras"
+                        placeholder="Escanear o ingresar codigo"
                         value={codigo}
                         disabled={bloqueado}
                         onChange={e=>setCodigo(e.target.value)}
@@ -692,7 +693,9 @@ const versionEsperaV2 = useRef(0);
                                             value={p.precio} onFocus={e=>e.target.select()}
                                             onChange={e=>editar(
                                                 i,"precio",
-                                                Number(e.target.value)
+            e.target.value === ""
+                ? ""
+                : Number(e.target.value)
                                             )}
                                         />
                                     </td>
