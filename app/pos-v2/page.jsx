@@ -418,9 +418,29 @@ const versionEsperaV2 = useRef(0);
             if (
                 window.localStorage.getItem(
                     "ANTTONELA_EPSON_AUTO"
-                ) === "1"
+                ) !== "0"
             ) {
+                setMensaje("VENTA CONFIRMADA: "+r.numero+" | Enviando ticket Epson...");
+
                 void imprimirVentaAutomatica(r)
+                    .then(resultado=>{
+                        if(resultado.ok && !resultado.omitida) {
+                            setMensaje(actual =>
+                                String(actual).startsWith("VENTA CONFIRMADA: "+r.numero)
+                                ? "VENTA CONFIRMADA: "+r.numero+" | TICKET IMPRESO"
+                                : actual
+                            );
+                        }
+                        return resultado;
+                    })
+                    .catch(error=>{
+                        setMensaje(actual =>
+                            String(actual).startsWith("VENTA CONFIRMADA: "+r.numero)
+                            ? "VENTA CONFIRMADA: "+r.numero+" | ERROR EPSON: "+error.message
+                            : actual
+                        );
+                        return {ok:false,omitida:true};
+                    })
                     .then(resultado=>{
                         if(!resultado.omitida) {
                             console.info(
