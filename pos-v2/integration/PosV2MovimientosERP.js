@@ -174,3 +174,21 @@ function posV2DiagnosticoMovimientosPendientes(){
         pendientes:claves.length
     };
 }
+
+function posV2EnviarMovimientoERP_(movimiento){
+
+    var m=posV2PrepararMovimiento_(
+        movimiento.id,
+        movimiento.codigo,
+        movimiento.tipo,
+        movimiento.cantidad
+    );
+
+    return posV2EnviarERP_({
+        accion:"movimiento",
+        id:m.id,
+        codigo:m.codigo,
+        tipo:m.tipo,
+        cantidad:m.cantidad
+    });
+}
