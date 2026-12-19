@@ -1,0 +1,141 @@
+﻿export function crearControladorHTTP({
+    servicio,
+    autenticar,
+    origenPermitido,
+    habilitado = false
+}) {
+
+    const acciones = new Set([
+        "catalogo",
+        "confirmar",
+        "operacion",
+        "historial",
+        "reimpresion",
+        "espera/guardar",
+        "espera/listar",
+        "espera/recuperar",
+        "espera/eliminar"
+    ]);
+
+    function responder(datos,status=200) {
+        return new Response(JSON.stringify(datos),{
+            status,
+            headers:{
+                "Content-Type":"application/json",
+                "Cache-Control":"no-store"
+            }
+        });
+    }
+
+    return async function manejar(request,accion) {
+
+        if (!habilitado) {
+            return responder({
+                ok:false,
+                mensaje:"POS V2 no habilitado"
+            },503);
+        }
+
+        if (request.method !== "POST") {
+            return responder({ok:false},405);
+        }
+
+        if (!origenPermitido ||
+            request.headers.get("origin") !== origenPermitido) {
+            return responder({
+                ok:false,
+                mensaje:"Origen no autorizado"
+            },403);
+        }
+
+        if (!acciones.has(accion)) {
+            return responder({ok:false},404);
+        }
+
+        if (!request.headers.get("content-type")
+            ?.toLowerCase().startsWith("application/json")) {
+            return responder({ok:false},415);
+        }
+
+        try {
+
+            const usuario = await autenticar(request);
+
+            if (!usuario ||
+                !["CAJERO","ADMIN"].includes(usuario.rol)) {
+
+                return responder({
+                    ok:false,
+                    mensaje:"Acceso no autorizado"
+                },401);
+            }
+
+            const limite = 262144;
+            const lector = request.body?.getReader();
+
+            if (!lector) {
+                return responder({ok:false},400);
+            }
+
+            let bytes = 0;
+            const partes = [];
+
+            while (true) {
+                const {done,value} = await lector.read();
+
+                if (done) break;
+
+                bytes += value.byteLength;
+
+                if (bytes > limite) {
+                    await lector.cancel();
+                    return responder({ok:false},413);
+                }
+
+                partes.push(value);
+            }
+
+            const cuerpo = new Uint8Array(bytes);
+            let posicion = 0;
+
+            for (const parte of partes) {
+                cuerpo.set(parte,posicion);
+                posicion += parte.byteLength;
+            }
+
+            let datos;
+
+            try {
+                datos = JSON.parse(
+                    new TextDecoder().decode(cuerpo)
+                );
+            } catch {
+                return responder({ok:false},400);
+            }
+
+            if (!datos || typeof datos !== "object" ||
+                Array.isArray(datos)) {
+                return responder({ok:false},400);
+            }
+
+            const resultado = await servicio.ejecutar(
+                accion,datos,usuario
+            );
+
+            return responder(resultado);
+
+        } catch(error) {
+
+            console.error(
+                "POS V2:",
+                accion,
+                error.code || "ERROR"
+            );
+
+            return responder({
+                ok:false,
+                mensaje:"Operacion no completada. Verifique su estado antes de repetir."
+            },500);
+        }
+    };
+}
