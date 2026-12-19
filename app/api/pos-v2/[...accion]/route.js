@@ -36,9 +36,43 @@ const pilotoLectura =
                 const db = obtenerBasePOS();
                 const servicio = crearServicioPOS(db);
 
-                return servicio.ejecutar(
+                const resultado = await servicio.ejecutar(
                     accion,datos,usuario
                 );
+
+                if (
+                    process.env.POS_V2_ENABLED !== "true" &&
+                    pilotoLectura
+                ) {
+                    const consulta = await db.query(
+                        "SELECT codigo,stock FROM pos_v2.stock_visible_piloto()"
+                    );
+
+                    if (!consulta.rows.length) {
+                        throw new Error("Inventario provisional no disponible");
+                    }
+
+                    const stocks = new Map(
+                        consulta.rows.map(p=>[p.codigo,p.stock])
+                    );
+
+                    const actualizar = p => ({
+                        ...p,
+                        stock:stocks.get(p.codigo) ?? null
+                    });
+
+                    if (Array.isArray(resultado.productos)) {
+                        resultado.productos =
+                            resultado.productos.map(actualizar);
+                    }
+
+                    if (resultado.producto) {
+                        resultado.producto =
+                            actualizar(resultado.producto);
+                    }
+                }
+
+                return resultado;
             }
         }
     });
