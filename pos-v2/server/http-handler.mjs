@@ -1,4 +1,5 @@
-﻿export function crearControladorHTTP({
+import { tienePermisoPOS } from "./access-policy.mjs";
+export function crearControladorHTTP({
     servicio,
     autenticar,
     origenPermitido,
@@ -118,6 +119,12 @@
                 return responder({ok:false},400);
             }
 
+            if (!tienePermisoPOS(usuario, accion)) {
+                return new Response(JSON.stringify({ok:false,mensaje:"Acceso restringido al administrador"}), {
+                    status:403,
+                    headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
+                });
+            }
             const resultado = await servicio.ejecutar(
                 accion,datos,usuario
             );
