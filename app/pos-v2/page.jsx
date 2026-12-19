@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState, useRef } from "react";
 import { crearClientePOS } from "../../pos-v2/client/pos-api.mjs";
@@ -8,6 +8,16 @@ import { crearClientePOSAutenticado } from "../../pos-v2/client/authenticated-cl
 export default function CajaPOS() {
 
     const [codigo,setCodigo] = useState("");
+    // POS_DISENO_EMPRESARIAL_V1
+    const [catalogoVisible,setCatalogoVisible] = useState(true);
+    const [categoria,setCategoria] = useState("Todos");
+
+    const catalogoPiloto = [
+        {codigo:"TEST001",nombre:"Polo algodon",categoria:"Varon",precio:10},
+        {codigo:"TEST002",nombre:"Short dama",categoria:"Dama",precio:8},
+        {codigo:"TEST003",nombre:"Polo nino",categoria:"Nino",precio:6},
+        {codigo:"TEST004",nombre:"Jean dama",categoria:"Dama",precio:25}
+    ];
     const [productos,setProductos] = useState([]);
     const [cliente,setCliente] = useState("");
     const [documento,setDocumento] = useState("");
@@ -54,12 +64,12 @@ export default function CajaPOS() {
         return crearClientePOSAutenticado({supabase});
     }
 
-    async function agregar(e) {
+    async function agregar(e,codigoDirecto) {
 
-        e.preventDefault();
+        e?.preventDefault();
 
         if (bloqueo.current || incierto || venta ||
-            !codigo.trim()) return;
+            !(codigoDirecto || codigo).trim()) return;
 
         bloqueo.current = true;
         setOcupado(true);
@@ -67,7 +77,7 @@ export default function CajaPOS() {
         try {
 
             const p = await api().buscarProducto(
-                codigo.trim().toUpperCase()
+                (codigoDirecto || codigo).trim().toUpperCase()
             );
 
             if (p.precioSugerido == null) {
@@ -225,9 +235,60 @@ export default function CajaPOS() {
                 <span>TIENDA FISICA | POS 2.0 | PILOTO</span>
             </header>
 
-            <section className="panel">
+            <div className="barra">
+    <span>CAJA 01 | ENTORNO PILOTO</span>
+    <button onClick={()=>setCatalogoVisible(v=>!v)}>
+        {catalogoVisible?"CAJA RAPIDA":"MOSTRAR CATALOGO"}
+    </button>
+</div>
 
-                <h2>Datos del cliente</h2>
+<div className={"distribucion "+(!catalogoVisible?"rapida":"")}>
+
+{catalogoVisible && (
+    <aside className="catalogo">
+        <h2>Catalogo visual</h2>
+        <p>Productos de prueba</p>
+
+        <div className="categorias">
+            {["Todos","Dama","Varon","Nino","Nina","Accesorios"].map(c=>(
+                <button
+                    key={c}
+                    className={categoria===c?"activo":""}
+                    onClick={()=>setCategoria(c)}
+                >{c}</button>
+            ))}
+        </div>
+
+        <div className="tarjetas">
+            {catalogoPiloto
+                .filter(p=>categoria==="Todos" || p.categoria===categoria)
+                .map(p=>(
+                    <button
+                        key={p.codigo}
+                        className="producto"
+                        disabled={bloqueado}
+                        onClick={()=>agregar(null,p.codigo)}
+                    >
+                        <div className="miniatura">
+                            <span>{p.codigo}</span>
+                            <small>FOTO PENDIENTE</small>
+                        </div>
+                        <strong>{p.nombre}</strong>
+                        <small>Precio piloto: S/ {dinero(p.precio)}</small>
+                    </button>
+                ))
+            }
+        </div>
+    </aside>
+)}
+
+<section className="panel">
+
+                <h2>Venta actual</h2>
+<div className="indicadores">
+    <span>CODIGOS: {productos.length}</span>
+    <span>PRENDAS: {productos.reduce((s,p)=>s+p.cantidad,0)}</span>
+</div>
 
                 <div className="fila">
                     <input
@@ -294,7 +355,7 @@ export default function CajaPOS() {
                                             min="1"
                                             step="1"
                                             disabled={bloqueado}
-                                            value={p.cantidad}
+                                            value={p.cantidad} onFocus={e=>e.target.select()}
                                             onChange={e=>editar(
                                                 i,"cantidad",
                                                 Number(e.target.value)
@@ -307,7 +368,7 @@ export default function CajaPOS() {
                                             min="0"
                                             step="0.01"
                                             disabled={bloqueado}
-                                            value={p.precio}
+                                            value={p.precio} onFocus={e=>e.target.select()}
                                             onChange={e=>editar(
                                                 i,"precio",
                                                 Number(e.target.value)
@@ -331,7 +392,22 @@ export default function CajaPOS() {
                     </table>
                 </div>
 
-                <h2>Pagos</h2>
+                </section>
+<section className="panel cobro">
+    <h2>Resumen de cobro</h2>
+
+<button
+    className="efectivoExacto"
+    disabled={bloqueado || total<=0}
+    onClick={()=>setPagos({
+        efectivo:total,
+        yape:0,
+        plin:0,
+        otros:0
+    })}
+>
+    EFECTIVO EXACTO
+</button>
 
                 <div className="pagos">
                     {Object.keys(pagos).map(p=>(
@@ -341,7 +417,7 @@ export default function CajaPOS() {
                                 type="number"
                                 min="0"
                                 step="0.01"
-                                value={pagos[p]}
+                                value={pagos[p] || ""} placeholder="0.00" onFocus={e=>e.target.select()}
                                 disabled={bloqueado}
                                 onChange={e=>setPagos(a=>({
                                     ...a,[p]:Number(e.target.value)
@@ -380,83 +456,400 @@ export default function CajaPOS() {
                 <p role="status">{mensaje}</p>
 
             </section>
+</div>
 
             <style jsx>{`
-                .pos {
-                    min-height:100vh;
-                    background:#f1f3f6;
-                    padding:20px;
-                    color:#172033;
-                    font-family:Arial,sans-serif;
-                }
-                header {
-                    background:#172033;
-                    color:white;
-                    padding:22px;
-                    border-radius:12px;
-                }
-                h1 {margin:0 0 8px;}
-                .panel {
-                    background:white;
-                    padding:20px;
-                    margin-top:16px;
-                    border-radius:12px;
-                }
-                .fila,.pagos {
-                    display:flex;
-                    flex-wrap:wrap;
-                    gap:12px;
-                    margin:16px 0;
-                }
-                input,select,button {
-                    padding:12px;
-                    border:1px solid #ccd1da;
-                    border-radius:6px;
-                    font-size:16px;
-                }
-                input {min-width:0;}
-                .fila input {flex:1;}
-                button {
-                    background:#172033;
-                    color:white;
-                    cursor:pointer;
-                }
-                button:disabled {opacity:.5;cursor:default;}
-                .tabla {overflow:auto;}
-                table {
-                    width:100%;
-                    border-collapse:collapse;
-                }
-                th,td {
-                    padding:12px;
-                    border-bottom:1px solid #ddd;
-                    text-align:left;
-                }
-                td input {width:85px;}
-                .pagos label {flex:1;min-width:130px;}
-                .pagos input {
-                    display:block;
-                    width:100%;
-                    box-sizing:border-box;
-                }
-                .totales {
-                    display:grid;
-                    gap:8px;
-                    text-align:right;
-                    padding:20px 0;
-                }
-                .totales strong {font-size:32px;}
-                .confirmar {
-                    width:100%;
-                    background:#167744;
-                    font-size:22px;
-                    font-weight:bold;
-                    padding:20px;
-                }
-            `}</style>
+    .pos {
+        min-height:100vh;
+        width:100%;
+        max-width:100vw;
+        box-sizing:border-box;
+        overflow-x:hidden;
+        background:#f1f5f9;
+        color:#0f172a;
+        padding:16px;
+        font-family:Arial,sans-serif;
+    }
+
+    .pos * {box-sizing:border-box;}
+
+    header {
+        background:#0f172a;
+        color:white;
+        padding:18px 24px;
+        border-radius:10px;
+    }
+
+    h1 {font-size:24px;margin:0 0 6px;}
+    h2 {font-size:17px;margin:12px 0;}
+
+    .barra {
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:10px;
+        margin:12px 0;
+        font-size:13px;
+        font-weight:bold;
+    }
+
+    .distribucion {
+        display:grid;
+        grid-template-columns:minmax(230px,28%) minmax(0,1fr);
+        gap:14px;
+        align-items:start;
+    }
+
+    .distribucion.rapida {
+        grid-template-columns:minmax(0,1fr);
+    }
+
+    .catalogo,.panel {
+        min-width:0;
+        background:white;
+        padding:16px;
+        border:1px solid #e2e8f0;
+        border-radius:12px;
+    }
+
+    .catalogo p {
+        color:#64748b;
+        font-size:12px;
+    }
+
+    .categorias {
+        display:flex;
+        flex-wrap:wrap;
+        gap:6px;
+        margin:12px 0;
+    }
+
+    .categorias button {
+        background:#e2e8f0;
+        color:#334155;
+        font-size:12px;
+        padding:8px;
+    }
+
+    .categorias .activo {
+        background:#1d4ed8;
+        color:white;
+    }
+
+    .tarjetas {
+        display:grid;
+        grid-template-columns:repeat(2,minmax(0,1fr));
+        gap:10px;
+    }
+
+    .producto {
+        display:flex;
+        flex-direction:column;
+        gap:7px;
+        text-align:left;
+        background:white;
+        color:#0f172a;
+        border:1px solid #e2e8f0;
+        padding:8px;
+        min-width:0;
+    }
+
+    .miniatura {
+        min-height:100px;
+        display:flex;
+        flex-direction:column;
+        align-items:center;
+        justify-content:center;
+        gap:8px;
+        background:#f1f5f9;
+        border-radius:6px;
+        color:#64748b;
+    }
+
+    .miniatura small {font-size:9px;}
+    .producto strong {font-size:13px;}
+    .producto small {font-size:11px;}
+
+    .fila,.pagos {
+        display:flex;
+        flex-wrap:wrap;
+        gap:10px;
+        margin:12px 0;
+    }
+
+    input,select,button {
+        min-width:0;
+        padding:11px;
+        border:1px solid #cbd5e1;
+        border-radius:7px;
+        font-size:15px;
+    }
+
+    .fila input {
+        flex:1 1 130px;
+        width:0;
+    }
+
+    button {
+        background:#1e293b;
+        color:white;
+        cursor:pointer;
+        font-weight:600;
+    }
+
+    button:disabled {
+        opacity:.45;
+        cursor:default;
+    }
+
+    .tabla {
+        width:100%;
+        overflow-x:auto;
+        margin:12px 0;
+    }
+
+    table {
+        width:100%;
+        border-collapse:collapse;
+        font-size:13px;
+    }
+
+    th {
+        background:#f1f5f9;
+        color:#475569;
+    }
+
+    th,td {
+        padding:10px 7px;
+        border-bottom:1px solid #e2e8f0;
+        text-align:left;
+    }
+
+    td input {
+        width:72px;
+        font-weight:700;
+    }
+
+    .pagos {
+        display:grid;
+        grid-template-columns:repeat(2,minmax(0,1fr));
+    }
+
+    .pagos label {
+        font-size:12px;
+        font-weight:700;
+    }
+
+    .pagos input {
+        display:block;
+        width:100%;
+        margin-top:5px;
+        font-size:20px;
+        font-weight:bold;
+    }
+
+    .totales {
+        display:grid;
+        gap:8px;
+        text-align:right;
+        padding:18px;
+        background:#0f172a;
+        color:white;
+        border-radius:10px;
+        margin:15px 0;
+    }
+
+    .totales strong {
+        font-size:36px;
+        color:#6ee7b7;
+    }
+
+    .confirmar {
+        width:100%;
+        background:#059669;
+        font-size:20px;
+        padding:18px;
+    }
+
+    p[role="status"] {
+        font-weight:700;
+        overflow-wrap:anywhere;
+        color:#1d4ed8;
+    }
+
+    @media(max-width:900px) {
+        .distribucion {
+            grid-template-columns:minmax(180px,30%) minmax(0,1fr);
+        }
+        .tarjetas {
+            grid-template-columns:minmax(0,1fr);
+        }
+    }
+
+    @media(max-width:650px) {
+        .distribucion {
+            grid-template-columns:minmax(0,1fr);
+        }
+        .tarjetas {
+            grid-template-columns:repeat(2,minmax(0,1fr));
+        }
+        .pos {padding:8px;}
+    }
+
+    /* POS_TRES_COLUMNAS_V1 */
+
+    .pos {
+        width:100%;
+        max-width:100%;
+        padding:12px;
+    }
+
+    header {
+        padding:12px 18px;
+    }
+
+    h1 {
+        font-size:22px;
+    }
+
+    .distribucion {
+        grid-template-columns:
+            minmax(190px,24%)
+            minmax(0,1fr)
+            minmax(240px,27%);
+        gap:12px;
+    }
+
+    .distribucion.rapida {
+        grid-template-columns:
+            minmax(0,1fr)
+            minmax(260px,30%);
+    }
+
+    .panel,.catalogo {
+        padding:12px;
+    }
+
+    .cobro {
+        position:sticky;
+        top:12px;
+    }
+
+    .cobro h2 {
+        margin-top:4px;
+        padding-bottom:10px;
+        border-bottom:1px solid #e2e8f0;
+    }
+
+    .pagos {
+        grid-template-columns:
+            repeat(2,minmax(0,1fr));
+    }
+
+    .pagos input {
+        font-size:18px;
+        padding:10px;
+    }
+
+    .totales {
+        padding:15px;
+    }
+
+    .totales strong {
+        font-size:28px;
+    }
+
+    .confirmar {
+        font-size:17px;
+        min-height:56px;
+    }
+
+    .tabla {
+        min-height:180px;
+        max-height:55vh;
+        overflow:auto;
+    }
+
+    th {
+        position:sticky;
+        top:0;
+        z-index:1;
+    }
+
+    .miniatura {
+        min-height:85px;
+    }
+
+    @media(max-width:1100px) {
+        .distribucion {
+            grid-template-columns:
+                minmax(0,1fr)
+                minmax(240px,32%);
+        }
+
+        .catalogo {
+            grid-column:1 / -1;
+        }
+
+        .tarjetas {
+            grid-template-columns:
+                repeat(4,minmax(0,1fr));
+        }
+    }
+
+    @media(max-width:700px) {
+        .distribucion,
+        .distribucion.rapida {
+            grid-template-columns:minmax(0,1fr);
+        }
+
+        .cobro {
+            position:static;
+        }
+
+        .tarjetas {
+            grid-template-columns:
+                repeat(2,minmax(0,1fr));
+        }
+    }
+
+    /* POS_CAJA_OPERATIVA_V1 */
+
+    .indicadores {
+        display:flex;
+        flex-wrap:wrap;
+        gap:8px;
+        margin:10px 0;
+    }
+
+    .indicadores span {
+        background:#e2e8f0;
+        color:#334155;
+        border-radius:6px;
+        padding:8px 12px;
+        font-size:12px;
+        font-weight:700;
+    }
+
+    .efectivoExacto {
+        width:100%;
+        background:#dbeafe;
+        color:#1e40af;
+        border:1px solid #bfdbfe;
+        font-size:13px;
+        margin:5px 0;
+    }
+
+    .producto:hover:not(:disabled) {
+        border-color:#2563eb;
+        background:#eff6ff;
+    }
+
+    .producto small {
+        color:#047857;
+        font-weight:700;
+    }
+`}</style>
         </main>
     );
 }
-
-
-
