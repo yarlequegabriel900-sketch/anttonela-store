@@ -1,18 +1,190 @@
 function posV2PrecioCatalogo_(valor) {
-    if (valor === "" || valor === null) {
+
+    if (valor === "" || valor === null ||
+        valor === undefined) {
         return null;
+    }
+
+    if (typeof valor === "string") {
+
+        var texto = valor.trim().replace(/^S\/\s*/i, "");
+
+        if (!texto) return null;
+
+        if (!/^\d+(?:[.,]\d{1,2})?$/.test(texto)) {
+            return null;
+        }
+
+        valor = Number(texto.replace(",", "."));
     }
 
     if (typeof valor !== "number" ||
         !Number.isFinite(valor) ||
         valor < 0 ||
-        valor > 999999) {
-        throw new Error("Precio invalido");
+        valor > 999999 ||
+        Math.abs(valor * 100 -
+            Math.round(valor * 100)) > 0.000001) {
+
+        return null;
     }
 
     return valor;
 }
 
+function posV2DiagnosticoCompletoERP() {
+
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var registros = ss.getSheetByName("Registros");
+    var entradas = ss.getSheetByName("Entradas");
+
+    if (!registros || !entradas) {
+        throw new Error("Hojas ERP no disponibles");
+    }
+
+    var filas = registros.getRange(
+        4,7,registros.getLastRow()-3,14
+    ).getValues();
+
+    var resultado = posV2PrepararCatalogo_(filas);
+
+    var precios = [];
+    var duplicados = [];
+    var conteo = Object.create(null);
+
+    filas.forEach(function(fila,i){
+
+        var codigo = String(fila[0] || "")
+            .trim().toUpperCase();
+
+        if (!codigo) return;
+
+        if (!conteo[codigo]) conteo[codigo]=[];
+
+        conteo[codigo].push(i+4);
+
+        [9,13].forEach(function(col){
+
+            var valor=fila[col];
+
+            if (valor !== "" &&
+                valor !== null &&
+                posV2PrecioCatalogo_(valor) === null) {
+
+                precios.push({
+                    codigo:codigo,
+                    fila:i+4,
+                    columna:col===9?"P":"T",
+                    valor:String(valor).slice(0,80)
+                });
+            }
+        });
+    });
+
+    Object.keys(conteo).forEach(function(codigo){
+
+        if(conteo[codigo].length>1){
+
+            duplicados.push({
+                codigo:codigo,
+                filas:conteo[codigo]
+            });
+        }
+    });
+
+    var stockFilas=entradas.getRange(
+        3,8,entradas.getLastRow()-2,15
+    ).getValues();
+
+    var codigos=Object.create(null);
+
+    resultado.productos.forEach(function(p){
+        codigos[p.code]=true;
+    });
+
+    var stockConteo=Object.create(null);
+    var stockErrores=[];
+    var stockTotal=0;
+    var stockValidos=0;
+
+    stockFilas.forEach(function(fila){
+
+        var codigo=String(fila[0] || "")
+            .trim().toUpperCase();
+
+        if(codigo){
+            stockConteo[codigo]=(stockConteo[codigo]||0)+1;
+        }
+    });
+
+    stockFilas.forEach(function(fila,i){
+
+        var codigo=String(fila[0] || "")
+            .trim().toUpperCase();
+
+        if(!codigo) return;
+
+        var stock=fila[14];
+
+        if(stockConteo[codigo]!==1){
+            stockErrores.push({
+                codigo:codigo,
+                fila:i+3,
+                motivo:"Duplicado en Entradas"
+            });
+            return;
+        }
+
+        if(!codigos[codigo]){
+            stockErrores.push({
+                codigo:codigo,
+                fila:i+3,
+                motivo:"Sin registro valido"
+            });
+            return;
+        }
+
+        if(stock==="" || stock===null){
+            stock=0;
+        }
+
+        if(typeof stock!=="number" ||
+            !Number.isInteger(stock) ||
+            stock<0 || stock>2147483647){
+
+            stockErrores.push({
+                codigo:codigo,
+                fila:i+3,
+                motivo:"Stock V invalido"
+            });
+            return;
+        }
+
+        stockValidos++;
+        stockTotal+=stock;
+    });
+
+    var resumen={
+        productosValidos:resultado.productos.length,
+        erroresCatalogo:resultado.errores,
+        preciosInvalidos:precios,
+        duplicados:duplicados,
+        productosSinPrecioNormal:resultado.productos.filter(
+            function(p){return p.normal_price===null;}
+        ).length,
+        productosSinPrecioMayorista:resultado.productos.filter(
+            function(p){return p.wholesale_price===null;}
+        ).length,
+        inventario:{
+            registrosValidos:stockValidos,
+            unidadesValidas:stockTotal,
+            incidencias:stockErrores
+        }
+    };
+
+    console.log(JSON.stringify(resumen));
+
+    return resumen;
+}
 function posV2PrepararCatalogo_(filas) {
 
     var productos = [];
