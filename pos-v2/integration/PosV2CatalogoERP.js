@@ -337,66 +337,91 @@ function posV2ProbarConexionERP() {
 
 function posV2SincronizarCatalogoERP() {
 
-    var propiedades = PropertiesService
-        .getScriptProperties();
+    var propiedades=PropertiesService.getScriptProperties();
 
-    if (propiedades.getProperty(
+    if(propiedades.getProperty(
         "POS_V2_CATALOGO_ACTIVO"
-    ) !== "true") {
+    )!=="true"){
+
         return {
-            ok: false,
-            mensaje: "Sincronizacion desactivada"
+            ok:false,
+            mensaje:"Sincronizacion desactivada"
         };
     }
 
-    var lock = LockService.getScriptLock();
+    var lock=LockService.getScriptLock();
+    var ejecucion=Utilities.getUuid();
 
-    if (!lock.tryLock(1)) {
-        return {
-            ok: false,
-            mensaje: "ERP ocupado"
-        };
+    if(!lock.tryLock(100)){
+        return {ok:false,mensaje:"ERP ocupado"};
     }
 
-    var resultado;
+    try{
 
-    try {
-        resultado = posV2LeerCatalogoERP_();
-    } finally {
+        if(propiedades.getProperty(
+            "POS_V2_CATALOGO_EN_CURSO"
+        )){
+            return {
+                ok:false,
+                mensaje:"Sincronizacion en curso"
+            };
+        }
+
+        propiedades.setProperty(
+            "POS_V2_CATALOGO_EN_CURSO",ejecucion
+        );
+
+    }finally{
         lock.releaseLock();
     }
 
-    if (resultado.errores.length) {
-        throw new Error(
-            "Revisar catalogo: " +
-            resultado.errores.length + " errores"
+    try{
+
+        var resultado=posV2LeerCatalogoERP_();
+
+        if(!resultado.productos.length){
+            throw new Error("Catalogo vacio");
+        }
+
+        var enviados=0;
+
+        for(var i=0;i<resultado.productos.length;i+=100){
+
+            var lote=resultado.productos.slice(i,i+100);
+
+            posV2EnviarERP_({
+                accion:"catalogo",
+                productos:lote
+            });
+
+            enviados+=lote.length;
+        }
+
+        var resumen={
+            ok:true,
+            productos:enviados,
+            incidencias:resultado.errores,
+            fecha:new Date().toISOString()
+        };
+
+        propiedades.setProperty(
+            "POS_V2_CATALOGO_ULTIMO_RESULTADO",
+            JSON.stringify(resumen)
         );
+
+        console.log(JSON.stringify(resumen));
+
+        return resumen;
+
+    }finally{
+
+        if(propiedades.getProperty(
+            "POS_V2_CATALOGO_EN_CURSO"
+        )===ejecucion){
+
+            propiedades.deleteProperty(
+                "POS_V2_CATALOGO_EN_CURSO"
+            );
+        }
     }
-
-    var productos = resultado.productos;
-
-    if (!productos.length) {
-        throw new Error("Catalogo vacio");
-    }
-
-    var enviados = 0;
-
-    for (var i = 0; i < productos.length; i += 100) {
-
-        var lote = productos.slice(i, i + 100);
-
-        posV2EnviarERP_({
-            accion: "catalogo",
-            productos: lote
-        });
-
-        enviados += lote.length;
-    }
-
-    console.log("POS V2 catalogo: " + enviados);
-
-    return {
-        ok: true,
-        productos: enviados
-    };
 }
