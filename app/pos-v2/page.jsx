@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import { useState, useRef } from "react";
+import { crearClientePOS } from "../../pos-v2/client/pos-api.mjs";
 import { createBrowserClient } from "@supabase/ssr";
 import { crearClientePOSAutenticado } from "../../pos-v2/client/authenticated-client.mjs";
 
@@ -35,6 +36,15 @@ export default function CajaPOS() {
     )/100;
 
     function api() {
+
+        // POS_LOCAL_PILOTO
+        if (
+            process.env.NODE_ENV === "development" &&
+            window.location.hostname === "127.0.0.1" &&
+            window.location.port === "3106"
+        ) {
+            return crearClientePOS({fetchImpl:(url,opts)=>fetch(url.replace("/api/pos-v2/","/api/pos-v2-piloto/"),opts)});
+        }
 
         const supabase = createBrowserClient(
             process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -447,3 +457,6 @@ export default function CajaPOS() {
         </main>
     );
 }
+
+
+
