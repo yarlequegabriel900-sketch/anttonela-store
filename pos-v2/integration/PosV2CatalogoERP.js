@@ -42,7 +42,7 @@ function posV2DiagnosticoCompletoERP() {
     }
 
     var filas = registros.getRange(
-        4,7,registros.getLastRow()-3,14
+        3,7,registros.getLastRow()-2,14
     ).getValues();
 
     var resultado = posV2PrepararCatalogo_(filas);
@@ -60,7 +60,7 @@ function posV2DiagnosticoCompletoERP() {
 
         if (!conteo[codigo]) conteo[codigo]=[];
 
-        conteo[codigo].push(i+4);
+        conteo[codigo].push(i+3);
 
         [9,13].forEach(function(col){
 
@@ -72,7 +72,7 @@ function posV2DiagnosticoCompletoERP() {
 
                 precios.push({
                     codigo:codigo,
-                    fila:i+4,
+                    fila:i+3,
                     columna:col===9?"P":"T",
                     valor:String(valor).slice(0,80)
                 });
@@ -255,12 +255,12 @@ function posV2LeerCatalogoERP_() {
 
     var ultima = hoja.getLastRow();
 
-    if (ultima < 4) {
+    if (ultima < 3) {
         throw new Error("Catalogo vacio");
     }
 
     var filas = hoja.getRange(
-        4, 7, ultima - 3, 14
+        3, 7, ultima - 2, 14
     ).getValues();
 
     return posV2PrepararCatalogo_(filas);
@@ -423,5 +423,54 @@ function posV2SincronizarCatalogoERP() {
                 "POS_V2_CATALOGO_EN_CURSO"
             );
         }
+    }
+}
+function configurarActualizacionCatalogoPOSV2() {
+
+    var propiedades = PropertiesService.getScriptProperties();
+
+    propiedades.setProperty(
+        "POS_V2_CATALOGO_ACTIVO",
+        "false"
+    );
+
+    ScriptApp.getProjectTriggers().forEach(function(t) {
+
+        if (
+            t.getHandlerFunction() ===
+            "posV2SincronizarCatalogoERP"
+        ) {
+            ScriptApp.deleteTrigger(t);
+        }
+
+    });
+
+    console.log("OK: Primera carga finalizada");
+    console.log("OK: Sincronizacion temporalmente pausada");
+    console.log("OK: Catalogo importado conservado");
+}
+function posV2ActualizarCatalogoControlado(){
+
+    var propiedades = PropertiesService.getScriptProperties();
+
+    propiedades.setProperty(
+        "POS_V2_CATALOGO_ACTIVO", "true"
+    );
+
+    try {
+
+        var resultado = posV2SincronizarCatalogoERP();
+
+        console.log(JSON.stringify(resultado));
+
+        return resultado;
+
+    } finally {
+
+        propiedades.setProperty(
+            "POS_V2_CATALOGO_ACTIVO", "false"
+        );
+
+        console.log("Sincronizacion temporalmente pausada");
     }
 }

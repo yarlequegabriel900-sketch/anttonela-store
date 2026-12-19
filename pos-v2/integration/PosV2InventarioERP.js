@@ -140,3 +140,66 @@ function posV2DiagnosticoInventarioERP() {
 
     return resumen;
 }
+function posV2RevisarCodigosPendientes(){
+
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+
+    var codigos = [
+        "A0054",
+        "A0177",
+        "A0330",
+        "A0714",
+        "A0999"
+    ];
+
+    var registros = ss.getSheetByName("Registros");
+    var entradas = ss.getSheetByName("Entradas");
+
+    var r = registros.getRange(
+        3,7,registros.getLastRow()-2,14
+    ).getValues();
+
+    var e = entradas.getRange(
+        3,8,entradas.getLastRow()-2,15
+    ).getValues();
+
+    var resultado = codigos.map(function(codigo){
+
+        var datos = {
+            codigo:codigo,
+            registros:[],
+            entradas:[]
+        };
+
+        r.forEach(function(f,i){
+
+            if(String(f[0]).trim().toUpperCase()===codigo){
+
+                datos.registros.push({
+                    fila:i+3,
+                    descripcion:f[2],
+                    precioMayorista:f[9],
+                    precioNormal:f[13]
+                });
+            }
+        });
+
+        e.forEach(function(f,i){
+
+            if(String(f[0]).trim().toUpperCase()===codigo){
+
+                datos.entradas.push({
+                    fila:i+3,
+                    descripcion:f[1],
+                    stockTienda:f[14]
+                });
+            }
+        });
+
+        return datos;
+    });
+
+    console.log(JSON.stringify(resultado));
+
+    return resultado;
+}

@@ -23,8 +23,19 @@ try {
         VALUES ('TEST094','POLO PRUEBA',15);
 
         INSERT INTO pos_v2.inventory(code,stock)
-        VALUES ('TEST094',100);
+        VALUES ('TEST094',0);
     `);
+
+
+    await db.query(
+        "SELECT pos_v2.initialize_inventory($1,$2::jsonb)",
+        [
+            "SNAPSHOT_TEST_WAIT_001",
+            JSON.stringify([{code:"TEST094",stock:100}])
+        ]
+    );
+
+    console.log("OK: Inventario local inicializado");
 
     const id = "PRUEBA_BLOQUE94_0001";
     const vendedor = "CAJERO PILOTO";

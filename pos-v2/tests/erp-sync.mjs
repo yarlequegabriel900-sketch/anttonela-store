@@ -61,6 +61,22 @@ try{
         quantity:100
     };
 
+
+    await assert.rejects(
+        () => servicio.ejecutar(movimiento),
+        /Inventario inicial pendiente/
+    );
+
+    await db.query(
+        "SELECT pos_v2.initialize_inventory($1,$2::jsonb)",
+        [
+            "SNAPSHOT_TEST_ERP_001",
+            JSON.stringify([{code:"TEST001",stock:0}])
+        ]
+    );
+
+    console.log("OK: Inventario local inicializado");
+
     await servicio.ejecutar(movimiento);
 
     const duplicado=await servicio.ejecutar(movimiento);
