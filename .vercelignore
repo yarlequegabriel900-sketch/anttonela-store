@@ -1,0 +1,9 @@
+pos-v2/legacy-reference/
+.env*
+!.env.example
+*.zip
+*.bak
+*.log
+node_modules/
+.next/
+.git
