@@ -101,7 +101,14 @@ export function crearServicioERP(db){
                     return r.rows[0].resultado;
                 }
 
-                                case "inventario_provisional": {
+                                case "inventario_definitivo": {
+    const resultado = await db.query(
+        "SELECT pos_v2.erp_inventory_bridge() AS resultado"
+    );
+    return resultado.rows[0].resultado;
+}
+
+case "inventario_provisional": {
 
                     if(typeof datos.captured_at !== "string" ||
                        !Number.isFinite(Date.parse(datos.captured_at)) ||
