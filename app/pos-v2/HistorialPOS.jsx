@@ -1,4 +1,5 @@
 "use client";
+import {cargarEpson} from "../../pos-v2/printing/epson-loader.mjs";
 
 import {useState,useRef} from "react";
 import {prepararTextoTicketEpsonTiendaV1} from "../../pos-v2/printing/ticket-epson.mjs";
@@ -25,14 +26,11 @@ export default function HistorialPOS({cliente,onCerrar}) {
     const [estadoImpresion,setEstadoImpresion] = useState("");
     const bloqueoImpresion = useRef(false);
 
-    function reimprimir() {
+    async function reimprimir() {
 
         if(!detalle || bloqueoImpresion.current) return;
 
-        if(!window.epson?.ePOSDevice) {
-            setEstadoImpresion("SDK Epson no disponible.");
-            return;
-        }
+
 
         if(!window.confirm(
             "Imprimir ticket de PRUEBA "+detalle.numero+"?"
@@ -44,6 +42,7 @@ export default function HistorialPOS({cliente,onCerrar}) {
 
         try {
 
+            await cargarEpson();
             const texto = prepararTextoTicketEpsonTiendaV1({
                 ...detalle,
                 duplicada:false
