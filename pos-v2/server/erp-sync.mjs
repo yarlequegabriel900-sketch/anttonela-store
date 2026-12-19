@@ -36,7 +36,82 @@ export function crearServicioERP(db){
                     .ejecutar(datos);
 
 
-                case "diagnostico": {
+                                case "venta_legacy": {
+                    const {
+                        operation_id,
+                        sale_number,
+                        sold_at,
+                        items
+                    } = datos;
+
+                    if (
+                        typeof operation_id !== "string" ||
+                        !operation_id.trim() ||
+                        operation_id.length > 100 ||
+                        typeof sale_number !== "string" ||
+                        !sale_number.trim() ||
+                        sale_number.length > 100 ||
+                        typeof sold_at !== "string" ||
+                        !Number.isFinite(Date.parse(sold_at)) ||
+                        Date.parse(sold_at) <= Date.parse(
+                            "2026-12-19T22:27:29.141Z"
+                        ) ||
+                        !Array.isArray(items) ||
+                        items.length < 1 ||
+                        items.length > 500
+                    ) {
+                        throw new Error("Venta legacy invalida");
+                    }
+
+                    const grupos = new Map();
+
+                    for (const item of items) {
+                        if (
+                            !item ||
+                            typeof item.code !== "string" ||
+                            !/^[A-Z0-9_-]{1,80}$/.test(item.code) ||
+                            !Number.isSafeInteger(item.quantity) ||
+                            item.quantity <= 0
+                        ) {
+                            throw new Error("Detalle invalido");
+                        }
+
+                        const cantidad =
+                            (grupos.get(item.code) || 0)
+                            + item.quantity;
+
+                        if (cantidad > 2147483647) {
+                            throw new Error("Cantidad invalida");
+                        }
+
+                        grupos.set(item.code,cantidad);
+                    }
+
+                    const normalizados = [...grupos]
+                        .sort((a,b) => a[0].localeCompare(b[0]))
+                        .map(([code,quantity]) => ({
+                            code,quantity
+                        }));
+
+                    const r = await db.query(
+                        `SELECT pos_v2.sync_legacy_sale(
+                            $1::text,
+                            $2::text,
+                            $3::timestamptz,
+                            $4::jsonb
+                        ) AS resultado`,
+                        [
+                            operation_id.trim(),
+                            sale_number.trim(),
+                            sold_at,
+                            JSON.stringify(normalizados)
+                        ]
+                    );
+
+                    return r.rows[0].resultado;
+                }
+
+case "diagnostico": {
                     const r=await db.query(`
                         SELECT
                             current_user AS usuario,
