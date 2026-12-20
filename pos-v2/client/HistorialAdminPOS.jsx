@@ -1,9 +1,7 @@
 "use client";
 
 import { useState,useRef } from "react";
-import { cargarEpson } from "../printing/epson-loader.mjs";
-import { prepararTextoTicketEpsonTiendaV1 } from "../printing/ticket-epson.mjs";
-import { imprimirTicketEpsonTiendaV1 } from "../printing/epson-transport.mjs";
+import { imprimirVentaAutomatica } from "../printing/auto-print.mjs";
 
 const moneda = new Intl.NumberFormat("es-PE", {
     style:"currency",
@@ -68,57 +66,32 @@ export default function HistorialAdminPOS({usuario,api}) {
                 return;
             }
 
-            setEstadoImpresion("Conectando con Epson...");
-
-            await cargarEpson();
-
-            const texto = prepararTextoTicketEpsonTiendaV1({
-                ...detalle,
-                duplicada:true
-            });
-
-            await new Promise((resolve,reject)=>{
-
-                const timer = setTimeout(()=>{
-                    reject(new Error(
-                        "Resultado incierto. Revise la impresora antes de reintentar."
-                    ));
-                },35000);
-
-                try {
-
-                    imprimirTicketEpsonTiendaV1(
-                        texto,
-                        (ok,mensaje)=>{
-
-                            clearTimeout(timer);
-
-                            if(ok === true) {
-                                resolve();
-                            } else {
-                                reject(new Error(
-                                    mensaje || "Error de Epson"
-                                ));
-                            }
-                        },
-                        {}
-                    );
-
-                } catch(e) {
-                    clearTimeout(timer);
-                    reject(e);
+            const respuesta = await imprimirVentaAutomatica(
+                {
+                    ...detalle,
+                    ok:true,
+                    duplicada:false
+                },
+                {
+                    reimpresion:true,
+                    estado:setEstadoImpresion
                 }
-            });
+            );
+
+            if (respuesta?.ok !== true || respuesta.omitida) {
+                throw new Error("Epson no confirmo el envio");
+            }
 
             setEstadoImpresion(
-                "TICKET IMPRESO: "+detalle.numero
+                "ENVIO CONFIRMADO POR EPSON: "+detalle.numero
             );
 
         } catch(e) {
 
-            setEstadoImpresion(
-                "IMPRESION: "+e.message
-            );
+            const mensaje = "ERROR DE REIMPRESION: "+e.message;
+
+            setEstadoImpresion(mensaje);
+            window.alert(mensaje);
 
         } finally {
 

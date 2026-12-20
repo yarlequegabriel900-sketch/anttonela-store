@@ -4,21 +4,27 @@ import { imprimirTicketEpsonTiendaV1 } from "./epson-transport.mjs";
 
 const enviados = new Set();
 
-export async function imprimirVentaAutomatica(venta) {
+export async function imprimirVentaAutomatica(venta,{reimpresion=false,estado=()=>{}}={}) {
 
     if (!venta?.ok || !venta.numero) {
         throw new Error("Venta no confirmada");
     }
 
-    if (venta.duplicada || enviados.has(venta.numero)) {
+    if (!reimpresion && (venta.duplicada || enviados.has(venta.numero))) {
         return { omitida:true };
     }
 
-    enviados.add(venta.numero);
+    if (!reimpresion) enviados.add(venta.numero);
 
+    estado("Cargando controlador Epson...");
     await cargarEpson();
+    estado("Preparando ticket...");
 
-    const texto = prepararTextoTicketEpsonTiendaV1(venta);
+    const texto = prepararTextoTicketEpsonTiendaV1(
+        reimpresion ? {...venta,duplicada:false} : venta
+    );
+
+    estado("Enviando ticket a la Epson...");
 
     return new Promise((resolve,reject)=>{
 
