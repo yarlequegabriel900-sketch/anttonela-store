@@ -13,3 +13,9 @@ pos-v2/legacy-reference/
 .next/
 node_modules/
 *.zip
+*.tsbuildinfo
+pos-v2/legacy-reference/
+.env*
+.next/
+node_modules/
+*.zip
