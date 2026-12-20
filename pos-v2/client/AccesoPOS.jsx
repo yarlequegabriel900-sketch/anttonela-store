@@ -121,7 +121,8 @@ export default function AccesoPOS({children}) {
     if(usuario && api.current) {
         return (
             <>
-                <div style={{
+                {usuario.rol === "ADMIN" && (
+<div style={{
                     display:"flex",
                     justifyContent:"space-between",
                     alignItems:"center",
@@ -137,6 +138,7 @@ export default function AccesoPOS({children}) {
                         Cerrar sesion
                     </button>
                 </div>
+                )}
 
                 {usuario.rol === "ADMIN" ? (
 
@@ -166,10 +168,7 @@ export default function AccesoPOS({children}) {
 
                 ) : (
 
-                    children({
-                        usuario,
-                        api:api.current
-                    })
+                    children({usuario,api:api.current,salir})
 
                 )}
             </>
