@@ -1,6 +1,7 @@
 "use client";
 
 import {useState,useRef} from "react";
+import HistorialAdminPOS from "./HistorialAdminPOS";
 import {crearSesionPOS} from "./session.mjs";
 import {crearClientePOS} from "./pos-api.mjs";
 
@@ -129,7 +130,7 @@ export default function AccesoPOS({children}) {
                     color:"#fff"
                 }}>
                     <strong>
-                        PRENDAS ANTTONELA | {usuario.vendedor}
+                        PRENDAS ANTTONELA | {usuario.rol === "ADMIN" ? "ADMINISTRACION" : usuario.vendedor}
                     </strong>
 
                     <button onClick={salir}>
@@ -137,10 +138,40 @@ export default function AccesoPOS({children}) {
                     </button>
                 </div>
 
-                {children({
-                    usuario,
-                    api:api.current
-                })}
+                {usuario.rol === "ADMIN" ? (
+
+                    <main style={{
+                        minHeight:"100vh",
+                        background:"#eef1f5",
+                        padding:"20px",
+                        boxSizing:"border-box"
+                    }}>
+
+                        <div style={{
+                            maxWidth:1400,
+                            margin:"0 auto",
+                            background:"#fff",
+                            borderRadius:12,
+                            overflow:"auto"
+                        }}>
+
+                            <HistorialAdminPOS
+                                usuario={usuario}
+                                api={api.current}
+                            />
+
+                        </div>
+
+                    </main>
+
+                ) : (
+
+                    children({
+                        usuario,
+                        api:api.current
+                    })
+
+                )}
             </>
         );
     }
