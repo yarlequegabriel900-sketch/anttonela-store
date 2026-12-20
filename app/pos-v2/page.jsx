@@ -7,6 +7,23 @@ import MisTicketsPOS from "./MisTicketsPOS";
 import { useState, useRef, useEffect } from "react";
 import {crearCatalogoMemoria,normalizarCodigo} from "../../pos-v2/client/catalog-cache.mjs";
 
+// POS_COBRO_COMPACTO_V1
+const POS_MEDIOS_COBRO = {
+    efectivo:"Efectivo",yape:"Yape",plin:"Plin",otros:"Transferencia / Otros"
+};
+
+function medioCobroInicial(pagos) {
+    return Object.keys(POS_MEDIOS_COBRO).find(k=>Number(pagos[k])>0)||"efectivo";
+}
+
+function importeExactoMedio(pagos,total,medio) {
+    if(!Object.prototype.hasOwnProperty.call(POS_MEDIOS_COBRO,medio) || !Number.isFinite(total) ||
+        Object.values(pagos).some(v=>!Number.isFinite(Number(v))||Number(v)<0)) return pagos;
+    const otrosCentavos=Object.keys(POS_MEDIOS_COBRO).filter(k=>k!==medio)
+        .reduce((s,k)=>s+Math.round(Number(pagos[k]||0)*100),0);
+    return {...pagos,[medio]:Math.max(0,Math.round(total*100)-otrosCentavos)/100};
+}
+
 export default function CajaPOS() {
     return (
         <AccesoPOS>
@@ -28,6 +45,7 @@ function CajaPOSAutenticada({usuario,clienteAPI,salir}) {
     // POS_DISENO_EMPRESARIAL_V1
     const [catalogoVisible,setCatalogoVisible] = useState(false);
     const [cobroVisible,setCobroVisible] = useState(false);
+    const [medioPago,setMedioPago] = useState("efectivo");
     const [misTickets,setMisTickets] = useState(false);
     const [impresionesPendientes,setImpresionesPendientes] = useState(0);
     // POS_HISTORIAL_INTEGRADO_V1
@@ -221,6 +239,7 @@ const versionEsperaV2 = useRef(0);
         setCliente("");
         setDocumento("");
         setTipo("DNI");
+        setMedioPago("efectivo");
         setCodigo("");
         setPagos({efectivo:0,yape:0,plin:0,otros:0});
         setVenta(null);
@@ -622,6 +641,8 @@ const versionEsperaV2 = useRef(0);
         setUltimoEscaneo(null);
         setCliente("");
         setDocumento("");
+        setTipo("DNI");
+        setMedioPago("efectivo");
         setPagos({efectivo:0,yape:0,plin:0,otros:0});
         setVenta(null);
         setIncierto(false);
@@ -640,7 +661,7 @@ const versionEsperaV2 = useRef(0);
 
     useEffect(()=>{
         if(cobroVisible){
-            document.getElementById("pos-pago-efectivo")?.focus();
+            document.getElementById("pos-pago-importe")?.focus();
         }else if(!catalogoVisible && !venta && !incierto){
             entrada.current?.focus();
         }
@@ -842,12 +863,6 @@ const versionEsperaV2 = useRef(0);
             <span><b>{productos.reduce((s,p)=>s+p.cantidad,0)}</b> prendas</span>
         </div>
 
-        <div className="pos-client">
-            <input aria-label="Nombre del cliente" placeholder="Nombre del cliente" value={cliente} disabled={bloqueado} onChange={e=>setCliente(e.target.value)}/>
-            <select aria-label="Tipo de documento" value={tipo} disabled={bloqueado} onChange={e=>setTipo(e.target.value)}><option>DNI</option><option>CE</option></select>
-            <input aria-label="Número de documento" placeholder="Número de documento" value={documento} disabled={bloqueado} onChange={e=>setDocumento(e.target.value)}/>
-        </div>
-
         <div className="pos-table">
             <table>
                 <thead><tr><th>Producto / P. unit.</th><th>Cant.</th><th>Subtotal</th></tr></thead>
@@ -857,12 +872,13 @@ const versionEsperaV2 = useRef(0);
                         <td>
                             <strong className="pos-product-name">{p.descripcion}</strong>
                             <span className="pos-code-line">{p.codigo} · Stock: {p.stock ?? "Pendiente"}</span>
-                            <label className="pos-price-edit">
-                                S/ <input aria-label={"Precio unitario de "+p.codigo} type="number" min="0" step="0.01"
+                            <label className={"pos-price-edit"+(p.precio===""?" pos-price-pendiente":"")}>
+                                <span className="pos-price-caption">{p.precio===""?"Precio manual":"Precio unitario"}</span>
+                                <span className="pos-price-value"><span>S/</span><input aria-label={"Precio unitario de "+p.codigo} type="number" min="0" step="0.01"
                                     disabled={bloqueado} value={p.precio}
-                                    placeholder="Precio manual"
+                                    inputMode="decimal" placeholder="0.00"
                                     onFocus={e=>e.target.select()}
-                                    onChange={e=>editar(i,"precio",e.target.value===""?"":Number(e.target.value))}/>
+                                    onChange={e=>editar(i,"precio",e.target.value===""?"":Number(e.target.value))}/></span>
                             </label>
                         </td>
                         <td>
@@ -896,7 +912,7 @@ const versionEsperaV2 = useRef(0);
             <button type="button" className="pos-confirm" onClick={nuevaVenta}>Nueva venta</button>
         ) : (
             <button type="button" className="pos-confirm" disabled={bloqueado || !productos.length}
-                onClick={()=>{setMensaje("");setCobroVisible(true);}}>
+                onClick={()=>{setMensaje("");setMedioPago(medioCobroInicial(pagos));setCobroVisible(true);}}>
                 <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="17" height="14" rx="3"/><path d="M16 10h6v5h-6a2.5 2.5 0 0 1 0-5z"/></svg> Confirmar cobro
             </button>
         )}
@@ -912,7 +928,7 @@ const versionEsperaV2 = useRef(0);
             onKeyDown={e=>{
                 if(e.key==="Escape" && !ocupado){setCobroVisible(false);}
                 if(e.key==="Tab"){
-                    const controles=[...e.currentTarget.querySelectorAll("button:not(:disabled),input:not(:disabled)")];
+                    const controles=[...e.currentTarget.querySelectorAll("button:not(:disabled),input:not(:disabled),select:not(:disabled)")];
                     const primero=controles[0],ultimo=controles[controles.length-1];
                     if(e.shiftKey && document.activeElement===primero){e.preventDefault();ultimo?.focus();}
                     else if(!e.shiftKey && document.activeElement===ultimo){e.preventDefault();primero?.focus();}
@@ -925,20 +941,51 @@ const versionEsperaV2 = useRef(0);
 
             <div className="pos-pay-total"><span>TOTAL A PAGAR</span><strong>S/ {dinero(total)}</strong></div>
 
-            <button type="button" className="pos-exact" disabled={bloqueado || total<=0}
-                onClick={()=>setPagos({efectivo:total,yape:0,plin:0,otros:0})}>Efectivo exacto</button>
-
-            <div className="pos-methods">
-                {Object.keys(pagos).map(p=>(
-                    <label key={p}>
-                        {p.charAt(0).toUpperCase()+p.slice(1)}
-                        <input id={"pos-pago-"+p} type="number" min="0" step="0.01"
-                            value={pagos[p] || ""} placeholder="0.00" disabled={bloqueado}
-                            onFocus={e=>e.target.select()}
-                            onChange={e=>setPagos(a=>({...a,[p]:Number(e.target.value)}))}/>
+            <section className="pos-customer-pay">
+                <h3>Datos del cliente <small>(opcional)</small></h3>
+                <label className="pos-customer-name">Nombre del cliente
+                    <input placeholder="Nombre completo" value={cliente} disabled={bloqueado} onChange={e=>setCliente(e.target.value)}/>
+                </label>
+                <div className="pos-doc-grid">
+                    <label>Tipo
+                        <select aria-label="Tipo de documento" value={tipo} disabled={bloqueado} onChange={e=>setTipo(e.target.value)}><option>DNI</option><option>CE</option></select>
                     </label>
-                ))}
-            </div>
+                    <label>Número de documento
+                        <input placeholder={tipo==="DNI"?"8 dígitos":"Número de CE"} inputMode={tipo==="DNI"?"numeric":"text"} value={documento} disabled={bloqueado} onChange={e=>setDocumento(e.target.value)}/>
+                    </label>
+                </div>
+            </section>
+
+            <section className="pos-payment-card">
+                <h3>Medio de pago</h3>
+                <div className="pos-payment-grid">
+                    <label>Método
+                        <select aria-label="Método de pago" value={medioPago} disabled={bloqueado} onChange={e=>setMedioPago(e.target.value)}>
+                            {Object.entries(POS_MEDIOS_COBRO).map(([k,n])=><option value={k} key={k}>{n}</option>)}
+                        </select>
+                    </label>
+                    <label>Importe (S/)
+                        <input id="pos-pago-importe" type="number" min="0" step="0.01" inputMode="decimal"
+                            value={pagos[medioPago]||""} placeholder="0.00" disabled={bloqueado}
+                            onFocus={e=>e.target.select()}
+                            onChange={e=>setPagos(a=>({...a,[medioPago]:Number(e.target.value)}))}/>
+                    </label>
+                </div>
+                <button type="button" className="pos-exact" disabled={bloqueado || total<=0}
+                    onClick={()=>setPagos(a=>importeExactoMedio(a,total,medioPago))}>{medioPago==="efectivo"?"Efectivo exacto":"Importe exacto"}</button>
+                {Object.keys(POS_MEDIOS_COBRO).some(k=>Number(pagos[k])>0) && (
+                    <div className="pos-pay-summary" aria-label="Pagos ingresados">
+                        {Object.keys(POS_MEDIOS_COBRO).filter(k=>Number(pagos[k])>0).map(k=>(
+                            <div className={"pos-pay-chip"+(medioPago===k?" pos-pay-chip-active":"")} key={k}>
+                                <button type="button" disabled={bloqueado} onClick={()=>{setMedioPago(k);document.getElementById("pos-pago-importe")?.focus();}}>{POS_MEDIOS_COBRO[k]} · S/ {dinero(pagos[k])}</button>
+                                <button type="button" aria-label={"Quitar pago "+POS_MEDIOS_COBRO[k]} disabled={bloqueado} onClick={()=>setPagos(a=>({...a,[k]:0}))}>×</button>
+                            </div>
+                        ))}
+                    </div>
+                )}
+                <p className="pos-mixed-note">Pago mixto: selecciona otro método para añadir su importe. Los importes anteriores se conservan.</p>
+                {medioPago==="otros" && <p className="pos-mixed-note">Transferencias y otros pagos se registran en Otros.</p>}
+            </section>
 
             <div className="pos-recap">
                 <div>Recibido <b>S/ {dinero(recibido)}</b></div>
@@ -1007,8 +1054,7 @@ const versionEsperaV2 = useRef(0);
 .pos-counters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px}
 .pos-counters span{padding:9px 11px;border-radius:7px;background:#f1f4f8;color:#52647b;font-size:14px}
 .pos-counters b{color:#17263d;font-size:17px}
-.pos-client{display:grid;grid-template-columns:minmax(0,1.5fr) 90px minmax(0,1fr);gap:8px;margin-bottom:15px}
-.pos-client input,.pos-client select{font-size:16px;min-height:46px}
+
 .pos-table{max-height:46vh;overflow:auto}
 .pos-table table{width:100%;border-collapse:collapse;table-layout:fixed;color:#17263d;font-size:15px}
 .pos-table th{background:#f1f4f8;color:#52647b;text-align:left;font-size:13px;padding:11px;position:sticky;top:0;z-index:1}
@@ -1019,8 +1065,13 @@ const versionEsperaV2 = useRef(0);
 .pos-table tr.pos-current{background:#e7f8ee}
 .pos-product-name{display:block;color:#17263d;font-size:17px;font-weight:750;overflow-wrap:anywhere}
 .pos-code-line{display:block;color:#61738a;font-size:13px;margin:3px 0}
-.pos-price-edit{display:flex;gap:4px;align-items:center;font-size:14px;color:#52647b}
-.pos-price-edit input{width:100px;padding:4px 6px;font-size:14px;background:#fff;border-color:#dce3ea}
+.pos-price-edit{display:flex;flex-direction:column;gap:3px;align-items:flex-start;font-size:13px;color:#52647b;margin-top:6px;min-width:0}
+.pos-price-caption{font-size:12px;font-weight:700}
+.pos-price-value{display:flex;gap:5px;align-items:center;max-width:100%;font-weight:700;font-size:16px}
+.pos .pos-price-edit input{width:140px;max-width:100%;min-height:46px;padding:7px 9px;font-size:20px;font-weight:750;background:#fff;border-color:#b5c4d4;appearance:textfield;-moz-appearance:textfield}
+.pos-price-edit input::-webkit-inner-spin-button,.pos-price-edit input::-webkit-outer-spin-button{appearance:none;margin:0}
+.pos-price-pendiente .pos-price-caption{color:#9a5b12}
+.pos .pos-price-pendiente input{background:#fff8e7;border:2px solid #dca64b;color:#17263d}
 .pos-quantity{display:flex;gap:5px;align-items:center}
 .pos .pos-quantity button{padding:7px 10px;font-size:19px;line-height:1.3;min-width:37px;background:#fff}
 .pos-quantity input{width:52px;min-width:0;text-align:center;font-weight:750;background:transparent;border-color:transparent;padding:6px 1px;font-size:17px;appearance:textfield;-moz-appearance:textfield}
@@ -1045,16 +1096,29 @@ const versionEsperaV2 = useRef(0);
 .pos button.pos-latest{background:#c9efda;border:2px solid #07854c;padding:11px;box-shadow:0 0 0 2px #e8f9ed}
 .pos-qty-badge{position:absolute;right:7px;top:8px;background:#087b4c;color:#fff;border-radius:6px;padding:3px 6px;font-weight:700;font-size:12px}
 .pos-overlay{position:fixed;inset:0;z-index:10000;background:rgba(12,23,41,.58);display:grid;place-items:center;padding:16px}
-.pos-pay{background:#fff;color:#17263d;width:min(530px,100%);max-height:90vh;overflow:auto;border-radius:16px;padding:22px;box-shadow:0 20px 55px #11182744}
+.pos-pay{background:#fff;color:#17263d;width:min(560px,100%);max-height:90vh;overflow:auto;border-radius:16px;padding:20px;box-shadow:0 20px 55px #11182744}
 .pos-pay .pos-heading{margin-bottom:14px}
 .pos-pay .pos-heading h2{font-size:23px}
 .pos-pay-total{background:#17263d;color:#fff;border-radius:11px;padding:16px;margin-bottom:12px}
 .pos-pay-total span{display:block;color:#c4d3e4;font-size:12px;font-weight:700}
 .pos-pay-total strong{display:block;font-size:37px;color:#8becb3;line-height:1.2;margin-top:5px}
-.pos .pos-exact{display:block;width:100%;background:#e7f4ff;color:#1a436d;border-color:#b9d8f4;margin-bottom:12px;font-size:16px;min-height:48px}
-.pos-methods{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.pos-methods label{font-size:14px;font-weight:700;color:#17263d}
-.pos-methods input{display:block;margin-top:5px;font-size:22px;font-weight:700;padding:12px;min-height:54px}
+.pos-customer-pay,.pos-payment-card{border:1px solid #dce3ea;border-radius:10px;padding:12px;margin-top:10px;background:#fff}
+.pos-customer-pay h3,.pos-payment-card h3{font-size:15px;margin:0 0 9px;color:#17263d;font-weight:750}
+.pos-customer-pay h3 small{font-size:12px;font-weight:400;color:#61738a}
+.pos-customer-pay label,.pos-payment-card label{display:block;font-size:13px;color:#52647b;font-weight:700;min-width:0}
+.pos-customer-pay input,.pos-customer-pay select,.pos-payment-card input,.pos-payment-card select{display:block;margin-top:4px;padding:9px 10px;min-height:44px;font-size:16px}
+.pos-customer-name{margin-bottom:8px}
+.pos-doc-grid{display:grid;grid-template-columns:90px minmax(0,1fr);gap:8px}
+.pos-payment-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:9px}
+.pos-payment-card select{font-size:15px;font-weight:700}
+.pos-payment-card input{font-size:22px;font-weight:750}
+.pos .pos-exact{display:block;width:100%;background:#e7f4ff;color:#1a436d;border-color:#b9d8f4;margin-top:8px;font-size:14px;min-height:39px;padding:8px}
+.pos-pay-summary{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.pos-pay-chip{display:flex;align-items:center;border:1px solid #d6e4db;background:#f2f8f4;border-radius:7px;max-width:100%}
+.pos-pay-chip-active{border-color:#83bd9b;background:#e7f8ee}
+.pos .pos-pay-chip button{border:0;background:transparent;color:#17643c;font-size:12px;padding:7px 8px;min-height:32px;overflow-wrap:anywhere}
+.pos .pos-pay-chip button:last-child{border-left:1px solid #c8ded0;border-radius:0 6px 6px 0;font-size:17px;line-height:1}
+.pos .pos-mixed-note{font-size:12px;color:#61738a;margin:8px 0 0;line-height:1.35}
 .pos-recap{margin:18px 0;display:grid;gap:10px;font-size:15px;color:#52647a}
 .pos-recap>div{display:flex;justify-content:space-between;gap:10px}
 .pos-recap b{color:#17263d}
@@ -1068,13 +1132,15 @@ const versionEsperaV2 = useRef(0);
     .pos-work{padding:9px;gap:9px}.pos-scan,.pos-sale,.pos-catalog{padding:12px}
     .pos-scan-icon{display:none}.pos-scan input{font-size:16px}.pos .pos-dark{padding:10px;font-size:14px}
     .pos-last{padding:11px}.pos-last strong{font-size:15px}.pos-lastqty{font-size:23px}.pos-last .pos-check{width:32px;height:32px;font-size:19px}
-    .pos-client{grid-template-columns:1fr 75px}.pos-client input:last-child{grid-column:1/-1}
+
     .pos-table th:first-child{width:43%}.pos-table th:nth-child(2){width:30%}.pos-table th:last-child{width:27%}
-    .pos-table td,.pos-table th{padding:9px 5px}.pos-product-name{font-size:13px}.pos-code-line{font-size:11px}.pos-price-edit input{width:70px}
+    .pos-table td,.pos-table th{padding:9px 5px}.pos-product-name{font-size:13px}.pos-code-line{font-size:11px}.pos .pos-price-edit input{width:112px;min-height:44px;font-size:18px;padding:6px}.pos-price-value{width:100%}.pos-price-caption{font-size:11px}
     .pos-quantity{gap:1px}.pos .pos-quantity button{min-width:27px;padding:5px;font-size:15px}.pos-quantity input{width:33px;font-size:14px}
     .pos-subtotal{flex-direction:column;gap:1px;align-items:flex-end}.pos-subtotal b{font-size:13px}
     .pos-checkout{padding:12px;gap:8px}.pos-total-main{font-size:26px}.pos .pos-confirm{min-width:0;font-size:14px;min-height:49px;padding:11px}
-    .pos-pay{padding:18px}.pos-pay-total strong{font-size:30px}
+    .pos-pay{padding:14px;max-height:92vh;max-height:92dvh}.pos-pay-total strong{font-size:30px}
+    .pos-customer-pay,.pos-payment-card{padding:10px}.pos-payment-grid{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+    .pos-payment-card select{font-size:14px}.pos-payment-card input{font-size:20px}
     .tarjetas{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
