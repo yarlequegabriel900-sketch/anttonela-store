@@ -12,6 +12,18 @@ const POS_MEDIOS_COBRO = {
     efectivo:"Efectivo",yape:"Yape",plin:"Plin",otros:"Transferencia / Otros"
 };
 
+// POS_PAGO_MIXTO_EXPLICITO_V2
+function modoCobroInicial(pagos) {
+    return Object.keys(POS_MEDIOS_COBRO).filter(k=>Number(pagos[k])!==0).length>1
+        ?"mixto":medioCobroInicial(pagos);
+}
+function pagosDeMedioUnico(pagos,medio) {
+    return Object.fromEntries(Object.keys(POS_MEDIOS_COBRO).map(k=>[k,k===medio?pagos[k]:0]));
+}
+function medioMixtoSiguiente(pagos,actual) {
+    const medios=Object.keys(POS_MEDIOS_COBRO);
+    return medios.find(k=>k!==actual && Number(pagos[k])===0)||actual;
+}
 function medioCobroInicial(pagos) {
     return Object.keys(POS_MEDIOS_COBRO).find(k=>Number(pagos[k])>0)||"efectivo";
 }
@@ -46,6 +58,7 @@ function CajaPOSAutenticada({usuario,clienteAPI,salir}) {
     const [catalogoVisible,setCatalogoVisible] = useState(false);
     const [cobroVisible,setCobroVisible] = useState(false);
     const [medioPago,setMedioPago] = useState("efectivo");
+    const [modoPago,setModoPago] = useState("efectivo");
     const [misTickets,setMisTickets] = useState(false);
     const [impresionesPendientes,setImpresionesPendientes] = useState(0);
     // POS_HISTORIAL_INTEGRADO_V1
@@ -233,6 +246,20 @@ setRevisionCatalogo(n=>n+1);
 
 const versionEsperaV2 = useRef(0);
 
+    function cambiarModoPago(modo) {
+        if(bloqueo.current || ocupado || incierto || venta) return;
+        if(modo==="mixto"){
+            setModoPago("mixto");
+            return;
+        }
+        if(!Object.prototype.hasOwnProperty.call(POS_MEDIOS_COBRO,modo)) return;
+        const otros=Object.keys(POS_MEDIOS_COBRO).some(k=>k!==modo && Number(pagos[k])!==0);
+        if(otros && !window.confirm("Cambiar a "+POS_MEDIOS_COBRO[modo]+" quitará los importes de los otros medios. ¿Continuar?")) return;
+        if(otros) setPagos(a=>pagosDeMedioUnico(a,modo));
+        setModoPago(modo);
+        setMedioPago(modo);
+    }
+
     function limpiarEsperaV2() {
         setProductos([]);
         setUltimoEscaneo(null);
@@ -240,6 +267,7 @@ const versionEsperaV2 = useRef(0);
         setDocumento("");
         setTipo("DNI");
         setMedioPago("efectivo");
+        setModoPago("efectivo");
         setCodigo("");
         setPagos({efectivo:0,yape:0,plin:0,otros:0});
         setVenta(null);
@@ -643,6 +671,7 @@ const versionEsperaV2 = useRef(0);
         setDocumento("");
         setTipo("DNI");
         setMedioPago("efectivo");
+        setModoPago("efectivo");
         setPagos({efectivo:0,yape:0,plin:0,otros:0});
         setVenta(null);
         setIncierto(false);
@@ -912,7 +941,7 @@ const versionEsperaV2 = useRef(0);
             <button type="button" className="pos-confirm" onClick={nuevaVenta}>Nueva venta</button>
         ) : (
             <button type="button" className="pos-confirm" disabled={bloqueado || !productos.length}
-                onClick={()=>{setMensaje("");setMedioPago(medioCobroInicial(pagos));setCobroVisible(true);}}>
+                onClick={()=>{setMensaje("");setModoPago(modoCobroInicial(pagos));setMedioPago(medioCobroInicial(pagos));setCobroVisible(true);}}>
                 <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="17" height="14" rx="3"/><path d="M16 10h6v5h-6a2.5 2.5 0 0 1 0-5z"/></svg> Confirmar cobro
             </button>
         )}
@@ -958,12 +987,18 @@ const versionEsperaV2 = useRef(0);
 
             <section className="pos-payment-card">
                 <h3>Medio de pago</h3>
-                <div className="pos-payment-grid">
-                    <label>Método
-                        <select aria-label="Método de pago" value={medioPago} disabled={bloqueado} onChange={e=>setMedioPago(e.target.value)}>
+                <label className="pos-main-payment-mode">Tipo de cobro
+                    <select aria-label="Tipo de cobro" value={modoPago} disabled={bloqueado} onChange={e=>cambiarModoPago(e.target.value)}>
+                        {Object.entries(POS_MEDIOS_COBRO).map(([k,n])=><option value={k} key={k}>{n}</option>)}
+                        <option value="mixto">Pago mixto</option>
+                    </select>
+                </label>
+                <div className={"pos-payment-grid"+(modoPago==="mixto"?"":" pos-payment-single")}>
+                    {modoPago==="mixto" && <label>Medio a ingresar
+                        <select aria-label="Método de pago mixto" value={medioPago} disabled={bloqueado} onChange={e=>setMedioPago(e.target.value)}>
                             {Object.entries(POS_MEDIOS_COBRO).map(([k,n])=><option value={k} key={k}>{n}</option>)}
                         </select>
-                    </label>
+                    </label>}
                     <label>Importe (S/)
                         <input id="pos-pago-importe" type="number" min="0" step="0.01" inputMode="decimal"
                             value={pagos[medioPago]||""} placeholder="0.00" disabled={bloqueado}
@@ -971,9 +1006,14 @@ const versionEsperaV2 = useRef(0);
                             onChange={e=>setPagos(a=>({...a,[medioPago]:Number(e.target.value)}))}/>
                     </label>
                 </div>
-                <button type="button" className="pos-exact" disabled={bloqueado || total<=0}
-                    onClick={()=>setPagos(a=>importeExactoMedio(a,total,medioPago))}>{medioPago==="efectivo"?"Efectivo exacto":"Importe exacto"}</button>
-                {Object.keys(POS_MEDIOS_COBRO).some(k=>Number(pagos[k])>0) && (
+                <div className={"pos-payment-actions"+(modoPago==="mixto"?"":" pos-payment-actions-single")}>
+                    <button type="button" className="pos-exact" disabled={bloqueado || total<=0}
+                        onClick={()=>setPagos(a=>importeExactoMedio(a,total,medioPago))}>{modoPago==="mixto"?"Completar restante":medioPago==="efectivo"?"Efectivo exacto":"Importe exacto"}</button>
+                    {modoPago==="mixto" && <button type="button" className="pos-other-method"
+                        disabled={bloqueado || medioMixtoSiguiente(pagos,medioPago)===medioPago}
+                        onClick={()=>{setMedioPago(medioMixtoSiguiente(pagos,medioPago));document.getElementById("pos-pago-importe")?.focus();}}>+ Añadir otro medio</button>}
+                </div>
+                {modoPago==="mixto" && Object.keys(POS_MEDIOS_COBRO).some(k=>Number(pagos[k])>0) && (
                     <div className="pos-pay-summary" aria-label="Pagos ingresados">
                         {Object.keys(POS_MEDIOS_COBRO).filter(k=>Number(pagos[k])>0).map(k=>(
                             <div className={"pos-pay-chip"+(medioPago===k?" pos-pay-chip-active":"")} key={k}>
@@ -983,7 +1023,7 @@ const versionEsperaV2 = useRef(0);
                         ))}
                     </div>
                 )}
-                <p className="pos-mixed-note">Pago mixto: selecciona otro método para añadir su importe. Los importes anteriores se conservan.</p>
+                {modoPago==="mixto" && <p className="pos-mixed-note">Ingresa un importe por medio. Puedes añadir otro o tocar uno ya ingresado para editarlo.</p>}
                 {medioPago==="otros" && <p className="pos-mixed-note">Transferencias y otros pagos se registran en Otros.</p>}
             </section>
 
@@ -1109,7 +1149,13 @@ const versionEsperaV2 = useRef(0);
 .pos-customer-pay input,.pos-customer-pay select,.pos-payment-card input,.pos-payment-card select{display:block;margin-top:4px;padding:9px 10px;min-height:44px;font-size:16px}
 .pos-customer-name{margin-bottom:8px}
 .pos-doc-grid{display:grid;grid-template-columns:90px minmax(0,1fr);gap:8px}
+.pos-main-payment-mode{margin-bottom:9px}
 .pos-payment-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:9px}
+.pos-payment-grid.pos-payment-single{grid-template-columns:minmax(0,1fr)}
+.pos-payment-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}
+.pos-payment-actions-single{grid-template-columns:1fr}
+.pos .pos-payment-actions .pos-exact{margin-top:0}
+.pos .pos-other-method{font-size:13px;min-height:39px;padding:8px;color:#17643c;background:#eef8f0;border-color:#b8d9c5}
 .pos-payment-card select{font-size:15px;font-weight:700}
 .pos-payment-card input{font-size:22px;font-weight:750}
 .pos .pos-exact{display:block;width:100%;background:#e7f4ff;color:#1a436d;border-color:#b9d8f4;margin-top:8px;font-size:14px;min-height:39px;padding:8px}
