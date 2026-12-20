@@ -36,12 +36,8 @@ def process_job(catalog, job, segmentation, background, output):
 
     product = products[0]
 
-    originals = list(catalog.originals(product))
-
-    originals.sort(
-        key=lambda image: image.width / max(1, image.height),
-        reverse=True
-    )
+    # Generate the panorama from the principal catalog photo, not the widest gallery image.
+    originals = list(catalog.originals(product, primary_only=True))
 
     pair = None
     source_url = None

@@ -1736,3 +1736,13 @@
 }
 
 .circularTrack[data-sliding="true"] { scroll-snap-type: none; }
+
+/* Uncomposed gallery images retain their proportions in the subject area. */
+.collectionPhotoFrame[data-original="true"] .collectionThumbnail {
+  inset: 0 auto 0 45%; width: 35%; height: 100%; object-fit: contain;
+}
+@media (max-width: 850px) {
+  .collectionPhotoFrame[data-original="true"] .collectionThumbnail {
+    left: 48%; width: 49%;
+  }
+}

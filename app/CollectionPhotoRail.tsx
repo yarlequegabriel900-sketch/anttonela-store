@@ -5,7 +5,7 @@ import styles from "./page.module.css";
 
 const ROTATION_MS = 4000;
 
-export default function CollectionPhotoRail({ photos, category }: { photos: { id: string; desktop: string; mobile: string }[]; category: string }) {
+export default function CollectionPhotoRail({ photos, category }: { photos: { id: string; desktop: string; mobile: string; original?: boolean }[]; category: string }) {
   const viewport = useRef<HTMLDivElement>(null);
   const nextImage = useRef<HTMLImageElement>(null);
   const [paused, setPaused] = useState(false);
@@ -56,6 +56,7 @@ export default function CollectionPhotoRail({ photos, category }: { photos: { id
           if (!photo) return null;
           return (
             <picture className={styles.collectionPhotoFrame} key={id}
+              data-original={photo.original ? "true" : undefined}
               data-state={id === current ? (slide.previous ? "incoming" : "current") : id === slide.previous ? "outgoing" : "waiting"}>
               <source media="(max-width: 640px)" srcSet={photo.mobile} />
               {/* Files are already validated and converted to WebP on upload. */}

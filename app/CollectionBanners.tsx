@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getCollectionPanoramas } from "@/utils/collection-panoramas";
 import { getCatalogCategories, getCatalogProducts, getPublicClassification } from "@/utils/public-catalog";
+import { selectCollectionSlides } from "@/utils/collection-slides";
 import { categoryLinks } from "./store-collections";
 import CollectionPhotoRail from "./CollectionPhotoRail";
 import CollectionEntrance from "./CollectionEntrance";
@@ -32,13 +33,10 @@ export default async function CollectionBanners() {
           .sort((a, b) => a.sort_order - b.sort_order);
         const preferred = priority.flatMap(key => listed.filter(option => option.slug === key));
         const links = [...preferred, ...listed.filter(option => !priority.includes(option.slug))].slice(0, priority.length);
-        // A category represented by one coded product uses that product's
-        // gallery as its carousel. Categories with several codes keep the
-        // approved panorama rail of their products.
-        // Original portrait gallery images are kept in the product page. The
-        // category banner uses only approved panoramas until each variant has
-        // its own composed desktop/mobile version, avoiding aggressive crops.
-        const photos = panoramas.filter(photo => photo.categoryId === data?.id);
+        const photos = selectCollectionSlides(
+          products.filter(product => product.category_id === data?.id),
+          panoramas.filter(photo => photo.categoryId === data?.id),
+        );
         return (
           <article className={styles.collectionBannerCard} key={slug} data-category={slug}>
             <div className={styles.collectionBannerContent}>

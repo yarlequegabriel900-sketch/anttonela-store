@@ -73,9 +73,11 @@ class Catalog:
                 break
             start += len(rows)
 
-    def originals(self, product):
+    def originals(self, product, primary_only=False):
         product_id = product["id"]
-        for photo in sorted(product.get("product_images") or [], key=lambda p: p.get("sort_order") or 0)[:5]:
+        photos = sorted(product.get("product_images") or [], key=lambda p: p.get("sort_order") or 0)
+        photos = [photo for photo in photos if photo.get("image_url")]
+        for photo in photos[:1 if primary_only else 5]:
             url = urlparse(photo["image_url"])
             prefix = "/storage/v1/object/public/product-images/"
             path = unquote(url.path)
@@ -132,6 +134,12 @@ class Catalog:
                     ):
                         print(product_id, "ya actualizado")
                         return False
+        metadata_file = desktop.parent / "metadata.json"
+        if not metadata_file.is_file():
+            raise ValueError("Faltan los metadatos de generacion IA.")
+        metadata = json.loads(metadata_file.read_text(encoding="utf-8"))
+        if not metadata.get("source_image_url"):
+            raise ValueError("Falta la URL de la fotografia original.")
         prefix = product_id + "/" + str(uuid.uuid4())
         paths = [prefix + "/desktop.webp", prefix + "/mobile.webp"]
         uploaded = []
@@ -161,7 +169,9 @@ class Catalog:
                     },
                     json={
                         "desktop_path": paths[0],
-                        "mobile_path": paths[1]
+                        "mobile_path": paths[1],
+                        "source_image_url": metadata["source_image_url"],
+                        "generated_at": metadata["generated_at"]
                     },
                     headers={"Prefer": "return=representation"},
                     timeout=30
@@ -170,18 +180,6 @@ class Catalog:
                 if len(response.json()) != 1:
                     raise ValueError("No se pudo confirmar el reemplazo.")
             else:
-                metadata_file = desktop.parent / "metadata.json"
-
-                if not metadata_file.is_file():
-                    raise ValueError("Faltan los metadatos de generacion IA.")
-
-                metadata = json.loads(
-                    metadata_file.read_text(encoding="utf-8")
-                )
-
-                if not metadata.get("source_image_url"):
-                    raise ValueError("Falta la URL de la fotografia original.")
-
                 response = self.session.post(
                     self.url + "/rest/v1/collection_panoramas",
                     json={
@@ -467,11 +465,7 @@ def main():
         if (folder / "desktop.webp").exists() and (folder / "mobile.webp").exists():
             continue
         try:
-            originals = [ImageOps.exif_transpose(Image.open(args.source)).convert("RGB")] if args.source else list(catalog.originals(product))
-            if not args.source:
-                # Prefer the widest original when a product has several photos.
-                # This reduces awkward portrait crops for accessory products.
-                originals.sort(key=lambda image: image.width / max(1, image.height), reverse=True)
+            originals = [ImageOps.exif_transpose(Image.open(args.source)).convert("RGB")] if args.source else list(catalog.originals(product, primary_only=True))
             pair = None
             for original in originals:
                 try:
