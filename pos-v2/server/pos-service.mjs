@@ -104,6 +104,68 @@ export function crearServicioPOS(db) {
                 );
             }
 
+            case "mis-tickets/listar": {
+
+                if (usuario.rol !== "CAJERO") {
+                    throw new Error("Acceso exclusivo de caja");
+                }
+
+                const fecha = datos.fecha;
+                const offset = datos.offset ?? 0;
+
+                if (
+                    typeof fecha !== "string" ||
+                    !/^\d{4}-\d{2}-\d{2}$/.test(fecha) ||
+                    !Number.isFinite(Date.parse(fecha)) ||
+                    !Number.isSafeInteger(offset) ||
+                    offset < 0 || offset > 100000
+                ) {
+                    throw new Error("Consulta invalida");
+                }
+
+                const r = await consultar(
+                    `SELECT pos_v2.sale_history(
+                        $1::date,$1::date,$2,50,$3
+                    ) AS r`,
+                    [fecha,vendedor,offset]
+                );
+
+                return {
+                    ok:true,
+                    cantidad:Number(r.cantidad),
+                    ventas:r.ventas.map(v=>({
+                        idOperacion:v.idOperacion,
+                        numero:v.numero,
+                        fecha:v.fecha,
+                        nombreCliente:v.nombreCliente,
+                        total:v.total
+                    }))
+                };
+            }
+
+            case "mis-tickets/reimprimir": {
+
+                if (usuario.rol !== "CAJERO") {
+                    throw new Error("Acceso exclusivo de caja");
+                }
+
+                if (
+                    typeof datos.idOperacion !== "string" ||
+                    !datos.idOperacion.trim() ||
+                    datos.idOperacion.length > 128
+                ) {
+                    throw new Error("Operacion invalida");
+                }
+
+                return consultar(
+                    `SELECT pos_v2.reprint_sale(operation_id) AS r
+                     FROM pos_v2.sales
+                     WHERE operation_id=$1
+                     AND seller=$2`,
+                    [datos.idOperacion,vendedor]
+                );
+            }
+
             case "historial":
                 return consultar(
                     `SELECT pos_v2.sale_history(

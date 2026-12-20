@@ -62,6 +62,20 @@ export function crearClientePOS({
             });
         },
 
+        listarMisTickets(fecha,offset=0) {
+            return solicitar(
+                "/api/pos-v2/mis-tickets/listar",
+                {fecha,offset}
+            );
+        },
+
+        reimprimirMiTicket(idOperacion) {
+            return solicitar(
+                "/api/pos-v2/mis-tickets/reimprimir",
+                {idOperacion}
+            );
+        },
+
         guardarEspera(datos) {
             return solicitar("/api/pos-v2/espera/guardar", datos);
         },

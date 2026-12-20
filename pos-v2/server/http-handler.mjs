@@ -12,6 +12,8 @@ export function crearControladorHTTP({
         "confirmar",
         "operacion",
         "historial",
+        "mis-tickets/listar",
+        "mis-tickets/reimprimir",
         "reimpresion",
         "espera/guardar",
         "espera/listar",
@@ -120,7 +122,24 @@ export function crearControladorHTTP({
                 return responder({ok:false},400);
             }
 
-            if (!tienePermisoPOS(usuario, accion)) {
+            const ticketsCaja = [
+                "mis-tickets/listar",
+                "mis-tickets/reimprimir"
+            ].includes(accion);
+
+            const historialGeneral = [
+                "historial",
+                "reimpresion"
+            ].includes(accion);
+
+            const permitido = ticketsCaja
+                ? usuario.rol === "CAJERO"
+                : tienePermisoPOS(usuario,accion);
+
+            if (
+                !permitido ||
+                (historialGeneral && usuario.rol !== "ADMIN")
+            ) {
                 return new Response(JSON.stringify({ok:false,mensaje:"Acceso restringido al administrador"}), {
                     status:403,
                     headers:{"Content-Type":"application/json","Cache-Control":"no-store"}

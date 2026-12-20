@@ -2,7 +2,7 @@
 import {conectarInventarioRealtime} from "../../pos-v2/client/realtime.mjs";
 import {imprimirVentaAutomatica} from "../../pos-v2/printing/auto-print.mjs";
 import AccesoPOS from "../../pos-v2/client/AccesoPOS";
-import HistorialAdminPOS from "../../pos-v2/client/HistorialAdminPOS";
+import MisTicketsPOS from "./MisTicketsPOS";
 
 import { useState, useRef, useEffect } from "react";
 import {crearCatalogoMemoria,normalizarCodigo} from "../../pos-v2/client/catalog-cache.mjs";
@@ -26,8 +26,8 @@ function CajaPOSAutenticada({usuario,clienteAPI}) {
     const [codigo,setCodigo] = useState("");
     // POS_DISENO_EMPRESARIAL_V1
     const [catalogoVisible,setCatalogoVisible] = useState(true);
-    const [historialVisible,setHistorialVisible] = useState(false);
-    const [clienteHistorial,setClienteHistorial] = useState(null);
+    const [misTickets,setMisTickets] = useState(false);
+    const [impresionesPendientes,setImpresionesPendientes] = useState(0);
     // POS_HISTORIAL_INTEGRADO_V1
     const [categoria,setCategoria] = useState("Todos");
 
@@ -116,10 +116,58 @@ setRevisionCatalogo(n=>n+1);
 
     },[clienteAPI]);
 
-    const catalogoPiloto=cacheCatalogo.current.buscar(
+    const [productos,setProductos] = useState([]);
+    const [ultimoEscaneo,setUltimoEscaneo] = useState(null);
+    const tarjetaActiva = useRef(null);
+
+    const cantidades = new Map(
+        productos.map(p=>[p.codigo,p.cantidad])
+    );
+
+    const ultimoCodigo = cantidades.has(ultimoEscaneo?.codigo)
+        ? ultimoEscaneo.codigo
+        : null;
+
+    const baseCatalogo = cacheCatalogo.current.buscar(
         consultaCatalogo,100
     );
-    const [productos,setProductos] = useState([]);
+
+    const visibles = new Set(
+        baseCatalogo.map(p=>p.codigo)
+    );
+
+    const agregadosFuera = productos
+        .filter(p=>!visibles.has(p.codigo))
+        .map(p=>cacheCatalogo.current.buscarCodigo(p.codigo) || {
+            codigo:p.codigo,
+            descripcion:p.descripcion,
+            precioSugerido:p.precio === "" ? null : p.precio,
+            stock:p.stock
+        });
+
+    const catalogoPiloto = [
+        ...agregadosFuera,
+        ...baseCatalogo
+    ];
+
+    useEffect(()=>{
+
+        const tarjeta = tarjetaActiva.current;
+        const lista = tarjeta?.closest(".tarjetas");
+
+        if (!lista || !ultimoCodigo) return;
+
+        const t = tarjeta.getBoundingClientRect();
+        const l = lista.getBoundingClientRect();
+
+        if (t.top < l.top || t.bottom > l.bottom) {
+            lista.scrollTo({
+                top:lista.scrollTop+t.top-l.top,
+                behavior:"smooth"
+            });
+        }
+
+    },[ultimoEscaneo,ultimoCodigo,catalogoVisible]);
     const [cliente,setCliente] = useState("");
     const [documento,setDocumento] = useState("");
     const [tipo,setTipo] = useState("DNI");
@@ -137,6 +185,7 @@ const versionEsperaV2 = useRef(0);
 
     function limpiarEsperaV2() {
         setProductos([]);
+        setUltimoEscaneo(null);
         setCliente("");
         setDocumento("");
         setTipo("DNI");
@@ -230,6 +279,7 @@ const versionEsperaV2 = useRef(0);
             }
 
             setProductos(d.productos);
+            setUltimoEscaneo(null);
             setCliente(d.cliente || "");
             setDocumento(d.documento || "");
             setTipo(d.tipo || "DNI");
@@ -352,6 +402,7 @@ const versionEsperaV2 = useRef(0);
                 }];
             });
 
+            setUltimoEscaneo({codigo:p.codigo});
             setCodigo("");
             setMensaje(p.precioSugerido == null
             ? "Producto agregado. Ingrese el precio manualmente."
@@ -422,6 +473,7 @@ const versionEsperaV2 = useRef(0);
             ) {
                 setMensaje("VENTA CONFIRMADA: "+r.numero+" | Enviando ticket Epson...");
 
+                setImpresionesPendientes(n=>n+1);
                 void imprimirVentaAutomatica(r)
                     .then(resultado=>{
                         if(resultado.ok && !resultado.omitida) {
@@ -458,6 +510,9 @@ const versionEsperaV2 = useRef(0);
                             "\nImpresion no confirmada."+
                             "\nVerifique la impresora antes de reimprimir desde el historial."
                         );
+                    })
+                    .finally(()=>{
+                        setImpresionesPendientes(n=>Math.max(0,n-1));
                     });
             }
 
@@ -510,6 +565,7 @@ const versionEsperaV2 = useRef(0);
         if (bloqueo.current || !venta) return;
 
         setProductos([]);
+        setUltimoEscaneo(null);
         setCliente("");
         setDocumento("");
         setPagos({efectivo:0,yape:0,plin:0,otros:0});
@@ -524,6 +580,17 @@ const versionEsperaV2 = useRef(0);
 
     return (
         <main className="pos">
+
+{misTickets && (
+    <MisTicketsPOS
+        usuario={usuario}
+        api={clienteAPI}
+        onCerrar={()=>{
+            setMisTickets(false);
+            requestAnimationFrame(()=>entrada.current?.focus());
+        }}
+    />
+)}
 {panelEsperaV2 && (
     <div style={{
         position:"fixed",inset:0,zIndex:9999,
@@ -647,32 +714,20 @@ const versionEsperaV2 = useRef(0);
             VENTAS EN ESPERA
         </button>
     </div>
-    {usuario.rol === "ADMIN" && (<button
+    <button
         type="button"
-        onClick={async()=>{
-            try {
-                setClienteHistorial(await api());
-                setHistorialVisible(true);
-            } catch(e) {
-                alert(e.message);
-            }
-        }}
+        className="misTicketsBoton"
+        disabled={
+            ocupado ||
+            incierto ||
+            impresionesPendientes>0
+        }
+        onClick={()=>setMisTickets(true)}
     >
-        HISTORIAL DE VENTAS
-    </button>)}
+        MIS TICKETS
+    </button>
 
-    {usuario.rol === "ADMIN" && historialVisible && clienteHistorial && (
-    <section>
-        <button onClick={()=>setHistorialVisible(false)}>
-            CERRAR HISTORIAL
-        </button>
-        <HistorialAdminPOS
-            usuario={usuario}
-            api={clienteHistorial}
-        />
-    </section>
-)}
-    <span>CAJA 01 | ENTORNO PILOTO</span>
+    <span className="cajaIdentidad">{usuario.vendedor}</span>
     <button onClick={()=>setCatalogoVisible(v=>!v)}>
         {catalogoVisible?"CAJA RAPIDA":"MOSTRAR CATALOGO"}
     </button>
@@ -700,7 +755,12 @@ const versionEsperaV2 = useRef(0);
                 .map(p=>(
                     <button
                         key={p.codigo}
-                        className="producto"
+                        className={
+                            "producto"+
+                            (cantidades.has(p.codigo) ? " agregado" : "")+
+                            (p.codigo===ultimoCodigo ? " ultimo" : "")
+                        }
+                        ref={p.codigo===ultimoCodigo ? tarjetaActiva : undefined}
                         disabled={bloqueado}
                         onClick={()=>agregar(null,p.codigo)}
                     >
@@ -715,6 +775,13 @@ const versionEsperaV2 = useRef(0);
                 : "S/ "+dinero(p.precioSugerido)}
         </small>
         <small>Stock: {p.stock ?? "Pendiente"}</small>
+
+        {cantidades.has(p.codigo) && (
+            <span className="marcaAgregado">
+                {p.codigo===ultimoCodigo ? "ULTIMO ESCANEADO" : "AGREGADO"}
+                {" | "}{cantidades.get(p.codigo)} UND.
+            </span>
+        )}
                     </button>
                 ))
             }
@@ -755,10 +822,10 @@ const versionEsperaV2 = useRef(0);
                     />
                 </div>
 
-                <form onSubmit={agregar} className="fila">
+                <form onSubmit={agregar} className="fila escaner">
                     <input
                         ref={entrada}
-                        placeholder="Escanear o ingresar codigo"
+                        placeholder="Escanea o escribe el codigo"
                         value={codigo}
                         disabled={bloqueado}
                         onChange={e=>setCodigo(e.target.value)}
@@ -768,6 +835,15 @@ const versionEsperaV2 = useRef(0);
                         AGREGAR
                     </button>
                 </form>
+
+                {ultimoCodigo && (
+                    <div className="avisoEscaneo" role="status">
+                        AGREGADO: {ultimoCodigo}
+                        {" - "}
+                        {productos.find(p=>p.codigo===ultimoCodigo)?.descripcion}
+                        {" | "}{cantidades.get(ultimoCodigo)} UND.
+                    </div>
+                )}
 
                 <div className="tabla">
                     <table>
@@ -785,7 +861,7 @@ const versionEsperaV2 = useRef(0);
 
                         <tbody>
                             {productos.map((p,i)=>(
-                                <tr key={p.codigo}>
+                                <tr key={p.codigo} className={p.codigo===ultimoCodigo?"filaEscaneada":undefined}>
                                     <td>{p.codigo}</td>
                                     <td>{p.descripcion}</td>
                                     <td>{p.stock ?? "Pendiente"}</td>
@@ -890,7 +966,7 @@ const versionEsperaV2 = useRef(0);
                 )}
 
                 {venta && (
-                    <button onClick={nuevaVenta}>
+                    <button className="nuevaVenta" onClick={nuevaVenta}>
                         NUEVA VENTA
                     </button>
                 )}
@@ -1291,6 +1367,213 @@ const versionEsperaV2 = useRef(0);
         color:#047857;
         font-weight:700;
     }
+
+    /* POS_INTERFAZ_INTUITIVA_V2 */
+
+    .pos {
+        background:#eef2f7;
+        padding:12px;
+    }
+
+    .barra {
+        flex-wrap:wrap;
+        gap:10px;
+        padding:12px;
+        background:white;
+        border:1px solid #dce4ee;
+        border-radius:12px;
+    }
+
+    .barra button {
+        min-height:46px;
+        font-size:13px;
+    }
+
+    .misTicketsBoton {
+        background:#075985;
+        padding:12px 20px;
+    }
+
+    .cajaIdentidad {
+        color:#334155;
+        background:#e2e8f0;
+        padding:10px 14px;
+        border-radius:8px;
+    }
+
+    .distribucion {
+        grid-template-columns:
+            minmax(190px,23%)
+            minmax(0,1fr)
+            minmax(245px,27%);
+        gap:12px;
+    }
+
+    .catalogo,.panel {
+        border-radius:14px;
+        box-shadow:0 2px 8px #162b4610;
+    }
+
+    .catalogo > input {
+        width:100%;
+        min-height:46px;
+        font-size:15px;
+    }
+
+    .tarjetas {
+        position:relative;
+        max-height:62vh;
+        overflow:auto;
+        padding:4px;
+        overscroll-behavior:contain;
+    }
+
+    .producto {
+        border:2px solid #e2e8f0;
+        padding:10px;
+        border-radius:10px;
+        transition:background .15s,border-color .15s;
+    }
+
+    .producto.agregado,
+    .producto.agregado:hover:not(:disabled) {
+        background:#e4f8e9;
+        border-color:#22a55b;
+        color:#14532d;
+    }
+
+    .producto.ultimo,
+    .producto.ultimo:hover:not(:disabled) {
+        background:#c6f6d5;
+        border-color:#08783e;
+        box-shadow:inset 0 0 0 1px #08783e;
+        color:#14532d;
+    }
+
+    .producto.agregado .miniatura {
+        background:#d1f2dc;
+        color:#166534;
+    }
+
+    .marcaAgregado {
+        display:block;
+        font-size:10px;
+        font-weight:800;
+        background:#08783e;
+        color:white;
+        padding:6px;
+        border-radius:6px;
+    }
+
+    .miniatura > span {
+        font-size:18px;
+        font-weight:800;
+    }
+
+    .escaner input {
+        min-height:54px;
+        font-size:17px;
+        font-weight:bold;
+        border:2px solid #64748b;
+    }
+
+    .escaner button {
+        min-height:54px;
+        min-width:95px;
+    }
+
+    .avisoEscaneo {
+        background:#dcfce7;
+        color:#14532d;
+        border:1px solid #86efac;
+        padding:10px;
+        border-radius:8px;
+        font-size:13px;
+        font-weight:800;
+    }
+
+    .filaEscaneada td {
+        background:#e8f8ed;
+    }
+
+    td input {
+        min-height:43px;
+        font-size:16px;
+    }
+
+    .efectivoExacto {
+        min-height:48px;
+    }
+
+    .pagos input {
+        min-height:48px;
+        font-size:20px;
+    }
+
+    .totales {
+        padding:18px 14px;
+    }
+
+    .totales strong {
+        font-size:clamp(24px,2.3vw,38px);
+    }
+
+    .confirmar {
+        min-height:60px;
+        background:#047857;
+        border:0;
+    }
+
+    .nuevaVenta {
+        width:100%;
+        min-height:49px;
+        margin-top:10px;
+        background:#1d4ed8;
+    }
+
+    @media(max-width:1100px) {
+        .distribucion {
+            grid-template-columns:
+                minmax(0,1fr)
+                minmax(245px,32%);
+        }
+
+        .catalogo {
+            grid-column:1 / -1;
+        }
+
+        .tarjetas {
+            max-height:210px;
+            grid-template-columns:
+                repeat(4,minmax(0,1fr));
+        }
+
+        .miniatura {
+            min-height:58px;
+        }
+    }
+
+    @media(max-width:700px) {
+        .distribucion,
+        .distribucion.rapida {
+            grid-template-columns:minmax(0,1fr);
+        }
+
+        .tarjetas {
+            grid-template-columns:
+                repeat(2,minmax(0,1fr));
+            max-height:230px;
+        }
+
+        .cobro {
+            position:static;
+        }
+
+        .totales strong {
+            font-size:30px;
+        }
+    }
+
 `}</style>
         </main>
     );
