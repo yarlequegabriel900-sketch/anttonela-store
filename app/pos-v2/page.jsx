@@ -25,7 +25,8 @@ function CajaPOSAutenticada({usuario,clienteAPI}) {
 
     const [codigo,setCodigo] = useState("");
     // POS_DISENO_EMPRESARIAL_V1
-    const [catalogoVisible,setCatalogoVisible] = useState(true);
+    const [catalogoVisible,setCatalogoVisible] = useState(false);
+    const [cobroVisible,setCobroVisible] = useState(false);
     const [misTickets,setMisTickets] = useState(false);
     const [impresionesPendientes,setImpresionesPendientes] = useState(0);
     // POS_HISTORIAL_INTEGRADO_V1
@@ -129,7 +130,8 @@ setRevisionCatalogo(n=>n+1);
         : null;
 
     const baseCatalogo = cacheCatalogo.current.buscar(
-        consultaCatalogo,100
+        consultaCatalogo,
+        Math.max(100,cacheCatalogo.current.cantidad())
     );
 
     const visibles = new Set(
@@ -578,6 +580,20 @@ const versionEsperaV2 = useRef(0);
 
     const bloqueado = ocupado || incierto || Boolean(venta);
 
+    useEffect(()=>{
+        if(venta || incierto){
+            setCobroVisible(false);
+        }
+    },[venta,incierto]);
+
+    useEffect(()=>{
+        if(cobroVisible){
+            document.getElementById("pos-pago-efectivo")?.focus();
+        }else if(!catalogoVisible && !venta && !incierto){
+            entrada.current?.focus();
+        }
+    },[catalogoVisible,cobroVisible,venta,incierto]);
+
     return (
         <main className="pos">
 
@@ -692,7 +708,7 @@ const versionEsperaV2 = useRef(0);
 )}
             <header>
                 <h1>PRENDAS ANTTONELA</h1>
-                <span>TIENDA FISICA | POS 2.0 | PILOTO</span>
+                <span>TIENDA FISICA | PUNTO DE VENTA</span>
             </header>
 
             <div className="barra">
@@ -728,8 +744,12 @@ const versionEsperaV2 = useRef(0);
     </button>
 
     <span className="cajaIdentidad">{usuario.vendedor}</span>
-    <button onClick={()=>setCatalogoVisible(v=>!v)}>
-        {catalogoVisible?"CAJA RAPIDA":"MOSTRAR CATALOGO"}
+    <button
+        className="cambiar-vista"
+        disabled={ocupado || incierto || !!venta || cobroVisible}
+        onClick={()=>setCatalogoVisible(v=>!v)}
+    >
+        {catalogoVisible?"VOLVER A CAJA":"CATALOGO"}
     </button>
 </div>
 
@@ -737,7 +757,15 @@ const versionEsperaV2 = useRef(0);
 
 {catalogoVisible && (
     <aside className="catalogo">
-        <h2>Catalogo visual</h2>
+        <div className="cabecera-catalogo">
+        <h2>Catalogo de productos</h2>
+        <button
+            type="button"
+            onClick={()=>setCatalogoVisible(false)}
+        >
+            VOLVER A CAJA
+        </button>
+    </div>
         <p>{estadoCatalogo}</p>
         <input
             placeholder="Buscar por codigo o descripcion"
@@ -751,7 +779,7 @@ const versionEsperaV2 = useRef(0);
 
         <div className="tarjetas">
             {catalogoPiloto
-                
+
                 .map(p=>(
                     <button
                         key={p.codigo}
@@ -789,9 +817,28 @@ const versionEsperaV2 = useRef(0);
     </aside>
 )}
 
-<section className="panel">
+<section className="panel venta-compacta" hidden={catalogoVisible}>
 
-                <h2>Venta actual</h2>
+                <div className="escaneo-principal">
+        <label htmlFor="pos-escaner">
+            ESCANEAR CODIGO DE BARRAS
+        </label>
+        <form onSubmit={agregar} className="fila escaner">
+                    <input
+                        id="pos-escaner" ref={entrada}
+                        placeholder="Escanea o escribe el codigo"
+                        value={codigo}
+                        disabled={bloqueado}
+                        onChange={e=>setCodigo(e.target.value)}
+                    />
+
+                    <button disabled={bloqueado}>
+                        AGREGAR
+                    </button>
+                </form>
+    </div>
+
+    <h2>Venta actual</h2>
 <div className="indicadores">
     <span>CODIGOS: {productos.length}</span>
     <span>PRENDAS: {productos.reduce((s,p)=>s+p.cantidad,0)}</span>
@@ -822,19 +869,7 @@ const versionEsperaV2 = useRef(0);
                     />
                 </div>
 
-                <form onSubmit={agregar} className="fila escaner">
-                    <input
-                        ref={entrada}
-                        placeholder="Escanea o escribe el codigo"
-                        value={codigo}
-                        disabled={bloqueado}
-                        onChange={e=>setCodigo(e.target.value)}
-                    />
 
-                    <button disabled={bloqueado}>
-                        AGREGAR
-                    </button>
-                </form>
 
                 {ultimoCodigo && (
                     <div className="avisoEscaneo" role="status">
@@ -911,8 +946,84 @@ const versionEsperaV2 = useRef(0);
                 </div>
 
                 </section>
-<section className="panel cobro">
-    <h2>Resumen de cobro</h2>
+
+<section
+    className="panel cierre-caja"
+    hidden={catalogoVisible}
+>
+    <div className="resumen-compacto">
+        <div>
+            <span>TOTAL A PAGAR</span>
+            <strong>S/ {dinero(total)}</strong>
+        </div>
+
+        {!venta && !incierto && (
+            <button
+                className="confirmar abrir-cobro"
+                disabled={bloqueado || !productos.length}
+                onClick={()=>setCobroVisible(true)}
+            >
+                CONFIRMAR COBRO
+            </button>
+        )}
+    </div>
+
+    <div className="acciones-cierre">
+        {incierto && (
+                    <button disabled={ocupado} onClick={recuperar}>
+                        VERIFICAR OPERACION
+                    </button>
+                )}
+
+                {venta && (
+                    <button className="nuevaVenta" onClick={nuevaVenta}>
+                        NUEVA VENTA
+                    </button>
+                )}
+
+                <p role="status">{mensaje}</p>
+
+
+    </div>
+</section>
+
+{cobroVisible && !venta && !incierto && (
+    <div className="capa-cobro">
+        <section
+        className="panel cobro cobro-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Confirmar cobro"
+        onKeyDown={e=>{
+            if(e.key==="Escape" && !ocupado){
+                setCobroVisible(false);
+            }
+            if(e.key==="Tab"){
+                const visibles=[...e.currentTarget.querySelectorAll(
+                    "button:not(:disabled),input:not(:disabled)"
+                )];
+                const primero=visibles[0];
+                const ultimo=visibles[visibles.length-1];
+                if(e.shiftKey && document.activeElement===primero){
+                    e.preventDefault();
+                    ultimo?.focus();
+                }else if(!e.shiftKey && document.activeElement===ultimo){
+                    e.preventDefault();
+                    primero?.focus();
+                }
+            }
+        }}
+    >
+    <div className="cabecera-cobro">
+        <h2>Confirmar cobro</h2>
+        <button
+            type="button"
+            disabled={ocupado}
+            onClick={()=>setCobroVisible(false)}
+        >
+            CANCELAR
+        </button>
+    </div>
 
 <button
     className="efectivoExacto"
@@ -935,7 +1046,7 @@ const versionEsperaV2 = useRef(0);
                                 type="number"
                                 min="0"
                                 step="0.01"
-                                value={pagos[p] || ""} placeholder="0.00" onFocus={e=>e.target.select()}
+                                id={"pos-pago-"+p} value={pagos[p] || ""} placeholder="0.00" onFocus={e=>e.target.select()}
                                 disabled={bloqueado}
                                 onChange={e=>setPagos(a=>({
                                     ...a,[p]:Number(e.target.value)
@@ -956,24 +1067,16 @@ const versionEsperaV2 = useRef(0);
                     disabled={bloqueado || !productos.length}
                     onClick={confirmar}
                 >
-                    {ocupado?"PROCESANDO...":"CONFIRMAR COBRO"}
+                    {ocupado?"PROCESANDO...":"FINALIZAR VENTA E IMPRIMIR"}
                 </button>
 
-                {incierto && (
-                    <button disabled={ocupado} onClick={recuperar}>
-                        VERIFICAR OPERACION
-                    </button>
-                )}
 
-                {venta && (
-                    <button className="nuevaVenta" onClick={nuevaVenta}>
-                        NUEVA VENTA
-                    </button>
-                )}
+    <p role="status">{mensaje}</p>
+    </section>
 
-                <p role="status">{mensaje}</p>
+    </div>
+)}
 
-            </section>
 </div>
 
             <style jsx>{`
@@ -1573,6 +1676,334 @@ const versionEsperaV2 = useRef(0);
             font-size:30px;
         }
     }
+
+
+/* POS_CAJA_COMPACTA_V3 */
+
+.pos {
+    background:#f0f3f7;
+    color:#17263d;
+    padding:14px;
+}
+
+header {
+    background:#17263d;
+    padding:16px 20px;
+    border-radius:12px;
+}
+
+.barra {
+    background:#fff;
+    padding:12px;
+    border:1px solid #dce3ea;
+    border-radius:12px;
+    flex-wrap:wrap;
+}
+
+.barra button {
+    min-height:44px;
+    border-radius:8px;
+}
+
+.cambiar-vista {
+    background:#17263d;
+    color:#fff;
+}
+
+.distribucion,
+.distribucion.rapida {
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:12px;
+    align-items:start;
+}
+
+.panel[hidden] {
+    display:none !important;
+}
+
+.venta-compacta {
+    width:100%;
+    padding:18px;
+    border-radius:12px;
+}
+
+.escaneo-principal {
+    background:#f0f6ff;
+    border:1px solid #cbdcf1;
+    border-radius:10px;
+    padding:14px;
+    margin-bottom:18px;
+}
+
+.escaneo-principal label {
+    display:block;
+    color:#354d69;
+    font-size:13px;
+    font-weight:700;
+    margin-bottom:8px;
+}
+
+.escaneo-principal .fila {
+    margin:0;
+}
+
+.escaneo-principal input {
+    background:#fff;
+    color:#17263d;
+    font-size:22px;
+    font-weight:700;
+    min-height:54px;
+}
+
+.escaneo-principal button {
+    min-height:54px;
+    padding:12px 24px;
+    background:#17263d;
+}
+
+.venta-compacta h2 {
+    font-size:20px;
+    color:#17263d;
+}
+
+.venta-compacta input,
+.venta-compacta select {
+    background:#fff;
+    color:#17263d;
+}
+
+.venta-compacta .tabla {
+    min-height:180px;
+    max-height:48vh;
+}
+
+.venta-compacta table {
+    font-size:15px;
+    color:#17263d;
+}
+
+.venta-compacta td,
+.venta-compacta th {
+    padding:12px;
+}
+
+.venta-compacta td input {
+    font-size:17px;
+    min-width:78px;
+    text-align:center;
+}
+
+.indicadores span {
+    background:#eef2f7;
+    font-size:14px;
+    padding:9px 14px;
+}
+
+.cierre-caja {
+    padding:16px 20px;
+    border-radius:12px;
+    position:sticky;
+    bottom:0;
+    z-index:5;
+    box-shadow:0 -4px 18px #17263d0c;
+}
+
+.resumen-compacto {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:14px;
+}
+
+.resumen-compacto span {
+    display:block;
+    color:#52647b;
+    font-weight:700;
+    font-size:12px;
+}
+
+.resumen-compacto strong {
+    display:block;
+    font-size:38px;
+    color:#17263d;
+}
+
+.abrir-cobro {
+    width:auto;
+    min-width:260px;
+    background:#087b4c;
+    border:0;
+    font-size:18px;
+}
+
+.acciones-cierre {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:10px;
+}
+
+.acciones-cierre p:empty {
+    display:none;
+}
+
+.acciones-cierre p {
+    margin:10px 0 0;
+}
+
+.capa-cobro {
+    position:fixed;
+    inset:0;
+    background:rgba(15,23,42,.65);
+    z-index:10000;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    padding:16px;
+}
+
+.cobro-modal {
+    position:relative;
+    top:auto;
+    width:min(520px,100%);
+    max-height:90vh;
+    overflow:auto;
+    background:#fff;
+    color:#17263d;
+    padding:24px;
+    border-radius:18px;
+    box-shadow:0 20px 70px #0005;
+}
+
+.cabecera-cobro {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    margin-bottom:12px;
+}
+
+.cabecera-cobro h2 {
+    border:0;
+    padding:0;
+    margin:0;
+    font-size:22px;
+}
+
+.cabecera-cobro button {
+    background:#eef2f7;
+    color:#334155;
+}
+
+.cobro-modal .pagos {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:14px;
+}
+
+.cobro-modal .pagos input {
+    font-size:23px;
+    min-height:54px;
+    background:#fff;
+    color:#17263d;
+}
+
+.cobro-modal .totales {
+    padding:20px;
+    background:#17263d;
+}
+
+.cobro-modal .totales strong {
+    font-size:34px;
+    color:#86efac;
+}
+
+.cobro-modal .confirmar {
+    width:100%;
+    background:#087b4c;
+    min-height:60px;
+}
+
+.catalogo {
+    width:100%;
+    grid-column:1/-1;
+    padding:18px;
+}
+
+.cabecera-catalogo {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:12px;
+}
+
+.cabecera-catalogo h2 {
+    font-size:23px;
+}
+
+.catalogo > input {
+    width:100%;
+    min-height:46px;
+    margin:12px 0;
+    background:#fff;
+    color:#17263d;
+}
+
+.catalogo .tarjetas {
+    display:grid;
+    grid-template-columns:
+        repeat(auto-fill,minmax(150px,1fr));
+    gap:12px;
+    max-height:none;
+    overflow:visible;
+}
+
+.catalogo .producto {
+    min-height:140px;
+    padding:12px;
+    border-radius:10px;
+}
+
+.catalogo .producto strong {
+    font-size:15px;
+    color:#17263d;
+}
+
+@media(max-width:650px) {
+    .pos {
+        padding:8px;
+    }
+
+    .distribucion,
+    .distribucion.rapida {
+        grid-template-columns:minmax(0,1fr);
+    }
+
+    .venta-compacta {
+        padding:10px;
+    }
+
+    .escaneo-principal input {
+        font-size:17px;
+    }
+
+    .resumen-compacto strong {
+        font-size:28px;
+    }
+
+    .abrir-cobro {
+        min-width:0;
+        font-size:15px;
+    }
+
+    .catalogo .tarjetas {
+        grid-template-columns:
+            repeat(2,minmax(0,1fr));
+    }
+}
 
 `}</style>
         </main>
