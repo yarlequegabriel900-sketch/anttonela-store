@@ -17,7 +17,6 @@ type Slide = {
   id: string;
   desktop: string;
   mobile: string;
-  original?: boolean;
 };
 
 // The published code count is independent of the number of approved panoramas.
@@ -36,14 +35,13 @@ export function selectCollectionSlides(products: Product[], panoramas: Panorama[
     if (!approved.length) continue;
     const urls = [...new Set((product.product_images ?? [])
       .map(photo => photo.image_url).filter((url): url is string => Boolean(url)))];
-    for (const [index, url] of (singleCode ? urls : urls.slice(0, 1)).entries()) {
+    for (const url of (singleCode ? urls : urls.slice(0, 1))) {
       const match = approved.find(photo => photo.sourceImageUrl === url);
       if (match) {
         slides.push({ id: match.id, desktop: match.desktop, mobile: match.mobile });
-      } else {
-        // Never substitute an unrelated gallery panorama for the principal photo.
-        slides.push({ id: product.id + ":original:" + index, desktop: url, mobile: url, original: true });
       }
+      // No approved panorama for this source: omit it until regenerated.
+      // Never render an uncomposed product photo in the storefront banner.
     }
   }
   return slides;
