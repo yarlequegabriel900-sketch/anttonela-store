@@ -43,12 +43,17 @@ export function prepararReporteA4(respuesta, fecha, caja) {
     }).format(generado)};
 }
 
+function comparativaCajas(r){
+ const campos=[["Ventas","cantidad"],["Efectivo recibido","efectivo"],["Vuelto","vuelto"],["Efectivo neto","neto"],["Yape","yape"],["Plin","plin"],["Transferencia (sin desglose)",null],["Otros (incl. transf.)","otros"],["TOTAL VENDIDO","total"]];
+ const valor=(obj,k)=>k===null?"—":k==="cantidad"?obj[k]:moneda(obj[k]);
+ return `<section class="grupo"><h2>Resumen de medios de pago por caja</h2><table class="resumen-cajas"><thead><tr><th>Medio de pago</th>${CAJAS.map(c=>`<th>${c}</th>`).join("")}<th>Total</th></tr></thead><tbody>${campos.map(([label,k])=>`<tr class="${k==="total"?"fila-total":k==="neto"?"fila-neta":""}"><td>${label}</td>${CAJAS.map(c=>`<td>${valor(r.porCaja[c],k)}</td>`).join("")}<td>${valor(r.resumen,k)}</td></tr>`).join("")}</tbody></table><p class="nota-transferencia">Transferencia: sin desglose independiente; incluida en Otros cuando se registró allí.</p></section>`;
+}
 export function htmlReporteA4(r, administrador) {
     const e=escapeHtml, m=moneda, t=r.resumen, todas=r.alcance==="TODAS";
     const titulo=todas?"CONSOLIDADO GENERAL":r.alcance;
     const filaPago=(nombre,c,clase="")=>`<tr class="${clase}"><td>${nombre}</td><td>${m(c)}</td></tr>`;
     const filas=r.ventas.map(v=>`<tr><td class="ref"><strong>${e(v.hora)}</strong><small>${e(v.numero)}</small></td><td>${e(v.cliente)}</td>${todas?`<td class="caja">${e(v.caja)}</td>`:""}<td class="monto">${m(v.total)}</td></tr>`).join("");
-    const resumenCajas=todas?`<section class="grupo"><h2>Resumen por caja</h2><table class="resumen-cajas"><thead><tr><th>Caja</th><th>Ventas</th><th>Total vendido</th></tr></thead><tbody>${CAJAS.map(c=>`<tr><td>${c}</td><td>${r.porCaja[c].cantidad}</td><td>${m(r.porCaja[c].total)}</td></tr>`).join("")}</tbody></table></section>`:"";
+    const resumenCajas=todas?comparativaCajas(r):"";
     return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reporte A4 | ${e(titulo)} | ${e(r.fecha)}</title>
 <style>
@@ -109,6 +114,15 @@ thead{display:table-header-group;}
     .marca,.cabecera,.kpis,.meta{break-inside:avoid}
     h2{break-after:avoid}
 }
+
+.marca{gap:9px;margin-bottom:8px}.logo{width:36px;height:36px;font-size:19px}.marca h1{font-size:18px}
+.cabecera{padding:9px}.cabecera h1{font-size:21px}.cabecera p{margin-bottom:2px}.cabecera .fecha{font-size:12px}
+.meta{margin:5px 0 8px}.kpis{margin-bottom:8px;gap:6px}.kpi{padding:6px 10px}.kpi strong{font-size:21px}
+.grupo{margin-bottom:8px}h2{font-size:12px;margin-bottom:3px}td,th{padding:4px 6px;font-size:10px;line-height:1.25}
+.resumen-cajas th:first-child{width:29%}.resumen-cajas td:not(:first-child),.resumen-cajas th:not(:first-child){text-align:right}
+.nota-transferencia{font-size:9px;color:#607287;margin:4px 0 0;line-height:1.2}
+.pie-grupo{margin-top:8px}.total{padding:7px 10px}.total strong{font-size:19px}.firmas{margin:24px 12px 8px}.pie{padding-top:4px}
+.detalles .monto,.total strong{white-space:normal;overflow-wrap:anywhere}
 </style></head><body>
 <div class="acciones"><span>Vista previa · A4 vertical</span><div><button class="secundario" id="cerrar" type="button">Cerrar</button><button id="imprimir" type="button">Imprimir / guardar PDF</button></div></div>
 <main class="hoja">
@@ -116,7 +130,7 @@ thead{display:table-header-group;}
 <section class="cabecera"><p>REPORTE DIARIO DE VENTAS</p><h1>${e(titulo)}</h1><p class="fecha">${e(r.fechaVista)}</p></section>
 <div class="meta"><span>Administrador: ${e(administrador || "ADMIN")}</span><span>Generado: ${e(r.generado)}</span></div>
 <section class="kpis"><div class="kpi"><span>Ventas realizadas</span><strong>${t.cantidad}</strong></div><div class="kpi ventas"><span>Total vendido</span><strong>${m(t.total)}</strong></div></section>
-<section class="grupo"><h2>Resumen de medios de pago</h2><table class="pagos"><tbody>
+${!todas?`<section class="grupo"><h2>Resumen de medios de pago</h2><table class="pagos"><tbody>
 ${filaPago("Efectivo recibido",t.efectivo)}
 ${filaPago("Vuelto entregado",t.vuelto)}
 ${filaPago("Efectivo neto en caja",t.neto,"fila-neta")}
@@ -124,7 +138,7 @@ ${filaPago("Yape",t.yape)}
 ${filaPago("Plin",t.plin)}
 ${filaPago("Otros",t.otros)}
 ${filaPago("TOTAL VENDIDO",t.total,"fila-total")}
-</tbody></table></section>
+<tr><td>Transferencia (sin desglose)</td><td>—</td></tr></tbody></table><p class="nota-transferencia">Transferencia incluida en Otros cuando se registró allí.</p></section>`:""}
 ${resumenCajas}
 <section class="detalles"><h2>Detalle de ventas</h2><table><thead><tr><th>Hora / Nº de venta</th><th>Cliente</th>${todas?'<th class="caja">Caja</th>':""}<th class="monto">Importe</th></tr></thead><tbody>${filas||`<tr><td colspan="${todas?4:3}">Sin ventas registradas en la fecha seleccionada.</td></tr>`}</tbody></table></section>
 <div class="pie-grupo"><div class="total"><span>TOTAL GENERAL</span><strong>${m(t.total)}</strong></div>

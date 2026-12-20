@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import {abrirVentanaReporteA4,prepararReporteA4,mostrarReporteA4} from "./reporte-a4.mjs";
+import CajaCentralPOS from "./CajaCentralPOS";
 import { imprimirVentaAutomatica } from "../printing/auto-print.mjs";
 
 const moneda = new Intl.NumberFormat("es-PE", {
@@ -26,6 +27,7 @@ export default function HistorialAdminPOS({usuario,api}) {
     const [ocupado,setOcupado] = useState(false);
     const [error,setError] = useState("");
     const [pagina,setPagina] = useState(0);
+    const [vistaCentral,setVistaCentral]=useState(false);
 
     // POS_REPORTE_A4_V1: fetch a fresh, complete report, independent of the visible page.
     const [generandoReporte,setGenerandoReporte] = useState(false);
@@ -216,6 +218,7 @@ export default function HistorialAdminPOS({usuario,api}) {
     if (usuario?.rol !== "ADMIN") {
         return <p>Acceso exclusivo del administrador.</p>;
     }
+    if(vistaCentral) return <CajaCentralPOS usuario={usuario} api={api} onVolver={()=>setVistaCentral(false)}/>;
 
     const filas = resultado?.ventas.slice(
         pagina*limite,
@@ -331,6 +334,7 @@ export default function HistorialAdminPOS({usuario,api}) {
 
             <div className="pos-no-imprimir">
                 <h1>Historial de ventas</h1>
+                <button type="button" style={{background:"#15243b",color:"white",margin:"10px 0"}} disabled={ocupado||generandoReporte} onClick={()=>setVistaCentral(true)}>CAJA CENTRAL · APERTURA Y CIERRE</button>
 
                 <p>Administracion | Prendas Anttonela</p>
 

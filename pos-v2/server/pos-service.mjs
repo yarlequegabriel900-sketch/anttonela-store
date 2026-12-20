@@ -1,5 +1,6 @@
 import { crearServicioVentas } from "./sale-service.mjs";
 import {consultarReporteA4} from "./reporte-a4.mjs";
+import {ejecutarCajaCentral} from "./central-servidor.mjs";
 
 export function crearServicioPOS(db) {
 
@@ -177,6 +178,7 @@ export function crearServicioPOS(db) {
             }
 
             case "historial":
+                if(datos.cajaCentral === true) return ejecutarCajaCentral(db,datos,usuario);
                 if(datos.reporteA4 === true) return consultarReporteA4(db,datos,usuario);
                 return consultar(
                     `SELECT pos_v2.sale_history(
