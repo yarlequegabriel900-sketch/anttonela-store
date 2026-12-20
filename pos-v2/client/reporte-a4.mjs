@@ -101,7 +101,7 @@ tr{break-inside:avoid;page-break-inside:avoid}thead{display:table-header-group}
 <main class="hoja">
 <header class="marca"><div class="logo">PA</div><div><h1>PRENDAS ANTTONELA</h1><p>Tienda física · Administración</p></div></header>
 <section class="cabecera"><div><h1>${e(titulo)}</h1><p>${e(alcance)}</p></div><b>${e(r.fechaVista)}</b></section>
-<div class="meta"><span>Administrador: ${e(administrador||"ADMIN")}</span><span>Consulta: ${e(r.generado)}</span></div>
+<div class="meta"><span>Nivel: Oficina</span><span>Consulta: ${e(r.generado)}</span></div>
 <section class="kpis">
 ${kpi("TOTAL VENDIDO",m(t.total),"positivo")}${kpi("VENTAS REALIZADAS",t.cantidad)}${kpi("EFECTIVO NETO",m(t.neto),"positivo")}
 ${kpi("YAPE",m(t.yape),"yape")}${kpi("PLIN",m(t.plin),"plin")}${kpi("OTROS",m(t.otros))}
@@ -111,7 +111,7 @@ ${barra}
 <table class="${todas?"resumen-cajas":"resumen-una"}"><thead><tr><th>Medio de pago</th>${todas?columnas.map(c=>`<th>${e(c)}</th>`).join(""):""}<th>Total</th></tr></thead><tbody>${filas}</tbody></table>
 <p class="nota">Transferencias sin desglose independiente: incluidas en Otros cuando se registraron allí.</p></section>
 ${bloqueCierre}
-<div class="pie-grupo"><div class="firmas"><div class="firma">${cierre?"Firma del responsable de caja central":"Firma del responsable"}</div><div class="firma">Firma del administrador</div></div>
+<div class="pie-grupo"><div class="firmas"><div class="firma">${cierre?"Firma del responsable de caja central":"Firma del responsable"}</div><div class="firma">Firma de oficina</div></div>
 <footer class="pie">PRENDAS ANTTONELA · Control interno · Detalle de ventas disponible en el historial.</footer></div>
 </main></body></html>`;
 }

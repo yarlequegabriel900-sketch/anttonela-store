@@ -880,7 +880,29 @@ const versionEsperaV2 = useRef(0);
                     <div><small>ÚLTIMA PRENDA ESCANEADA</small>
                         <strong>{ultimoCodigo} · {productos.find(p=>p.codigo===ultimoCodigo)?.descripcion}</strong>
                     </div>
-                    <b className="pos-lastqty">×{cantidades.get(ultimoCodigo)}</b>
+                    {productos.map((p,i)=>p.codigo===ultimoCodigo && (
+    <div className="pos-last-controls" key={p.codigo}>
+        <label className="pos-last-price">
+            <span>S/</span>
+            <input type="number" min="0" step="0.01"
+                aria-label="Precio de ultima prenda"
+                inputMode="decimal"
+                disabled={bloqueado}
+                value={p.precio}
+                onFocus={e=>e.target.select()}
+                onChange={e=>editar(i,"precio",e.target.value===""?"":Number(e.target.value))}/>
+        </label>
+        <div className="pos-last-buttons">
+            <button type="button" disabled={bloqueado || p.cantidad<=1}
+                aria-label="Restar unidad"
+                onClick={()=>editar(i,"cantidad",p.cantidad-1)}>−</button>
+            <button type="button" disabled={bloqueado}
+                aria-label="Sumar unidad"
+                onClick={()=>editar(i,"cantidad",p.cantidad+1)}>+</button>
+        </div>
+    </div>
+))}
+<b className="pos-lastqty">×{cantidades.get(ultimoCodigo)}</b>
                 </>
             ) : (
                 <div><strong>Esperando el primer código</strong><small>Escanea una prenda para comenzar</small></div>
@@ -1088,6 +1110,21 @@ const versionEsperaV2 = useRef(0);
 .pos-last strong{display:block;font-size:21px;line-height:1.25;color:#136239}
 .pos-last .pos-check{display:grid;place-items:center;width:45px;height:45px;flex-shrink:0;border-radius:10px;background:#087b4c;color:#fff;font-size:27px;font-weight:700}
 .pos-lastqty{margin-left:auto;font-size:30px;color:#136239;white-space:nowrap}
+.pos-last-controls{display:flex;align-items:center;gap:12px;margin-left:auto;flex-shrink:0}
+.pos-last-price{display:flex;align-items:center;gap:5px;font-weight:700}
+.pos .pos-last-price input{width:85px;min-width:0;height:36px;min-height:0;padding:5px 8px;font-size:17px;font-weight:700;color:#136239;background:#fff}
+.pos-last-buttons{display:flex;align-items:center;gap:6px}
+.pos .pos-last-buttons button{width:36px;min-width:0;height:36px;min-height:0;padding:0;background:#fff;color:#136239;font-size:20px;font-weight:700}
+.pos-last-controls+.pos-lastqty{margin-left:12px}
+@media(max-width:600px){
+.pos-last-controls{gap:4px}
+.pos-last-price{gap:2px}
+.pos .pos-last-price input{width:58px;height:30px;font-size:14px;padding:3px}
+.pos-last-buttons{gap:3px}
+.pos .pos-last-buttons button{width:26px;height:30px;font-size:16px}
+.pos-last-controls+.pos-lastqty{margin-left:0}
+}
+
 .pos-last-empty{background:#f3f6fa;border-color:#e0e7ef;color:#52647b}
 .pos-last-empty .pos-check{background:#e6eef9;color:#52647b}
 .pos-last-empty strong,.pos-last-empty small{color:#52647b}
