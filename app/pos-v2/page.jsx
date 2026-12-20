@@ -720,10 +720,10 @@ const versionEsperaV2 = useRef(0);
 </header>
 
 <nav className="pos-nav" aria-label="Navegación de caja">
-    <button type="button" className={!catalogoVisible?"pos-active":""} disabled={ocupado || cobroVisible} onClick={()=>setCatalogoVisible(false)}><span aria-hidden="true">▥</span> Caja rápida</button>
-    <button type="button" className={catalogoVisible?"pos-active":""} disabled={bloqueado || cobroVisible} onClick={()=>setCatalogoVisible(true)}><span aria-hidden="true">▦</span> Catálogo</button>
-    <button type="button" disabled={ocupado || incierto || cobroVisible} onClick={abrirVentasEsperaV2}><span aria-hidden="true">◷</span> En espera</button>
-    <button type="button" className="pos-tickets" disabled={ocupado || incierto || cobroVisible || impresionesPendientes>0} onClick={()=>setMisTickets(true)}><span aria-hidden="true">▤</span> Mis tickets</button>
+    <button type="button" className={!catalogoVisible?"pos-active":""} disabled={ocupado || cobroVisible} onClick={()=>setCatalogoVisible(false)}><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M3 16v3a2 2 0 0 0 2 2h3"/><path d="M7 8v8M10 8v8M14 8v8M17 8v8"/></svg> Caja rápida</button>
+    <button type="button" className={catalogoVisible?"pos-active":""} disabled={bloqueado || cobroVisible} onClick={()=>setCatalogoVisible(true)}><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg> Catálogo</button>
+    <button type="button" disabled={ocupado || incierto || cobroVisible} onClick={abrirVentasEsperaV2}><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> En espera</button>
+    <button type="button" className="pos-tickets" disabled={ocupado || incierto || cobroVisible || impresionesPendientes>0} onClick={()=>setMisTickets(true)}><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2z"/><path d="M9 9h6M9 13h6M9 17h4"/></svg> Mis tickets</button>
 </nav>
 
 <div className="pos-work">
@@ -846,7 +846,7 @@ const versionEsperaV2 = useRef(0);
         ) : (
             <button type="button" className="pos-confirm" disabled={bloqueado || !productos.length}
                 onClick={()=>{setMensaje("");setCobroVisible(true);}}>
-                <span aria-hidden="true">▣</span> Confirmar cobro
+                <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="17" height="14" rx="3"/><path d="M16 10h6v5h-6a2.5 2.5 0 0 1 0-5z"/></svg> Confirmar cobro
             </button>
         )}
         {!!mensaje && mensaje!=="Producto agregado" && !cobroVisible && <p className="pos-status" role="status">{mensaje}</p>}
@@ -1026,6 +1026,462 @@ const versionEsperaV2 = useRef(0);
     .pos-pay{padding:18px}.pos-pay-total strong{font-size:30px}
     .tarjetas{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+
+
+/* POS_ACABADO_PROFESIONAL_V5 */
+
+.pos {
+    font-family:Inter,system-ui,-apple-system,
+        "Segoe UI",Arial,sans-serif;
+    background:#eef2f6;
+    color:#17263d;
+}
+
+.pos-top {
+    padding:22px 26px;
+    background:#14243b;
+    border-radius:16px 16px 0 0;
+}
+
+.pos-brand {
+    gap:14px;
+}
+
+.pos-mark {
+    width:58px;
+    height:58px;
+    border-radius:15px;
+    background:#f9dbce;
+    color:#603736;
+    font-size:25px;
+    font-weight:800;
+}
+
+.pos-brand h1 {
+    font-size:22px;
+    font-weight:750;
+    letter-spacing:0;
+}
+
+.pos-brand p {
+    font-size:14px;
+    color:#bac7d9;
+    margin-top:4px;
+}
+
+.pos-nav {
+    padding:12px 20px;
+    gap:10px;
+}
+
+.pos-nav button {
+    min-height:46px;
+    padding:12px 16px;
+    border-radius:10px;
+    font-size:15px;
+    font-weight:650;
+}
+
+.pos-nav svg {
+    flex-shrink:0;
+}
+
+.pos-nav button:not(.pos-active):hover {
+    background:#eef3f8;
+}
+
+.pos-work {
+    padding:18px;
+    gap:14px;
+}
+
+.pos-scan,
+.pos-sale,
+.pos-checkout,
+.pos-catalog {
+    border-radius:15px;
+    border:1px solid #d6dee8;
+    box-shadow:0 2px 6px #14243b05;
+}
+
+.pos-scan {
+    padding:18px;
+}
+
+.pos-scan input {
+    font-size:21px;
+    min-height:55px;
+    border-radius:10px;
+}
+
+.pos-scan label {
+    font-size:13px;
+    font-weight:700;
+}
+
+.pos .pos-dark {
+    border-radius:10px;
+    padding:15px 22px;
+}
+
+.pos-sale {
+    padding:20px;
+}
+
+.pos-sale h2 {
+    font-size:21px;
+    font-weight:700;
+}
+
+.pos .pos-secondary {
+    border-radius:9px;
+    padding:10px 13px;
+}
+
+.pos-last {
+    border-radius:12px;
+    gap:13px;
+    padding:17px;
+    background:#e2f6e9;
+}
+
+.pos-last .pos-check {
+    width:45px;
+    height:45px;
+    font-size:28px;
+    border-radius:11px;
+}
+
+.pos-last strong {
+    font-size:19px;
+    font-weight:700;
+}
+
+.pos-last small {
+    font-size:12px;
+    letter-spacing:.01em;
+}
+
+.pos-lastqty {
+    font-size:30px;
+}
+
+.pos-last-empty {
+    background:#f3f6fa;
+}
+
+.pos-counters span {
+    padding:10px 13px;
+    border-radius:8px;
+}
+
+.pos-client input,
+.pos-client select {
+    border-radius:10px;
+    min-height:48px;
+}
+
+.pos-table th {
+    font-size:13px;
+    padding:13px 11px;
+    font-weight:650;
+}
+
+.pos-table td {
+    padding:19px 11px;
+}
+
+.pos-product-name {
+    font-size:17px;
+    font-weight:700;
+}
+
+.pos-quantity button {
+    border-radius:8px;
+    min-height:42px;
+}
+
+.pos-current {
+    background:#e6f7ee;
+}
+
+.pos-total-main {
+    font-size:37px;
+    letter-spacing:-.03em;
+}
+
+.pos .pos-confirm {
+    background:#087a4e;
+    border-radius:12px;
+    font-weight:700;
+    min-height:65px;
+}
+
+.pos .pos-confirm:not(:disabled):hover {
+    background:#06663f;
+}
+
+.pos-pay {
+    border-radius:20px;
+    padding:24px;
+}
+
+.pos-pay-total {
+    border-radius:13px;
+    padding:20px;
+}
+
+.pos-pay-total strong {
+    font-size:37px;
+}
+
+.pos-pay-note {
+    color:#52647b;
+}
+
+@media(min-width:601px) {
+
+    .pos {
+        padding-top:18px;
+    }
+
+    .pos-top,
+    .pos-nav,
+    .pos-work {
+        max-width:1240px;
+    }
+}
+
+@media(max-width:600px) {
+
+    .pos-top {
+        border-radius:0;
+        padding:18px 15px;
+        gap:17px;
+    }
+
+    .pos-brand {
+        gap:12px;
+    }
+
+    .pos-mark {
+        width:50px;
+        height:50px;
+        font-size:23px;
+        flex-shrink:0;
+    }
+
+    .pos-brand h1 {
+        font-size:17px;
+    }
+
+    .pos-brand p {
+        font-size:12px;
+    }
+
+    .pos-session {
+        width:100%;
+        font-size:13px;
+    }
+
+    .pos-logout {
+        margin-left:auto;
+    }
+
+    .pos-nav {
+        display:grid;
+        grid-template-columns:1fr 1fr;
+        padding:12px;
+        gap:7px;
+    }
+
+    .pos-nav button {
+        width:100%;
+        min-height:44px;
+        font-size:14px;
+        padding:10px 12px;
+        justify-content:flex-start;
+        gap:9px;
+    }
+
+    .pos-nav button.pos-tickets {
+        margin-left:0;
+    }
+
+    .pos-work {
+        padding:10px;
+        gap:12px;
+    }
+
+    .pos-scan {
+        padding:14px;
+        gap:9px;
+    }
+
+    .pos-scan input {
+        font-size:17px;
+        min-height:49px;
+    }
+
+    .pos-scan label {
+        font-size:11px;
+    }
+
+    .pos .pos-dark {
+        min-height:49px;
+        padding:10px 13px;
+        font-size:14px;
+    }
+
+    .pos-sale {
+        padding:13px;
+    }
+
+    .pos-sale h2 {
+        font-size:18px;
+    }
+
+    .pos-heading {
+        gap:6px;
+    }
+
+    .pos .pos-secondary {
+        font-size:11px;
+        padding:9px;
+    }
+
+    .pos-last {
+        padding:14px 10px;
+        gap:9px;
+    }
+
+    .pos-last small {
+        font-size:10px;
+    }
+
+    .pos-last strong {
+        font-size:15px;
+    }
+
+    .pos-last .pos-check {
+        width:36px;
+        height:36px;
+        font-size:23px;
+    }
+
+    .pos-lastqty {
+        font-size:24px;
+    }
+
+    .pos-counters span {
+        font-size:13px;
+        padding:9px 10px;
+    }
+
+    .pos-client {
+        gap:8px;
+        grid-template-columns:minmax(0,1fr) 80px;
+    }
+
+    .pos-client input {
+        font-size:16px;
+    }
+
+    .pos-client input:last-child {
+        grid-column:1/-1;
+    }
+
+    .pos-table {
+        max-height:46vh;
+    }
+
+    .pos-table th {
+        font-size:11px;
+        padding:10px 5px;
+    }
+
+    .pos-table th:first-child {
+        width:42%;
+    }
+
+    .pos-table th:nth-child(2) {
+        width:34%;
+    }
+
+    .pos-table th:last-child {
+        width:24%;
+    }
+
+    .pos-table td {
+        padding:15px 5px;
+    }
+
+    .pos-product-name {
+        font-size:14px;
+    }
+
+    .pos-code-line {
+        font-size:11px;
+    }
+
+    .pos .pos-quantity button {
+        min-width:27px;
+        min-height:35px;
+        padding:5px;
+        font-size:17px;
+    }
+
+    .pos-quantity input {
+        width:28px;
+        font-size:15px;
+    }
+
+    .pos-subtotal b {
+        white-space:normal;
+        text-align:right;
+        font-size:14px;
+    }
+
+    .pos-checkout {
+        padding:14px;
+        flex-wrap:nowrap;
+    }
+
+    .pos-total-label {
+        font-size:11px;
+    }
+
+    .pos-total-main {
+        font-size:27px;
+    }
+
+    .pos-checkout .pos-confirm {
+        padding:12px;
+        min-height:59px;
+        font-size:14px;
+        flex-direction:column;
+        gap:4px;
+        border-radius:11px;
+    }
+
+    .pos-pay {
+        padding:18px;
+    }
+
+    .pos-pay-total strong {
+        font-size:33px;
+    }
+
+    .pos-pay .pos-confirm {
+        font-size:16px;
+    }
+
+    .pos-checkout:has(.pos-status) {
+        flex-wrap:wrap;
+    }
+}
+
 
 `}</style>
         </main>
