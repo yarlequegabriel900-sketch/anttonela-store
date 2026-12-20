@@ -4,6 +4,7 @@ import {useState,useRef} from "react";
 import HistorialAdminPOS from "./HistorialAdminPOS";
 import {crearSesionPOS} from "./session.mjs";
 import {crearClientePOS} from "./pos-api.mjs";
+import {crearTransporteCaja} from "./sesion-transporte.mjs";
 
 export default function AccesoPOS({children}) {
 
@@ -17,6 +18,72 @@ export default function AccesoPOS({children}) {
     const api = useRef(null);
     const token = useRef(null);
     const sesionAdmin = useRef(null);
+
+    // POS_ESTABILIDAD_401_V1: keep the mounted cashier and renew only by password.
+    const generacionCaja = useRef(0);
+    const solicitudCaja = useRef(null);
+    const [reingreso,setReingreso] = useState(null);
+    const [claveReingreso,setClaveReingreso] = useState("");
+    const [errorReingreso,setErrorReingreso] = useState("");
+    const [ocupadoReingreso,setOcupadoReingreso] = useState(false);
+
+    function solicitarReingreso(cajaActual,generacion) {
+        if (generacionCaja.current !== generacion) return Promise.resolve(false);
+        if (solicitudCaja.current) return solicitudCaja.current.promesa;
+        let resolver;
+        const promesa = new Promise(r=>{resolver=r;});
+        solicitudCaja.current={caja:cajaActual,generacion,promesa,resolver,enCurso:false};
+        setClaveReingreso("");
+        setErrorReingreso("");
+        setReingreso(cajaActual);
+        return promesa;
+    }
+
+    function cerrarReingreso(resultado=false) {
+        const solicitud=solicitudCaja.current;
+        solicitudCaja.current=null;
+        setClaveReingreso("");
+        setErrorReingreso("");
+        setOcupadoReingreso(false);
+        setReingreso(null);
+        solicitud?.resolver(resultado);
+    }
+
+    async function renovarCaja(e) {
+        e.preventDefault();
+        const solicitud=solicitudCaja.current;
+        if(!solicitud || solicitud.enCurso) return;
+        solicitud.enCurso=true;
+        setOcupadoReingreso(true);
+        setErrorReingreso("");
+        const clave=claveReingreso;
+        setClaveReingreso("");
+        const controller=new AbortController();
+        const timer=setTimeout(()=>controller.abort(),35000);
+        try {
+            const r=await fetch("/api/pos-v2-acceso",{
+                method:"POST",cache:"no-store",
+                headers:{"Content-Type":"application/json"},
+                body:JSON.stringify({caja:solicitud.caja,password:clave}),
+                signal:controller.signal
+            });
+            const d=await r.json();
+            if(solicitudCaja.current!==solicitud || generacionCaja.current!==solicitud.generacion) return;
+            if(!r.ok || !d.ok || !d.token || d.usuario?.rol!=="CAJERO" ||
+                d.usuario.vendedor!==solicitud.caja) {
+                throw new Error(r.status===429?"Demasiados intentos. Espere antes de volver a intentar.":"No se pudo validar la clave de esta caja.");
+            }
+            token.current=d.token;
+            cerrarReingreso(true);
+        } catch(e) {
+            if(solicitudCaja.current===solicitud) {
+                solicitud.enCurso=false;
+                setErrorReingreso(e.name==="AbortError"?"Sin respuesta. Intente nuevamente.":e.message);
+                setOcupadoReingreso(false);
+            }
+        } finally { clearTimeout(timer); }
+    }
+
 
     async function ingresar(e) {
         e.preventDefault();
@@ -65,26 +132,14 @@ export default function AccesoPOS({children}) {
                 }
 
                 token.current = datos.token;
-
-                api.current = crearClientePOS({
-                    fetchImpl:(url,opciones={})=>{
-                        if(!token.current) {
-                            throw new Error("Sesion cerrada");
-                        }
-
-                        const headers = new Headers(opciones.headers);
-
-                        headers.set(
-                            "Authorization",
-                            "Bearer "+token.current
-                        );
-
-                        return fetch(url,{
-                            ...opciones,
-                            headers,
-                            cache:"no-store"
-                        });
-                    }
+                const generacion=++generacionCaja.current;
+                const cajaActual=datos.usuario.vendedor;
+                api.current=crearClientePOS({
+                    fetchImpl:crearTransporteCaja({
+                        tokenActual:()=>token.current,
+                        activo:()=>generacionCaja.current===generacion,
+                        reautenticar:()=>solicitarReingreso(cajaActual,generacion)
+                    })
                 });
 
                 setUsuario(datos.usuario);
@@ -101,6 +156,8 @@ export default function AccesoPOS({children}) {
     }
 
     async function salir() {
+        generacionCaja.current++;
+        cerrarReingreso(false);
         token.current = null;
         api.current = null;
         setUsuario(null);
@@ -168,7 +225,30 @@ export default function AccesoPOS({children}) {
 
                 ) : (
 
-                    children({usuario,api:api.current,salir})
+                    <>
+                        <div inert={reingreso ? true : undefined}>{children({usuario,api:api.current,salir})}</div>
+                        {reingreso && (
+                            <div style={{position:"fixed",inset:0,zIndex:2147483647,background:"#101c2cbf",display:"grid",placeItems:"center",padding:16}}>
+                                <form onSubmit={renovarCaja} role="dialog" aria-modal="true" aria-label="Renovar acceso de caja"
+                                    style={{background:"#fff",color:"#17263d",width:"min(460px,100%)",padding:24,borderRadius:16,boxShadow:"0 16px 45px #0004",display:"grid",gap:14}}>
+                                    <h2 style={{fontSize:23,margin:0}}>Confirma tu acceso</h2>
+                                    <p style={{margin:0}}>La sesion de {reingreso} necesita validarse. Tu venta y tus prendas se conservan.</p>
+                                    <label style={{display:"grid",gap:6}}>Clave de caja
+                                        <input autoFocus type="password" autoComplete="current-password" required maxLength={128}
+                                            disabled={ocupadoReingreso} value={claveReingreso} onChange={e=>setClaveReingreso(e.target.value)}
+                                            style={{padding:12,border:"1px solid #aab7c5",borderRadius:8,fontSize:18,width:"100%"}}/>
+                                    </label>
+                                    {errorReingreso && <p role="alert" style={{color:"#ad2929",margin:0}}>{errorReingreso}</p>}
+                                    <button type="submit" disabled={ocupadoReingreso || !claveReingreso}
+                                        style={{background:"#087b4c",color:"#fff",border:0,padding:14,borderRadius:9,fontWeight:700}}>
+                                        {ocupadoReingreso?"Validando...":"Continuar en la misma caja"}
+                                    </button>
+                                    <button type="button" disabled={ocupadoReingreso} onClick={()=>cerrarReingreso(false)}
+                                        style={{background:"#edf1f5",border:0,padding:10,borderRadius:8}}>Cancelar</button>
+                                </form>
+                            </div>
+                        )}
+                    </>
 
                 )}
             </>

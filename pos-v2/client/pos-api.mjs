@@ -17,11 +17,14 @@ export function crearClientePOS({
         const resultado = await respuesta.json();
 
         if (!respuesta.ok || resultado.ok === false) {
-            throw new Error(
+            const error = new Error(
                 resultado.mensaje ||
                 resultado.error ||
                 "No se pudo completar la operacion"
             );
+            error.status = respuesta.status;
+            error.codigo = resultado.codigo || null;
+            throw error;
         }
 
         return resultado;

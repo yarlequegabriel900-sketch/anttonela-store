@@ -184,6 +184,35 @@ setRevisionCatalogo(n=>n+1);
     });
 
     const operacion = useRef(null);
+    // POS_ESTABILIDAD_401_V1: immutable snapshot of an attempted sale, scoped to this tab and cashier.
+    const intentoPOS = useRef(null);
+    const claveIntentoPOS = "ANTTONELA_POS_V2_PENDIENTE_V1:"+usuario.vendedor;
+
+    function guardarIntentoPOS(datos) {
+        intentoPOS.current=datos;
+        try { sessionStorage.setItem(claveIntentoPOS,JSON.stringify(datos)); } catch {}
+    }
+    function borrarIntentoPOS() {
+        intentoPOS.current=null;
+        try { sessionStorage.removeItem(claveIntentoPOS); } catch {}
+    }
+    useEffect(()=>{
+        try {
+            const d=JSON.parse(sessionStorage.getItem(claveIntentoPOS)||"null");
+            if(!d || !/^[a-zA-Z0-9_-]{16,80}$/.test(d.idOperacion||"") ||
+                !Array.isArray(d.productos) || !d.productos.length || !d.pagos) return;
+            intentoPOS.current=d;
+            operacion.current=d.idOperacion;
+            setProductos(d.productos);
+            setPagos({efectivo:0,yape:0,plin:0,otros:0,...d.pagos});
+            setCliente(d.nombreCliente||"");
+            setTipo(d.ceCliente?"CE":"DNI");
+            setDocumento(d.ceCliente||d.dniCliente||"");
+            setIncierto(true);
+            setMensaje("Venta pendiente recuperada. Verifique la operacion antes de cobrar nuevamente. ID: "+d.idOperacion);
+        } catch {}
+    },[claveIntentoPOS]);
+
 const versionEsperaV2 = useRef(0);
 
     function limpiarEsperaV2() {
@@ -450,30 +479,58 @@ const versionEsperaV2 = useRef(0);
             return;
         }
 
-        bloqueo.current = true;
+        const documentoNormal=String(documento||"").trim();
+        if (String(cliente||"").trim().length>100 ||
+            (documentoNormal && (tipo==="DNI" ? !/^\d{8}$/.test(documentoNormal) : !/^[A-Za-z0-9]{1,20}$/.test(documentoNormal)))) {
+            setMensaje("Revise los datos del cliente y el documento");
+            return;
+        }
+        const digitales=Math.round(Number(pagos.yape||0)*100)+Math.round(Number(pagos.plin||0)*100)+Math.round(Number(pagos.otros||0)*100);
+        if (Object.values(pagos).some(v=>!Number.isFinite(Number(v)) || Number(v)<0) ||
+            digitales>Math.round(total*100)) {
+            setMensaje("Revise los importes: los pagos digitales no pueden superar el total");
+            return;
+        }
+
+        bloqueo.current=true;
         setOcupado(true);
-
-        operacion.current ||= crypto.randomUUID();
-
         try {
+            operacion.current ||= crypto.randomUUID();
+            const datos=JSON.parse(JSON.stringify({
+                idOperacion:operacion.current,productos,pagos,
+                nombreCliente:cliente,dniCliente:tipo==="DNI"?documentoNormal:"",
+                ceCliente:tipo==="CE"?documentoNormal:""
+            }));
+            guardarIntentoPOS(datos);
+            await registrarIntentoPOS(datos);
+        } catch(e) {
+            if((e.status===401 && e.codigo==="SESION_INVALIDA") ||
+                (e.status===422 && e.codigo==="VENTA_RECHAZADA")) {
+                borrarIntentoPOS();
+                setIncierto(false);
+                setMensaje(e.status===401?
+                    "Acceso pendiente. La venta no fue enviada; vuelva a confirmar al validar su clave.":e.message);
+            } else {
+                setIncierto(true);
+                setMensaje("Resultado pendiente de verificar. No repita el cobro. ID: "+operacion.current+" - "+e.message);
+            }
+        } finally {
+            bloqueo.current=false;
+            setOcupado(false);
+        }
+    }
 
-            const r = await api().confirmarVenta({
-                idOperacion:operacion.current,
-                productos,
-                pagos,
-                nombreCliente:cliente,
-                dniCliente:tipo==="DNI"?documento:"",
-                ceCliente:tipo==="CE"?documento:""
-            });
-
+    async function registrarIntentoPOS(datos) {
+        const r=await api().confirmarVenta(datos);
+            if(!r?.ok || !r.numero) throw new Error("Respuesta de venta no confirmada");
             setVenta(r);
+            setIncierto(false);
+            borrarIntentoPOS();
             setMensaje("VENTA CONFIRMADA: "+r.numero);
 
-            if (
-                window.localStorage.getItem(
-                    "ANTTONELA_EPSON_AUTO"
-                ) !== "0"
-            ) {
+            let impresionActiva=true;
+            try { impresionActiva=window.localStorage.getItem("ANTTONELA_EPSON_AUTO")!=="0"; } catch {}
+            if (impresionActiva) {
                 setMensaje("VENTA CONFIRMADA: "+r.numero+" | Enviando ticket Epson...");
 
                 setImpresionesPendientes(n=>n+1);
@@ -519,46 +576,40 @@ const versionEsperaV2 = useRef(0);
                     });
             }
 
-        } catch(e) {
-
-            setIncierto(true);
-
-            setMensaje(
-                "Resultado pendiente de verificar. ID: "+
-                operacion.current+" - "+e.message
-            );
-
-        } finally {
-
-            bloqueo.current = false;
-            setOcupado(false);
-        }
     }
 
     async function recuperar() {
-
-        if (bloqueo.current || !operacion.current) return;
-
-        bloqueo.current = true;
+        if(bloqueo.current || !operacion.current) return;
+        bloqueo.current=true;
         setOcupado(true);
-
         try {
-
-            const r = await api().consultarOperacion(
-                operacion.current
-            );
-
+            let r;
+            try {
+                r=await api().consultarOperacion(operacion.current);
+            } catch(e) {
+                if(e.status!==404 || e.codigo!=="OPERACION_NO_ENCONTRADA") throw e;
+                const datos=intentoPOS.current;
+                if(!datos || datos.idOperacion!==operacion.current) {
+                    setMensaje("No aparece registrada. Sin copia de la solicitud original; consulte al administrador. ID: "+operacion.current);
+                    return;
+                }
+                if(!window.confirm("La venta no aparece registrada. Registrar la MISMA operacion con el pago ya ingresado? No vuelva a recibir dinero del cliente.")) {
+                    setMensaje("Operacion pendiente. Puede verificarla nuevamente. ID: "+operacion.current);
+                    return;
+                }
+                // Same ID and original payload. The database prevents duplicate sales and stock movements.
+                await registrarIntentoPOS(datos);
+                return;
+            }
+            if(!r?.ok || !r.numero) throw new Error("Respuesta de operacion no confirmada");
             setVenta(r);
             setIncierto(false);
-            setMensaje("VENTA RECUPERADA: "+r.numero);
-
+            borrarIntentoPOS();
+            setMensaje("VENTA RECUPERADA: "+r.numero+" | Reimprima desde Mis tickets si hace falta.");
         } catch(e) {
-            setMensaje(
-                "No se pudo verificar. No repita el cobro. "+
-                e.message
-            );
+            setMensaje("No se pudo verificar. No repita el cobro. ID: "+operacion.current+" - "+e.message);
         } finally {
-            bloqueo.current = false;
+            bloqueo.current=false;
             setOcupado(false);
         }
     }

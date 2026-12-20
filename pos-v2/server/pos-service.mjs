@@ -85,7 +85,16 @@ export function crearServicioPOS(db) {
             case "confirmar":
                 return ventas.confirmar(datos,vendedor);
 
-            case "operacion":
+            case "operacion": {
+                const r = await db.query(
+                    "SELECT pos_v2.find_operation(operation_id) AS r FROM pos_v2.sales WHERE operation_id=$1 AND (seller=$2 OR $3::boolean)",
+                    [datos.idOperacion,vendedor,usuario.rol === "ADMIN"]
+                );
+                return r.rows[0]?.r ?? {
+                    ok:false,codigo:"OPERACION_NO_ENCONTRADA",
+                    mensaje:"Operacion no encontrada para esta caja"
+                };
+            }
             case "reimpresion": {
                 const funcion = accion === "operacion"
                     ? "find_operation"

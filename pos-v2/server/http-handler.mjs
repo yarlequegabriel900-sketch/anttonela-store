@@ -70,6 +70,7 @@ export function crearControladorHTTP({
 
                 return responder({
                     ok:false,
+                    codigo:"SESION_INVALIDA",
                     mensaje:"Acceso no autorizado"
                 },401);
             }
@@ -149,10 +150,25 @@ export function crearControladorHTTP({
                 accion,datos,usuario
             );
 
-            return responder(resultado);
+            return responder(resultado,
+                accion === "operacion" && resultado?.codigo === "OPERACION_NO_ENCONTRADA" ? 404 : 200
+            );
 
         } catch(error) {
-
+            // Only explicit SQL business exceptions are definitive. No raw database errors to clients.
+            const mensajesValidos = new Set([
+                "Operacion o vendedor invalido","Formato invalido","Venta incompleta",
+                "Producto o precio invalido","Pago invalido","El total debe ser mayor a cero",
+                "Los pagos digitales superan el total","Pago insuficiente",
+                "Vuelto superior al efectivo recibido","Nombre del cliente demasiado largo",
+                "Registra un solo documento por cliente","DNI invalido","Carne de extranjeria invalido",
+                "Datos de producto invalidos","Cantidad invalida","Formato de pago invalido"
+            ]);
+            if (accion === "confirmar" && error.code === "P0001" &&
+                (mensajesValidos.has(error.message) || /^(Producto inexistente|Inventario inexistente): /.test(error.message))) {
+                const mensaje=mensajesValidos.has(error.message)?error.message:"Producto o inventario no disponible. Revise el codigo." ;
+                return responder({ok:false,codigo:"VENTA_RECHAZADA",mensaje},422);
+            }
             console.error(
                 "POS V2:",
                 accion,
