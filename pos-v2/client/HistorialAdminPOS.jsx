@@ -1,6 +1,7 @@
 "use client";
 
-import { useState,useRef } from "react";
+import { useState, useRef, useEffect } from "react";
+import {abrirVentanaReporteA4,prepararReporteA4,mostrarReporteA4} from "./reporte-a4.mjs";
 import { imprimirVentaAutomatica } from "../printing/auto-print.mjs";
 
 const moneda = new Intl.NumberFormat("es-PE", {
@@ -25,6 +26,44 @@ export default function HistorialAdminPOS({usuario,api}) {
     const [ocupado,setOcupado] = useState(false);
     const [error,setError] = useState("");
     const [pagina,setPagina] = useState(0);
+
+    // POS_REPORTE_A4_V1: fetch a fresh, complete report, independent of the visible page.
+    const [generandoReporte,setGenerandoReporte] = useState(false);
+    const bloqueoReporte=useRef(false);
+    const ventanasReporte=useRef(new Set());
+    useEffect(()=>()=>{
+        for(const ventana of ventanasReporte.current) {
+            try { if(!ventana.closed) ventana.close(); } catch {}
+        }
+        ventanasReporte.current.clear();
+    },[]);
+
+    async function imprimirReporte() {
+        if(usuario?.rol!=="ADMIN" || ocupado || bloqueoReporte.current || !fecha) return;
+        const fechaElegida=fecha, cajaElegida=vendedor || null;
+        let ventana;
+        bloqueoReporte.current=true;
+        setGenerandoReporte(true);
+        setError("");
+        try {
+            ventana=abrirVentanaReporteA4();
+            ventanasReporte.current.add(ventana);
+            const r=await api.consultarHistorial({
+                desde:fechaElegida,hasta:fechaElegida,
+                vendedor:cajaElegida,reporteA4:true
+            });
+            const reporte=prepararReporteA4(r,fechaElegida,cajaElegida);
+            mostrarReporteA4(ventana,reporte,usuario.vendedor);
+        } catch(e) {
+            if(ventana && !ventana.closed) ventana.close();
+            ventanasReporte.current.delete(ventana);
+            setError(e.message || "No se pudo generar el reporte A4.");
+        } finally {
+            bloqueoReporte.current=false;
+            setGenerandoReporte(false);
+        }
+    }
+
     const [imprimiendo,setImprimiendo] = useState(null);
     const [estadoImpresion,setEstadoImpresion] = useState("");
     const bloqueoImpresion = useRef(false);
@@ -243,6 +282,7 @@ export default function HistorialAdminPOS({usuario,api}) {
                 }
 
                 .pos-filtros input,
+                .pos-filtros select,
                 .pos-historial button {
                     padding:12px;
                     border:1px solid #ccc;
@@ -286,47 +326,7 @@ export default function HistorialAdminPOS({usuario,api}) {
                     font-weight:bold;
                 }
 
-                .pos-solo-impresion {
-                    display:none;
-                }
 
-                @media print {
-                    @page {
-                        size:A4 portrait;
-                        margin:12mm;
-                    }
-
-                    body * {
-                        visibility:hidden;
-                    }
-
-                    .pos-solo-impresion,
-                    .pos-solo-impresion * {
-                        visibility:visible;
-                    }
-
-                    .pos-solo-impresion {
-                        display:block;
-                        position:absolute;
-                        left:0;
-                        top:0;
-                        width:100%;
-                        background:white;
-                        color:black;
-                    }
-
-                    .pos-no-imprimir {
-                        display:none !important;
-                    }
-
-                    .pos-tabla tr {
-                        break-inside:avoid;
-                    }
-
-                    .pos-tabla thead {
-                        display:table-header-group;
-                    }
-                }
             `}</style>
 
             <div className="pos-no-imprimir">
@@ -340,17 +340,24 @@ export default function HistorialAdminPOS({usuario,api}) {
                         <input
                             type="date"
                             value={fecha}
-                            onChange={e=>setFecha(e.target.value)}
+                            disabled={ocupado || generandoReporte}
+                            onChange={e=>{setFecha(e.target.value);setResultado(null);setPagina(0);}}
                         />
                     </label>
 
                     <label>
                         Cajero<br/>
-                        <input
+                        <select
+                            aria-label="Caja del reporte"
                             value={vendedor}
-                            placeholder="Todos los cajeros"
-                            onChange={e=>setVendedor(e.target.value)}
-                        />
+                            disabled={ocupado || generandoReporte}
+                            onChange={e=>{setVendedor(e.target.value);setResultado(null);setPagina(0);}}
+                        >
+                            <option value="">Todas las cajas</option>
+                            <option value="CAJA-1">CAJA-1</option>
+                            <option value="CAJA-2">CAJA-2</option>
+                            <option value="CAJA-3">CAJA-3</option>
+                        </select>
                     </label>
 
                     <button
@@ -361,10 +368,10 @@ export default function HistorialAdminPOS({usuario,api}) {
                     </button>
 
                     <button
-                        disabled={!resultado || ocupado}
-                        onClick={()=>window.print()}
+                        disabled={ocupado || generandoReporte || !fecha}
+                        onClick={imprimirReporte}
                     >
-                        IMPRIMIR REPORTE A4
+                        {generandoReporte ? "GENERANDO..." : "IMPRIMIR REPORTE A4"}
                     </button>
                 </div>
 
@@ -427,30 +434,7 @@ export default function HistorialAdminPOS({usuario,api}) {
                 )}
             </div>
 
-            {resultado && (
-                <div className="pos-solo-impresion">
-                    <h1>PRENDAS ANTTONELA</h1>
-                    <h2>REPORTE DIARIO DE VENTAS</h2>
 
-                    <p>Fecha: {resultado.fecha}</p>
-                    <p>Cajero: {resultado.vendedor || "TODOS"}</p>
-                    <p>Administrador: {usuario.vendedor}</p>
-                    <p>Numero de ventas: {resultado.cantidad}</p>
-
-                    <h2>
-                        TOTAL: {moneda.format(resultado.total)}
-                    </h2>
-
-                    {tabla(resultado.ventas)}
-
-                    <p style={{marginTop:50}}>
-                        ______________________________
-                    </p>
-
-                    <p>Firma del administrador</p>
-                    <small>Documento de control interno</small>
-                </div>
-            )}
         </section>
     );
 }

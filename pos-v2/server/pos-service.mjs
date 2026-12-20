@@ -1,4 +1,5 @@
 import { crearServicioVentas } from "./sale-service.mjs";
+import {consultarReporteA4} from "./reporte-a4.mjs";
 
 export function crearServicioPOS(db) {
 
@@ -176,6 +177,7 @@ export function crearServicioPOS(db) {
             }
 
             case "historial":
+                if(datos.reporteA4 === true) return consultarReporteA4(db,datos,usuario);
                 return consultar(
                     `SELECT pos_v2.sale_history(
                         $1::date,$2::date,$3,$4,$5
