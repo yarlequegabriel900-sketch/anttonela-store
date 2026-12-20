@@ -35,31 +35,28 @@ export function calcularCentral(estado){
 const horaLima=iso=>new Intl.DateTimeFormat("es-PE",{timeZone:"America/Lima",dateStyle:"short",timeStyle:"short"}).format(new Date(iso));
 export function htmlCierreCentral(datos){
     if(!datos.cierre)throw new Error("Primero registre el cierre definitivo.");
-    const c=datos.cierre,m=monedaCentral,e=esc, t=datos.reporte.resumen;
-    const fila=(nombre,valor,clase="")=>`<tr class="${clase}"><td>${nombre}</td><td>${m(valor)}</td></tr>`;
-    const movimientos=datos.movimientos.map(v=>`<tr><td>${e(horaLima(v.registradoEn))}</td><td>${e(v.tipo)} · ${e(v.concepto)}<small style="display:block;color:#607287">${e(v.responsable)}</small></td><td class="monto">${m(centimosCentral(v.importe))}</td></tr>`).join("");
-    const cuadre=`<section class="grupo"><h2>Cuadre de dinero físico · Caja central</h2>
-       <table class="pagos"><tbody>
-       ${fila("Fondo inicial",datos.fondo)}
-       ${fila("Efectivo neto de ventas",t.neto)}
-       ${fila("Otros ingresos de efectivo",datos.ingresos)}
-       ${fila("Gastos",datos.gastos)}
-       ${fila("Retiros",datos.retiros)}
-       ${fila("EFECTIVO ESPERADO",datos.esperado,"fila-neta")}
-       ${fila("EFECTIVO CONTADO",datos.contado)}
-       ${fila("DIFERENCIA"+(datos.diferencia===0n?" · CUADRADA":datos.diferencia>0n?" · SOBRANTE":" · FALTANTE"),datos.diferencia,datos.diferencia===0n?"fila-neta":"fila-diferencia")}
-       </tbody></table><p style="font-size:10px;margin:5px 0">Apertura: ${e(c.abiertoPor)} · ${e(horaLima(c.abiertoEn))}<br/>Cierre: ${e(c.cerradoPor)} · ${e(horaLima(c.cerradoEn))}</p>
-       </section>
-       ${datos.movimientos.length?`<section class="detalles"><h2>Movimientos de caja central</h2><table><thead><tr><th>Fecha / hora</th><th>Concepto / responsable</th><th class="monto">Importe</th></tr></thead><tbody>${movimientos}</tbody></table></section>`:""}`;
-    let html=htmlReporteA4(datos.reporte,c.cerradoPor);
-    html=html.replace("<h1>CONSOLIDADO GENERAL</h1>","<h1>CIERRE DE CAJA CENTRAL</h1>")
-      .replace("Reporte A4 | CONSOLIDADO GENERAL","Cierre A4 | CAJA CENTRAL")
-      .replace("REPORTE DIARIO DE VENTAS","CIERRE DIARIO · TIENDA FÍSICA")
-      .replace('<section class="detalles"><h2>Detalle de ventas</h2>',cuadre+'<section class="detalles"><h2>Detalle de ventas</h2>')
-      .replace("Firma del cajero / responsable de cajas","Firma del responsable de caja central")
-      .replace("</style>",".fila-diferencia{background:#fff0ef;color:#9c2525;font-weight:bold}.detalles{margin-top:8px}@media print{.detalles tr{break-inside:avoid}}\n</style>");
-    return html;
+    const c=datos.cierre,m=monedaCentral,e=esc,t=datos.reporte.resumen;
+    const fila=(nombre,valor)=>`<tr><td>${nombre}</td><td>${m(valor)}</td></tr>`;
+    const tipo=datos.diferencia===0n?"CUADRADA":datos.diferencia<0n?"FALTANTE":"SOBRANTE";
+    const clase=datos.diferencia===0n?"positivo":datos.diferencia<0n?"alerta":"sobrante";
+    const cuadre=`<section class="grupo cuadre"><h2>Cuadre de dinero físico · Caja central</h2>
+    <table><tbody>
+    ${fila("Fondo inicial (no es una venta)",datos.fondo)}
+    ${fila("Efectivo neto generado por ventas",t.neto)}
+    ${fila("Otros ingresos de efectivo",datos.ingresos)}
+    ${fila("Gastos",-datos.gastos)}
+    ${fila("Retiros",-datos.retiros)}
+    </tbody></table>
+    <div class="kpis">
+    <div class="kpi positivo"><span>EFECTIVO ESPERADO</span><strong>${m(datos.esperado)}</strong></div>
+    <div class="kpi"><span>EFECTIVO CONTADO</span><strong>${m(datos.contado)}</strong></div>
+    <div class="kpi ${clase}"><span>${tipo}</span><strong>${m(datos.diferencia)}</strong></div>
+    </div>
+    <p class="nota">Movimientos registrados: ${datos.movimientos.length}. El detalle se conserva en Caja Central.</p>
+    <p class="nota">Apertura: ${e(c.abiertoPor)} · ${e(horaLima(c.abiertoEn))} &nbsp; | &nbsp; Cierre: ${e(c.cerradoPor)} · ${e(horaLima(c.cerradoEn))}</p></section>`;
+    return htmlReporteA4(datos.reporte,c.cerradoPor,cuadre);
 }
+
 export function mostrarCierreCentral(ventana,datos){
     if(ventana.closed)return;
     ventana.document.open();ventana.document.write(htmlCierreCentral(datos));ventana.document.close();
