@@ -57,7 +57,7 @@ export default async function EscaparatesPage({
 
     supabase
       .from("products")
-      .select("id,code,name,category_id,product_images(image_url)")
+      .select("id,code,name,category_id,product_images(image_url,sort_order)")
       .eq("status", "published")
       .order("created_at", { ascending: false }),
 
@@ -459,9 +459,8 @@ export default async function EscaparatesPage({
               const image = byId.get(product.id);
               const job = jobByProduct.get(product.id);
 
-              const original =
-                image?.source_image_url ??
-                product.product_images?.[0]?.image_url;
+              const original = image?.source_image_url;
+              const principal = [...(product.product_images ?? [])].sort((a, b) => a.sort_order - b.sort_order)[0]?.image_url;
 
               const category = categories?.find(
                 item => item.id === product.category_id
@@ -543,6 +542,8 @@ export default async function EscaparatesPage({
                           : "No registrada"}
                       </p>
 
+                      {principal && <p><a href={principal} target="_blank" rel="noopener noreferrer">Ver fotografía principal</a></p>}
+                      {image && !original && <p>Origen de la panorámica no registrado.</p>}
                       {original && (
                         <a
                           href={original}
