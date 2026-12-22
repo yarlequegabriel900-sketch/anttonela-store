@@ -212,8 +212,18 @@ def main():
                 "p_error": str(error)[:1000]
             })
 
-            # Evitar consumir todos los reintentos
-            # durante una misma ejecucion.
+            # Un rechazo visual no debe detener la cola de los demás productos.
+            # Los errores de infraestructura conservan el comportamiento anterior.
+            if isinstance(error, ValueError) and (
+                str(error).startswith("REVISION_VISUAL:")
+                or str(error) in (
+                    "No se pudo separar la prenda.",
+                    "La foto contiene varios elementos separados.",
+                    "No hay fotografia compatible",
+                    "Producto no disponible",
+                )
+            ):
+                continue
             break
 
     print("Completados:", processed)
