@@ -13,7 +13,7 @@ const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 function returnTo(form: FormData, extra: Record<string, string>) {
   const query = new URLSearchParams(extra);
-  for (const key of ["categoria", "estado", "q"]) {
+  for (const key of ["categoria", "estado", "q", "vista"]) {
     const value = String(form.get(key) ?? "");
     if (value) query.set(key, value);
   }
