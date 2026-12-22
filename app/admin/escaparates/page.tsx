@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { requireAdmin } from "@/utils/require-admin";
 import { PANORAMA_BUCKET } from "@/utils/collection-panoramas";
+import { getCatalogCategories, getCatalogProducts, getPublicClassification } from "@/utils/public-catalog";
+import { selectSubcategoryRepresentatives, hasPrincipalPanorama } from "@/utils/collection-slides";
 import { auditExistingPanoramas, requestPanoramaRegeneration, requestPanoramaRegenerationBatch, togglePanoramaVisibility } from "./actions";
 import styles from "./escaparates.module.css";
 import "../admin.css";
@@ -27,6 +29,7 @@ type PanoramaJob = {
 
 type SearchParams = {
   categoria?: string;
+  vista?: string;
   estado?: string;
   q?: string;
   error?: string;
@@ -48,6 +51,7 @@ export default async function EscaparatesPage({
     { data: products, error },
     { data: panoramas, error: panoramaError },
     { data: jobs },
+    catalogData,
   ] = await Promise.all([
     supabase
       .from("categories")
@@ -74,6 +78,7 @@ export default async function EscaparatesPage({
       .in("status", ["pending", "processing", "failed"])
       .order("updated_at", { ascending: false })
       .returns<PanoramaJob[]>(),
+    Promise.all([getCatalogCategories(), getCatalogProducts()]).catch(() => null),
   ]);
 
   const byId = new Map<string, Panorama>();
@@ -93,10 +98,50 @@ export default async function EscaparatesPage({
 
   const storage = supabase.storage.from(PANORAMA_BUCKET);
 
+  const showAll = params.vista === "todos";
+  const catalogProducts = catalogData?.[1] ?? [];
+  const { categories: classifiedCategories, publicSlugs } = getPublicClassification(catalogData?.[0] ?? [], catalogProducts);
+  const representatives = new Set<string>();
+  const singleCodeIds = new Set<string>();
+  const catalogById = new Map(catalogProducts.map(product => [product.id, product]));
+  for (const category of classifiedCategories) {
+    const members = catalogProducts.filter(product => product.category_id === category.id);
+    const codes = new Set(members.map(product => product.code.trim().toUpperCase() || product.id));
+    if (codes.size === 1) {
+      for (const product of members.slice(0, 1)) {
+        representatives.add(product.id);
+        singleCodeIds.add(product.id);
+      }
+    } else {
+      for (const product of selectSubcategoryRepresentatives(members, product => publicSlugs.get(product))) {
+        representatives.add(product.id);
+      }
+    }
+  }
+
+  // The storefront and this default view accept the same exact principal.
+  // Legacy/nonprincipal images remain accessible in the full maintenance view.
+  if (!showAll && catalogData) {
+    byId.clear();
+    for (const photo of panoramas ?? []) {
+      const product = catalogById.get(photo.product_id);
+      if (!product || !representatives.has(product.id)) continue;
+      if (!singleCodeIds.has(product.id) && !hasPrincipalPanorama(product, {
+        id: photo.desktop_path,
+        productId: product.id,
+        sourceImageUrl: photo.source_image_url,
+        updatedAt: photo.updated_at,
+        desktop: storage.getPublicUrl(photo.desktop_path).data.publicUrl,
+        mobile: storage.getPublicUrl(photo.mobile_path).data.publicUrl,
+      })) continue;
+      const previous = byId.get(product.id);
+      if (!previous || photo.updated_at > previous.updated_at) byId.set(product.id, photo);
+    }
+  }
   const categoryProducts = (products ?? []).filter(
     product =>
-      !params.categoria ||
-      product.category_id === params.categoria
+      (showAll || representatives.has(product.id)) &&
+      (!params.categoria || product.category_id === params.categoria)
   );
 
   const total = categoryProducts.length;
@@ -180,12 +225,13 @@ export default async function EscaparatesPage({
     }
   });
 
-  function filterHref(categoria: string, estado: string) {
+  function filterHref(categoria: string, estado: string, vista = params.vista ?? "") {
     const filters = new URLSearchParams();
 
     if (categoria) filters.set("categoria", categoria);
     if (estado) filters.set("estado", estado);
     if (params.q) filters.set("q", params.q);
+    if (vista === "todos") filters.set("vista", vista);
 
     const search = filters.toString();
 
@@ -241,7 +287,7 @@ export default async function EscaparatesPage({
           </p>
         )}
 
-        {error || panoramaError || categoryError ? (
+        {error || panoramaError || categoryError || !catalogData ? (
           <div className={styles.notice} role="alert">
             {missingMigration
               ? "La tabla de escaparates no está disponible."
@@ -253,7 +299,7 @@ export default async function EscaparatesPage({
             <section className={styles.dashboard}>
 
               <div className={styles.metric}>
-                <span>Productos publicados</span>
+                <span>{showAll ? "Productos publicados" : "Portadas de subcategorías"}</span>
                 <strong>{total}</strong>
               </div>
 
@@ -316,8 +362,7 @@ export default async function EscaparatesPage({
               </div>
 
               <small>
-                {ready} de {total} productos cuentan con
-                escaparates generados mediante IA.
+                {ready} de {total} {showAll ? "productos" : "portadas"} cuentan con panorámicas válidas.
               </small>
 
             </section>
@@ -333,6 +378,7 @@ export default async function EscaparatesPage({
                 name="categoria"
                 value={params.categoria ?? ""}
               />
+              <input type="hidden" name="vista" value={params.vista ?? ""} />
 
               <input
                 type="hidden"
@@ -366,6 +412,13 @@ export default async function EscaparatesPage({
             </form>
 
             <div className={styles.filters}>
+              <div className={styles.filterGroup}>
+                <span>Vista</span>
+                <div className={styles.filterButtons}>
+                  <Link href={filterHref(params.categoria ?? "", "", "")} className={!showAll ? styles.filterButtonActive : styles.filterButton}>Portadas por subcategoría</Link>
+                  <Link href={filterHref(params.categoria ?? "", "", "todos")} className={showAll ? styles.filterButtonActive : styles.filterButton}>Todos los productos</Link>
+                </div>
+              </div>
 
               <div className={styles.filterGroup}>
 
@@ -435,11 +488,12 @@ export default async function EscaparatesPage({
             </div>
 
             <p className={styles.results}>
-              Mostrando {visible.length} de {total} productos
+              Mostrando {visible.length} de {total} {showAll ? "productos" : "portadas"}
             </p>
 
             <form id="batch-regeneration" action={requestPanoramaRegenerationBatch} className={styles.productActions}>
               <input type="hidden" name="categoria" value={params.categoria ?? ""} />
+              <input type="hidden" name="vista" value={params.vista ?? ""} />
               <input type="hidden" name="estado" value={params.estado ?? ""} />
               <input type="hidden" name="q" value={params.q ?? ""} />
               <button type="submit" className="admin-action-button">Regenerar seleccionados (máximo 25)</button>
@@ -448,6 +502,7 @@ export default async function EscaparatesPage({
 
             <form action={auditExistingPanoramas} className={styles.productActions}>
               <input type="hidden" name="categoria" value={params.categoria ?? ""} />
+              <input type="hidden" name="vista" value={params.vista ?? ""} />
               <input type="hidden" name="estado" value={params.estado ?? ""} />
               <input type="hidden" name="q" value={params.q ?? ""} />
               <button type="submit" className="admin-action-button">Auditar escaparates existentes</button>
@@ -462,6 +517,9 @@ export default async function EscaparatesPage({
               const original = image?.source_image_url;
               const principal = [...(product.product_images ?? [])].sort((a, b) => a.sort_order - b.sort_order)[0]?.image_url;
 
+              const catalogProduct = catalogById.get(product.id);
+              const subcategorySlug = catalogProduct ? publicSlugs.get(catalogProduct) : undefined;
+              const subcategory = classifiedCategories.find(item => item.id === product.category_id)?.category_subcategories.find(item => item.slug === subcategorySlug);
               const category = categories?.find(
                 item => item.id === product.category_id
               );
@@ -507,7 +565,7 @@ export default async function EscaparatesPage({
                       <span>{product.name}</span>
 
                       <small>
-                        {category?.name ?? "Sin categoría"}
+                        {category?.name ?? "Sin categoría"}{subcategory ? ` · ${subcategory.name}` : ""}{representatives.has(product.id) ? " · Portada" : ""}
                       </small>
 
                     </div>
@@ -521,7 +579,7 @@ export default async function EscaparatesPage({
                   <div className={styles.productBody}>
 
                     <label>
-                      <input type="checkbox" name="regenerate_product_id" value={product.id} form="batch-regeneration" />
+                      <input type="checkbox" name="regenerate_product_id" value={product.id} form="batch-regeneration" disabled={job?.status === "pending" || job?.status === "processing"} />
                       Seleccionar para regeneración visual
                     </label>
 
@@ -558,8 +616,7 @@ export default async function EscaparatesPage({
 
                     {!image && (
                       <p className={styles.notice}>
-                        Este producto todavía no tiene
-                        escaparates generados mediante IA.
+                        {showAll ? "Este producto todavía no tiene escaparates generados mediante IA." : "Pendiente de generar la panorámica de la fotografía principal. La gama antigua no se muestra en el escaparate."}
                       </p>
                     )}
 
@@ -574,6 +631,7 @@ export default async function EscaparatesPage({
                     <form action={requestPanoramaRegeneration} className={styles.productActions}>
                       <input type="hidden" name="product_id" value={product.id} />
                       <input type="hidden" name="categoria" value={params.categoria ?? ""} />
+              <input type="hidden" name="vista" value={params.vista ?? ""} />
                       <input type="hidden" name="estado" value={params.estado ?? ""} />
                       <input type="hidden" name="q" value={params.q ?? ""} />
                       <button type="submit" className="admin-action-button" disabled={job?.status === "pending" || job?.status === "processing"}>
@@ -632,6 +690,7 @@ export default async function EscaparatesPage({
                               name="categoria"
                               value={params.categoria ?? ""}
                             />
+              <input type="hidden" name="vista" value={params.vista ?? ""} />
 
                             <input
                               type="hidden"
