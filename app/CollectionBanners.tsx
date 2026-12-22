@@ -19,7 +19,7 @@ export default async function CollectionBanners() {
   const [categoryResult, productResult, panoramaResult] = await Promise.allSettled([getCatalogCategories(), getCatalogProducts(), getCollectionPanoramas()]);
   const panoramas = panoramaResult.status === "fulfilled" ? panoramaResult.value : [];
   const products = productResult.status === "fulfilled" ? productResult.value : [];
-  const { categories } = getPublicClassification(categoryResult.status === "fulfilled" ? categoryResult.value : [], products);
+  const { categories, publicSlugs } = getPublicClassification(categoryResult.status === "fulfilled" ? categoryResult.value : [], products);
 
   return (
     <CollectionEntrance className={styles.collectionBanners}>
@@ -36,6 +36,7 @@ export default async function CollectionBanners() {
         const photos = selectCollectionSlides(
           products.filter(product => product.category_id === data?.id),
           panoramas.filter(photo => photo.categoryId === data?.id),
+          product => publicSlugs.get(product),
         );
         return (
           <article className={styles.collectionBannerCard} key={slug} data-category={slug}>
