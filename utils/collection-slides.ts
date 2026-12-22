@@ -32,6 +32,29 @@ function sourceKey(url: string | null): string | null {
   }
 }
 
+// Legacy panoramas whose exact principal and beige composition were checked visually.
+// Match both immutable object paths; a changed principal or revision requires a new verification.
+const verifiedLegacy: Record<string, [string, string]> = {
+  A0905: ["475da535-bb1f-4f9c-a40c-5b171f0ef0ae.webp", "8592c47c-870c-42d5-91dc-4283eb9d79f1"],
+  A0813: ["45bf99b0-3719-41a9-80f7-e223ead929b5.webp", "4f318677-5132-412f-9741-cd00adc615de"],
+  A0888: ["77ab0f07-1c7d-4723-bf2b-5d4624f9c64f.webp", "c7a86d60-c595-4251-9dcd-f19db63b1508"],
+  A0895: ["1117a298-c9b4-4321-baeb-71e81c2faba1.webp", "528374d7-4b38-448a-b45d-4d45d6f0f034"],
+  A0901: ["2b199a34-691f-40d1-922d-77fc4c72f8ff.webp", "0299cc7d-de10-43cd-88a5-9617b483bc03"],
+  A0820: ["85fdd561-183d-4e61-b704-ff6d81e341bc.webp", "c61d1686-1427-4a07-9879-f2f089ff2c1f"],
+  A0906: ["d26dfc79-a810-4f29-ac0e-c2e679cbe407.webp", "fe71a2c8-a61c-4860-af6c-44346783f33d"],
+  A0892: ["3b8827d1-317c-4419-ab01-efa07ed72283.webp", "950edb6e-ab55-4d66-9e95-05a4ec69e5dd"],
+};
+
+function isVerifiedLegacy(product: Product, principal: string, photo: Panorama): boolean {
+  if (photo.sourceImageUrl) return false;
+  const reviewed = verifiedLegacy[product.code.trim().toUpperCase()];
+  if (!reviewed) return false;
+  const [original, revision] = reviewed;
+  return Boolean(sourceKey(principal)?.endsWith(`/product-images/${product.id}/${original}`)) &&
+    Boolean(sourceKey(photo.desktop)?.endsWith(`/collection-panoramas/${product.id}/${revision}/desktop.webp`)) &&
+    Boolean(sourceKey(photo.mobile)?.endsWith(`/collection-panoramas/${product.id}/${revision}/mobile.webp`));
+}
+
 // The published code count is independent of the number of approved panoramas.
 export function selectCollectionSlides(products: Product[], panoramas: Panorama[]): Slide[] {
   const byCode = new Map<string, Product>();
@@ -41,14 +64,12 @@ export function selectCollectionSlides(products: Product[], panoramas: Panorama[
   }
   const singleCode = byCode.size === 1;
   const slides: Slide[] = [];
-  const existingBeige: Slide[] = [];
   for (const product of byCode.values()) {
     const approved = panoramas.filter(photo => photo.productId === product.id)
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
     // Keep the administrator's panorama visibility/approval control.
     if (!approved.length) continue;
     const asSlide = (photo: Panorama): Slide => ({ id: photo.id, desktop: photo.desktop, mobile: photo.mobile });
-    existingBeige.push(...(singleCode ? approved : approved.slice(0, 1)).map(asSlide));
     const urls = [...new Set((product.product_images ?? [])
       .map(photo => photo.image_url).filter((url): url is string => Boolean(url)))];
     if (singleCode) {
@@ -66,7 +87,8 @@ export function selectCollectionSlides(products: Product[], panoramas: Panorama[
       continue;
     }
     for (const url of urls.slice(0, 1)) {
-      const match = approved.find(photo => sourceKey(photo.sourceImageUrl) === sourceKey(url));
+      const match = approved.find(photo => sourceKey(photo.sourceImageUrl) === sourceKey(url))
+        ?? approved.find(photo => isVerifiedLegacy(product, url, photo));
       if (match) {
         slides.push(asSlide(match));
       }
@@ -74,8 +96,6 @@ export function selectCollectionSlides(products: Product[], panoramas: Panorama[
       // Never render an uncomposed product photo in the storefront banner.
     }
   }
-  // Legacy panoramas may use a different or missing source URL. Preserve the
-  // reviewed beige design if a strict filter would leave the whole category empty.
-  // Multi-code recovery still has at most one approved panorama per product code.
-  return slides.length ? slides : existingBeige;
+  // Never fall back to an unknown source in a multi-code category.
+  return slides;
 }
