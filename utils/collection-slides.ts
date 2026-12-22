@@ -55,16 +55,41 @@ function isVerifiedLegacy(product: Product, principal: string, photo: Panorama):
     Boolean(sourceKey(photo.mobile)?.endsWith(`/collection-panoramas/${product.id}/${revision}/mobile.webp`));
 }
 
+// Products arrive in the same newest-first order as the catalog covers.
+// One exact primary photo per canonical subcategory, not one per product code.
+export function selectSubcategoryRepresentatives<T extends Product>(
+  products: readonly T[],
+  getSubcategory: (product: T) => string | undefined,
+): T[] {
+  const bySubcategory = new Map<string, T>();
+  for (const product of products) {
+    const slug = getSubcategory(product);
+    if (!slug || slug === "sin-clasificar" || slug === "otros") continue;
+    if (!product.product_images?.some(photo => photo.image_url)) continue;
+    if (!bySubcategory.has(slug)) bySubcategory.set(slug, product);
+  }
+  return [...bySubcategory.values()];
+}
+
+export function hasPrincipalPanorama(product: Product, photo: Panorama): boolean {
+  const principal = product.product_images?.find(image => image.image_url)?.image_url;
+  return Boolean(principal && (sourceKey(photo.sourceImageUrl) === sourceKey(principal) ||
+    isVerifiedLegacy(product, principal, photo)));
+}
+
 // The published code count is independent of the number of approved panoramas.
-export function selectCollectionSlides(products: Product[], panoramas: Panorama[]): Slide[] {
-  const byCode = new Map<string, Product>();
+export function selectCollectionSlides<T extends Product>(products: T[], panoramas: Panorama[], getSubcategory?: (product: T) => string | undefined): Slide[] {
+  const byCode = new Map<string, T>();
   for (const product of products) {
     const code = product.code?.trim().toUpperCase() || product.id;
     if (!byCode.has(code)) byCode.set(code, product);
   }
   const singleCode = byCode.size === 1;
   const slides: Slide[] = [];
-  for (const product of byCode.values()) {
+  const selected = !singleCode && getSubcategory
+    ? selectSubcategoryRepresentatives([...byCode.values()], getSubcategory)
+    : [...byCode.values()];
+  for (const product of selected) {
     const approved = panoramas.filter(photo => photo.productId === product.id)
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
     // Keep the administrator's panorama visibility/approval control.
