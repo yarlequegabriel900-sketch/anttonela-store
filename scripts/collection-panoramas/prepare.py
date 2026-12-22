@@ -279,13 +279,11 @@ def compose_studio(original, background, segmentation, name=""):
     if not bounds:
         raise ValueError("No se pudo separar la prenda.")
 
-    # These are objective quality failures, not API failures. A subject that
-    # reaches the source edges is usually already cropped and produces a bad
-    # banner, so send it to the admin's visual-review list.
-    left, top, right, bottom = bounds
-    source_width, source_height = original.size
-    touches_side = left <= max(2, round(source_width * 0.01)) or right >= source_width - max(2, round(source_width * 0.01))
-    touches_top = top <= max(2, round(source_height * 0.01))
+    # Reject actual contact with the top or side edge of the dominant
+    # foreground, not a subject that merely has a narrow margin. Ignore
+    # semi-transparent segmentation noise outside that foreground.
+    touches_side = bool(main[:, 0].any() or main[:, -1].any())
+    touches_top = bool(main[0, :].any())
     if touches_side or touches_top:
         raise ValueError("REVISION_VISUAL: el producto llega recortado al borde de la fotografía")
 
