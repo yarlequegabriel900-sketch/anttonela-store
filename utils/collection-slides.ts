@@ -51,7 +51,21 @@ export function selectCollectionSlides(products: Product[], panoramas: Panorama[
     existingBeige.push(...(singleCode ? approved : approved.slice(0, 1)).map(asSlide));
     const urls = [...new Set((product.product_images ?? [])
       .map(photo => photo.image_url).filter((url): url is string => Boolean(url)))];
-    for (const url of (singleCode ? urls : urls.slice(0, 1))) {
+    if (singleCode) {
+      // Restore existing approved gallery variants, including manually composed
+      // panoramas whose source URL is unavailable. Keep the main photo first.
+      const principal = urls[0] ? approved.find(photo => sourceKey(photo.sourceImageUrl) === sourceKey(urls[0])) : undefined;
+      const ordered = principal ? [principal, ...approved.filter(photo => photo.id !== principal.id)] : approved;
+      const seen = new Set<string>();
+      for (const photo of ordered) {
+        const key = sourceKey(photo.sourceImageUrl) ?? photo.desktop;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        slides.push(asSlide(photo));
+      }
+      continue;
+    }
+    for (const url of urls.slice(0, 1)) {
       const match = approved.find(photo => sourceKey(photo.sourceImageUrl) === sourceKey(url));
       if (match) {
         slides.push(asSlide(match));
